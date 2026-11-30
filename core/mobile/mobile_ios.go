@@ -49,6 +49,10 @@ func QuickSetup(initParams, setupParams string, handler ResultHandler) {
 	})
 }
 
+func TunnelRoutes(options, local4, local6 string) string {
+	return core.IOSTunnelRoutes(options, local4, local6)
+}
+
 func SetEventListener(handler ResultHandler) {
 	if handler == nil {
 		core.SetEventListener(nil)

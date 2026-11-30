@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -178,6 +179,16 @@ class CoreLib extends CoreHandlerInterface {
         code: 'core_unavailable',
         message: 'Core is not connected for ${method.wireName}',
       );
+    }
+    if (system.isIOS) {
+      final response = await invokeIosCoreMethod(
+        CoreMethodCall(
+          id: '${++_methodCallId}',
+          method: method,
+          arguments: arguments,
+        ),
+      );
+      return response.unwrap<Object?>();
     }
     final id = '${++_methodCallId}';
     final response = await _service!.invokeMethod(

@@ -3,6 +3,7 @@ import Foundation
 /// Typed view of the VpnOptions subset the tunnel needs. Field names mirror
 /// the Dart `VpnOptions` freezed model (`lib/models/core.dart`).
 struct VpnOptions: Decodable {
+    private static let defaultStack = "gvisor"
     var enable: Bool = true
     var port: Int = 7890
     var ipv6: Bool = false
@@ -10,19 +11,25 @@ struct VpnOptions: Decodable {
     var allowBypass: Bool = true
     var systemProxy: Bool = true
     var bypassDomain: [String] = []
-    var stack: String = "system"
+    var proxyMatchDomains: [String] = []
+    var stack: String = defaultStack
     var routeAddress: [String] = []
+    var routeExcludeAddress: [String] = []
     var mtu: Int = 9000
     var congestionController: String?
+
+    var effectiveMTU: Int { min(max(mtu > 0 ? mtu : 8000, 1280), 8000) }
 
     /// The Core's TUN options, spelled the way `core/tun` unmarshals them; the
     /// Core rejects a descriptor whose options it cannot read. Mirrors
     /// `VpnOptions.tunOptions` on Android, clamping included.
     var tunOptions: String {
         var options: [String: Any] = [
-            "mtu": mtu > 0 ? min(max(mtu, 1280), 65535) : 9000
+            "mtu": effectiveMTU
         ]
-        options["congestion-controller"] = congestionController ?? ""
+        if stack == "mips", let congestionController {
+            options["congestion-controller"] = congestionController
+        }
         let data =
             (try? JSONSerialization.data(withJSONObject: options)) ?? Data()
         return String(data: data, encoding: .utf8) ?? "{}"
@@ -30,7 +37,8 @@ struct VpnOptions: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case enable, port, ipv6, dnsHijacking, allowBypass, systemProxy,
-             bypassDomain, stack, routeAddress, mtu, congestionController
+             bypassDomain, proxyMatchDomains, stack, routeAddress,
+             routeExcludeAddress, mtu, congestionController
     }
 
     init() {}
@@ -48,9 +56,15 @@ struct VpnOptions: Decodable {
             try c.decodeIfPresent(Bool.self, forKey: .systemProxy) ?? true
         bypassDomain =
             try c.decodeIfPresent([String].self, forKey: .bypassDomain) ?? []
-        stack = try c.decodeIfPresent(String.self, forKey: .stack) ?? "system"
+        proxyMatchDomains =
+            try c.decodeIfPresent([String].self, forKey: .proxyMatchDomains) ?? []
+        if let stack = try? c.decode(String.self, forKey: .stack), stack.lowercased() == "mips" {
+            self.stack = "mips"
+        }
         routeAddress =
             try c.decodeIfPresent([String].self, forKey: .routeAddress) ?? []
+        routeExcludeAddress =
+            try c.decodeIfPresent([String].self, forKey: .routeExcludeAddress) ?? []
         mtu = try c.decodeIfPresent(Int.self, forKey: .mtu) ?? 9000
         congestionController = try c.decodeIfPresent(
             String.self, forKey: .congestionController)

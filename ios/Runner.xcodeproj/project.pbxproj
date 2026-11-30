@@ -10,6 +10,8 @@
 		05BEAD2C8C539137BADD0F42 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD60B608F07FE5603FE56F1 /* AppGroup.swift */; };
 		09DB813FF7652987E75E3E9C /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 93D6F9BA47225066C3A2D27F /* Pods_Runner.framework */; };
 		11CE1F982A643250323E8723 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD60B608F07FE5603FE56F1 /* AppGroup.swift */; };
+		1AEC69DBC23549BAB4422352 /* CoreIPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AEC69DBC23549BAB4422351 /* CoreIPC.swift */; };
+		1AEC69DBC23549BAB4422353 /* CoreIPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AEC69DBC23549BAB4422351 /* CoreIPC.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -80,6 +82,7 @@
 		0FD60B608F07FE5603FE56F1 /* AppGroup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1AEC69DBC23549BAB4422351 /* CoreIPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreIPC.swift; sourceTree = "<group>"; };
 		2EAFD32F93BCF4412DC4EBE3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		303D5CE31851B8374C6E07F8 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -158,6 +161,7 @@
 				522998A87B737E0EB48E6BEF /* SharedStateStore.swift */,
 				03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */,
 				0FD60B608F07FE5603FE56F1 /* AppGroup.swift */,
+				1AEC69DBC23549BAB4422351 /* CoreIPC.swift */,
 				AEC6F0C3636CD03E4118403E /* PacketTunnel-Bridging-Header.h */,
 				79853D634BF03C934ED9EABE /* Info.plist */,
 				7E8E2F5AB4408E8751773A53 /* PacketTunnel.entitlements */,
@@ -538,6 +542,7 @@
 				811CBFB94E36BCC363DC136E /* SharedStateStore.swift in Sources */,
 				6B5789FE4FDB5C93880E8DA5 /* EventBuffer.swift in Sources */,
 				11CE1F982A643250323E8723 /* AppGroup.swift in Sources */,
+				1AEC69DBC23549BAB4422352 /* CoreIPC.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -551,6 +556,7 @@
 				FC10000000000000000000B1 /* ServiceChannel.swift in Sources */,
 				FC10000000000000000000B2 /* AppChannel.swift in Sources */,
 				05BEAD2C8C539137BADD0F42 /* AppGroup.swift in Sources */,
+				1AEC69DBC23549BAB4422353 /* CoreIPC.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -619,6 +625,7 @@
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) TUNNEL_MEMORY_DIAGNOSTICS";
 				SWIFT_OBJC_BRIDGING_HEADER = "PacketTunnel/PacketTunnel-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

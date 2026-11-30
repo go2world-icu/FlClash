@@ -389,6 +389,36 @@ void main() {
       expect(container.read(pendingDelayTestsProvider), isEmpty);
     });
 
+    test('retries a deferred probe without writing a failure result', () async {
+      var attempts = 0;
+      final deferred = Completer<void>();
+      when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer((
+        _,
+      ) async {
+        if (++attempts == 1) {
+          deferred.complete();
+          throw const CoreMethodException(
+            code: 'delay_memory_paused',
+            message: '',
+          );
+        }
+        return const Delay(name: 'HK-01', url: _testUrl, value: 128);
+      });
+      final container = _delayContainer(buildContainer);
+      container
+          .read(delayDataSourceProvider.notifier)
+          .setDelay(const Delay(name: 'HK-01', url: _testUrl, value: 42));
+
+      final running = actionOf(container).proxyDelayTest(_proxy);
+      await deferred.future;
+      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
+      await running;
+
+      expect(attempts, 2);
+      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 128);
+      expect(container.read(pendingDelayTestsProvider), isEmpty);
+    });
+
     test('keeps the last measurement when the Core does not answer', () async {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),

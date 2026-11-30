@@ -19,6 +19,9 @@ import 'package:fl_clash/xboard/features/invite/providers/invite_provider.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_home_tab.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_health_tab.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_line_page.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_dns_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_vpn_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_managed_connection.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_shell_page.dart';
 import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
@@ -181,8 +184,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(container.read(themeSettingProvider).themeMode, expected);
       }
-      await tester.ensureVisible(find.text('Invite and earn'));
-      await tester.tap(find.text('Invite and earn'));
+      final invite = find.text('Invite and earn');
+      await Scrollable.ensureVisible(tester.element(invite), alignment: 0.4);
+      await tester.pumpAndSettle();
+      await tester.tap(invite);
       await tester.pumpAndSettle();
       expectReadableBar('Invite and earn');
       await tester.tap(find.text('Commission details'));
@@ -794,9 +799,73 @@ void main() {
     }
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
-    for (final text in ['我的账户', '官网续费', '邀请返佣', '连接诊断', '关于 ToWorld']) {
+    for (final text in ['我的账户', '官网续费', '邀请返佣', '连接诊断', '进阶配置', '关于 ToWorld']) {
       expect(find.text(text), findsOneWidget);
     }
+    await tester.tap(find.text('进阶配置'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IosMemberAdvancedSettings), findsOneWidget);
+    await tester.tap(find.text('DNS'));
+    await tester.pumpAndSettle();
+    final dns = find.byType(IosMemberDnsSettings);
+    expect(dns, findsOneWidget);
+    final dnsConfig = container.read(patchClashConfigProvider.notifier);
+    dnsConfig.update(
+      (config) => config.copyWith(
+        dns: config.dns.copyWith(directNameserver: ['system://']),
+        dnsOverrideKeys: {DnsOverrideKey.directNameserver},
+      ),
+    );
+    await tester.pumpAndSettle();
+    final directDnsToggle = find.text('直连使用系统 DNS');
+    expect(directDnsToggle, findsOneWidget);
+    expect(find.text('Direct Nameserver'), findsNothing);
+    await tester.tap(directDnsToggle);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(patchClashConfigProvider).dnsOverrideKeys,
+      isNot(contains(DnsOverrideKey.directNameserver)),
+    );
+    await tester.tap(directDnsToggle);
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).dns.directNameserver, [
+      'system://',
+    ]);
+    final navigator = Navigator.of(tester.element(dns));
+    navigator.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('网络'));
+    await tester.pumpAndSettle();
+    expect(find.text('系统代理匹配域名'), findsOneWidget);
+    final vpnSystemProxy = find.descendant(
+      of: find.byType(IosMemberVpnSettings),
+      matching: find.text('系统代理'),
+    );
+    expect(container.read(vpnSettingProvider).systemProxy, isTrue);
+    await tester.tap(vpnSystemProxy);
+    await tester.pumpAndSettle();
+    expect(container.read(vpnSettingProvider).systemProxy, isFalse);
+    await tester.tap(vpnSystemProxy);
+    await tester.pumpAndSettle();
+    expect(container.read(vpnSettingProvider).systemProxy, isTrue);
+    final stackItem = find.byKey(const ValueKey('ios-member-tun-stack'));
+    Finder stackValue(String text) =>
+        find.descendant(of: stackItem, matching: find.text(text));
+    expect(stackValue('gVisor'), findsOneWidget);
+    await tester.ensureVisible(stackItem);
+    await tester.tap(stackValue('gVisor'));
+    await tester.pumpAndSettle();
+    expect(find.text('system'), findsNothing);
+    expect(find.text('mixed'), findsNothing);
+    await tester.tap(find.text('MIPS'));
+    await tester.pumpAndSettle();
+    expect(stackValue('MIPS'), findsOneWidget);
+    expect(container.read(vpnSettingProvider).iosTunStack, TunStack.mips);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('我的账户'), findsOneWidget);
     await tester.tap(find.text('邀请返佣'));
     await tester.pumpAndSettle();
     for (final text in [

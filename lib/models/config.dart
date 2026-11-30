@@ -264,7 +264,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool developerMode,
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,
     @Default(true) bool showTrayTitle,
-    @Default(false) bool monochromeTrayIcon,
+    @Default(true) bool monochromeTrayIcon,
     @Default(true) bool checkCertificate,
     @Default(defaultUserAgents)
     @JsonKey(readValue: _readUserAgents)
@@ -352,6 +352,10 @@ abstract class VpnProps with _$VpnProps {
   const factory VpnProps({
     @Default(true) bool enable,
     @Default(true) bool systemProxy,
+    @Default([]) List<String> proxyMatchDomains,
+    @JsonKey(unknownEnumValue: TunStack.gvisor)
+    @Default(TunStack.gvisor)
+    TunStack iosTunStack,
     @Default(false) bool ipv6,
     @Default(true) bool allowBypass,
     @Default(false) bool dnsHijacking,
@@ -360,6 +364,11 @@ abstract class VpnProps with _$VpnProps {
 
   factory VpnProps.fromJson(Map<String, Object?>? json) =>
       json == null ? defaultVpnProps : _$VpnPropsFromJson(json);
+}
+
+extension IosVpnStack on VpnProps {
+  TunStack get effectiveIosTunStack =>
+      iosTunStack == TunStack.mips ? TunStack.mips : TunStack.gvisor;
 }
 
 @freezed

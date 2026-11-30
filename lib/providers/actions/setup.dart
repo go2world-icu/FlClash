@@ -45,6 +45,7 @@ class SetupAction extends _$SetupAction {
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
   var _iosConnectionPending = false;
+  _IosProfileReceipt? _iosStartupReceipt;
 
   bool get _isRunning => _startTime != null && _startTime!.isBeforeNow;
 
@@ -179,10 +180,22 @@ class SetupAction extends _$SetupAction {
     return _run(running, initialize: running && initialize);
   }
 
+  Future<PreparedIosProfile> prepareIosProfile(
+    int profileId,
+    PatchClashConfig patch,
+    String path,
+  ) => this._prepareIosProfile(ref, profileId, patch, path);
+
+  Future<bool> startPreparedIosProfile(PreparedIosProfile profile) {
+    if (!ref.read(initProvider)) return Future.value(false);
+    return _run(true, initialize: false, iosStartupReceipt: profile._receipt);
+  }
+
   Future<bool> _run(
     bool running, {
     required bool initialize,
     bool resume = false,
+    _IosProfileReceipt? iosStartupReceipt,
   }) {
     final request = _RunRequest(
       running: running,
@@ -193,6 +206,7 @@ class SetupAction extends _$SetupAction {
     _latestRunRequest = request;
     if (system.isIOS) {
       _iosConnectionPending = running;
+      _iosStartupReceipt = iosStartupReceipt;
     }
     _setLocalRunning(running);
     if (request.initialize) {
@@ -214,11 +228,16 @@ class SetupAction extends _$SetupAction {
       ref.read(runningVpnOptionsProvider.notifier).value = ref
           .read(vpnOptionsProvider)
           .value;
-      if (shouldApply) {
+      final receipt = _iosStartupReceipt;
+      if (shouldApply && receipt != null) {
+        final request = _latestRunRequest!;
+        unawaited(this._reconcileIosStartup(ref, request, receipt));
+      } else if (shouldApply) {
         applyProfileDebounce(force: true, silence: true);
       }
     } else if (status == 'disconnected' || status == 'invalid') {
       _iosConnectionPending = false;
+      _iosStartupReceipt = null;
       if (_isRunning) {
         _setLocalRunning(false);
       }
@@ -232,7 +251,10 @@ class SetupAction extends _$SetupAction {
         await _startCoreRunning(request);
         return true;
       } catch (error) {
-        _iosConnectionPending = false;
+        if (_isCurrent(request)) {
+          _iosConnectionPending = false;
+          _iosStartupReceipt = null;
+        }
         _rollbackRunning(request);
         commonPrint.log(
           'iOS VPN start failed: $error',
@@ -260,9 +282,14 @@ class SetupAction extends _$SetupAction {
     try {
       await _startCoreRunning(request);
     } catch (_) {
+      if (_isCurrent(request)) {
+        _iosConnectionPending = false;
+        _iosStartupReceipt = null;
+      }
       _rollbackRunning(request);
       rethrow;
     }
+    if (system.isIOS) return true;
     final applied = await inputsApplied();
     if (_isCurrent(request) && !applied) {
       applyProfileDebounce(force: true, silence: true);
@@ -356,7 +383,11 @@ class SetupAction extends _$SetupAction {
     if (!ref.read(isStartProvider)) {
       return;
     }
-    await setRunning(false);
+    final stopped = setRunning(false);
+    final request = _latestRunRequest;
+    if (!await stopped || request == null || !_isCurrent(request)) return;
+    if (system.isIOS && !await _waitForIosDisconnect(ref)) return;
+    if (!_isCurrent(request)) return;
     await setRunning(true);
   }
 
@@ -474,14 +505,15 @@ class SetupAction extends _$SetupAction {
     } catch (_) {
       return false;
     }
-    return applied ==
-        (
-          setupState,
-          _effectivePatchConfig(ref.read(patchClashConfigProvider)),
-          ref.read(networkSettingProvider),
-          _appliedParams,
-        );
+    return applied == _configInputs(setupState);
   }
+
+  _SetupInputs _configInputs(SetupState state) => (
+    state,
+    _effectivePatchConfig(ref.read(patchClashConfigProvider)),
+    ref.read(networkSettingProvider),
+    _appliedParams,
+  );
 
   // False means building the profile, the config write, or the Core setup
   // step failed; a profile that fails to build is still pushed to the Core
@@ -505,18 +537,19 @@ class SetupAction extends _$SetupAction {
     bool force = false,
     Future<void> Function()? preloadInvoke,
   }) async {
+    if (_iosStartupReceipt != null) return _SetupTaskResult.completed;
     if (await shouldDeferApply(ref, isBoot: preloadInvoke != null)) {
       return _SetupTaskResult.completed;
     }
     final result = await _setupScheduler.run(() {
+      if (_iosStartupReceipt != null) {
+        return Future.value(_SetupTaskResult.completed);
+      }
       return _setupConfig(
         force: force,
         silence: silence,
         preloadInvoke: preloadInvoke,
-        onUpdated: () async {
-          await ref.read(proxiesActionProvider.notifier).updateGroups();
-          await ref.read(providersProvider.notifier).syncProviders();
-        },
+        onUpdated: _syncProfileGroups,
       );
     });
     if (result != _SetupTaskResult.handoffToCoreRestart) {
@@ -525,6 +558,11 @@ class SetupAction extends _$SetupAction {
     // Release the current serial task before restartCore reapplies the profile.
     final restarted = await _restartCoreAfterAuthorization();
     return restarted ? _SetupTaskResult.completed : _SetupTaskResult.failed;
+  }
+
+  Future<void> _syncProfileGroups() async {
+    await ref.read(proxiesActionProvider.notifier).updateGroups();
+    await ref.read(providersProvider.notifier).syncProviders();
   }
 
   Future<bool> _restartCoreAfterAuthorization() async {
@@ -541,6 +579,7 @@ class SetupAction extends _$SetupAction {
   Future<BuiltProfile> getProfile({
     required SetupState setupState,
     required PatchClashConfig patchConfig,
+    String? localConfigPath,
   }) async {
     final profileId = setupState.profileId;
     if (profileId == null) {
@@ -563,7 +602,7 @@ class SetupAction extends _$SetupAction {
         ? await setupState.script?.content
         : null;
     final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = !isCustom && !hasScript
+    final profileBase = !isCustom && !hasScript && localConfigPath == null
         ? await _core.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
@@ -574,6 +613,8 @@ class SetupAction extends _$SetupAction {
               groups: setupState.proxyGroups,
             ),
           }
+        : localConfigPath != null
+        ? await compute(_readIosProfile, localConfigPath)
         : profileBase?.base.config ?? await _core.readConfig(profileId);
     final proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
     final rules = isCustom ? setupState.rules : <Rule>[];
@@ -708,7 +749,7 @@ class SetupAction extends _$SetupAction {
         TunAuthorizationState.authorized;
     return patchConfig.copyWith(
       tun: patchConfig.tun.copyWith(
-        enable: patchConfig.tun.enable && authorized,
+        enable: !system.isIOS && patchConfig.tun.enable && authorized,
       ),
       externalController: patchConfig.secret.isEmpty
           ? ExternalControllerStatus.close
@@ -844,7 +885,10 @@ class SetupAction extends _$SetupAction {
         try {
           if (setupParams.base == null) {
             final configFilePath = await appPath.configFilePath;
-            await File(configFilePath).writeAsStringAtomically(yamlString);
+            final path = system.isIOS && preloadInvoke == null
+                ? '$configFilePath.pending'
+                : configFilePath;
+            await File(path).writeAsStringAtomically(yamlString);
           }
           final profileId = profile?.id;
           if (profileId != null) {

@@ -97,8 +97,10 @@ void main() {
         options.copyWith(allowBypass: false),
         options.copyWith(systemProxy: false),
         options.copyWith(bypassDomain: const ['example.com']),
+        options.copyWith(proxyMatchDomains: const ['example.com']),
         options.copyWith(stack: 'gvisor'),
         options.copyWith(routeAddress: const ['10.0.0.0/8']),
+        options.copyWith(routeExcludeAddress: const ['fd00::/8']),
         options.copyWith(mtu: 1500),
         options.copyWith(congestionController: 'bbr'),
         options.copyWith(
@@ -126,11 +128,17 @@ void main() {
       expect(changed.effective, options.effective);
     });
 
-    test('ignores the proxy port and bypass list without a system proxy', () {
+    test('ignores the proxy port and domain lists without a system proxy', () {
       final withoutProxy = options.copyWith(systemProxy: false);
 
       expect(
-        withoutProxy.copyWith(port: 7891, bypassDomain: const []).effective,
+        withoutProxy
+            .copyWith(
+              port: 7891,
+              bypassDomain: const [],
+              proxyMatchDomains: const ['example.com'],
+            )
+            .effective,
         withoutProxy.effective,
       );
     });

@@ -326,9 +326,19 @@ _VpnOptions _$VpnOptionsFromJson(Map<String, dynamic> json) => _VpnOptions(
   bypassDomain: (json['bypassDomain'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  proxyMatchDomains:
+      (json['proxyMatchDomains'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   stack: json['stack'] as String,
   routeAddress:
       (json['routeAddress'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
+  routeExcludeAddress:
+      (json['routeExcludeAddress'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
       const [],
@@ -346,8 +356,10 @@ Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
       'allowBypass': instance.allowBypass,
       'systemProxy': instance.systemProxy,
       'bypassDomain': instance.bypassDomain,
+      'proxyMatchDomains': instance.proxyMatchDomains,
       'stack': instance.stack,
       'routeAddress': instance.routeAddress,
+      'routeExcludeAddress': instance.routeExcludeAddress,
       'mtu': instance.mtu,
       'congestionController': instance.congestionController,
     };

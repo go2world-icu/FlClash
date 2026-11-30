@@ -116,9 +116,11 @@ type DecryptConfigParams struct {
 }
 
 type SetupParams struct {
-	Base        *SetupBase        `json:"base,omitempty"`
-	SelectedMap map[string]string `json:"selected-map"`
-	Options     CoreOptions       `json:"options"`
+	Base          *SetupBase        `json:"base,omitempty"`
+	SelectedMap   map[string]string `json:"selected-map"`
+	Options       CoreOptions       `json:"options"`
+	IOSSnapshot   string            `json:"ios-config-snapshot,omitempty"`
+	IOSLiveReload bool              `json:"ios-live-reload,omitempty"`
 }
 
 type CoreOptions struct {

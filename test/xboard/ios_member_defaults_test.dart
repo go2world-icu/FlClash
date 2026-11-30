@@ -1,0 +1,88 @@
+import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/xboard/ios_member_defaults.dart';
+import 'package:fl_clash/xboard/ios_member_direct_dns.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/preferences.dart';
+
+void main() {
+  const direct = DnsOverrideKey.directNameserver;
+
+  setUp(mockPreferences);
+
+  test(
+    'new installs use the color tray with the upstream model default',
+    () async {
+      await captureXBoardStartupDefaults();
+      const initial = Config(themeProps: defaultThemeProps);
+      final configured = await prepareXBoardStartupConfig(initial);
+
+      expect(initial.appSettingProps.monochromeTrayIcon, isTrue);
+      expect(configured.appSettingProps.monochromeTrayIcon, isFalse);
+      expect(
+        (await preferences.getConfig())?.appSettingProps.monochromeTrayIcon,
+        isFalse,
+      );
+    },
+  );
+
+  test('an existing tray preference survives startup', () async {
+    const saved = Config(
+      themeProps: defaultThemeProps,
+      appSettingProps: AppSettingProps(monochromeTrayIcon: true),
+    );
+    await preferences.saveConfig(saved);
+    await captureXBoardStartupDefaults();
+
+    final configured = await prepareXBoardStartupConfig(saved);
+    expect(configured.appSettingProps.monochromeTrayIcon, isTrue);
+  });
+
+  test('defaults to system DNS once and keeps a later opt-out', () async {
+    const original = Config(themeProps: defaultThemeProps);
+    final defaults = await initializeIosMemberDirectDns(original);
+
+    expect(defaults.patchClashConfig.dns.directNameserver, ['system://']);
+    expect(defaults.patchClashConfig.dnsOverrideKeys, contains(direct));
+
+    final off = setSystemDirectDns(defaults.patchClashConfig, false);
+    expect(off.dns.directNameserver, isEmpty);
+    expect(off.dnsOverrideKeys, isNot(contains(direct)));
+    final turnedOff = defaults.copyWith(patchClashConfig: off);
+    expect(await initializeIosMemberDirectDns(turnedOff), turnedOff);
+  });
+
+  test('keeps an existing direct DNS choice', () async {
+    const configured = Config(
+      themeProps: defaultThemeProps,
+      patchClashConfig: PatchClashConfig(
+        dns: Dns(directNameserver: ['192.0.2.53']),
+        dnsOverrideKeys: {direct},
+      ),
+    );
+    expect(await initializeIosMemberDirectDns(configured), configured);
+  });
+
+  test('editing custom DNS while the switch is on keeps both choices', () {
+    const custom = PatchClashConfig(
+      dns: Dns(directNameserver: ['192.0.2.53']),
+      dnsOverrideKeys: {direct},
+    );
+    final enabled = setSystemDirectDns(custom, true);
+    expect(usesSystemDirectDns(enabled), isTrue);
+    expect(enabled.dns.directNameserver, ['system://', '192.0.2.53']);
+    final editable = iosMemberCustomDns(enabled);
+    expect(editable.model.directNameserver, ['192.0.2.53']);
+
+    final edited = setIosMemberCustomDns(enabled, (
+      model: editable.model.copyWith(directNameserver: ['192.0.2.54']),
+      keys: editable.keys,
+    ));
+    expect(edited.dns.directNameserver, ['system://', '192.0.2.54']);
+    final disabled = setSystemDirectDns(edited, false);
+    expect(disabled.dns.directNameserver, ['192.0.2.54']);
+    expect(disabled.dnsOverrideKeys, contains(direct));
+  });
+}

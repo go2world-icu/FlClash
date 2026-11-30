@@ -19,26 +19,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 Future<bool> shouldDeferApply(Ref ref, {required bool isBoot}) async {
   if (!system.isIOS || isBoot) return false;
   if (!ref.read(isStartProvider)) return true;
-  return !await coreController.isInit;
+  try {
+    return !await coreController.isInit;
+  } on CoreMethodException catch (error) {
+    if (error.isCoreUnavailable) return true;
+    rethrow;
+  }
 }
 
-/// What the packet tunnel provider says about the core it booted.
-///
-/// This replaces asking the core: `isInit` comes back empty both when the core
-/// never booted and when the call to it never returns, so a red dot built on it
-/// cannot say which — and the two point at completely different problems. The
-/// extension knows, because it ran `quickSetup` and handed over the descriptor.
+/// Reads the extension's own record of Core startup and TUN attachment.
 final iosCoreBootProvider = FutureProvider<IosCoreState?>((ref) async {
   if (!ref.watch(isStartProvider)) return null;
+  ref.watch(iosTunnelStatusProvider);
   return service?.coreState();
 });
 
-/// Whether the app can reach the packet tunnel provider at all.
-///
-/// Every core call goes through the provider, so a dead channel and a dead core
-/// both read as "the core answered nothing". `ping` is answered by the provider
-/// itself, so this tells them apart — which is the whole reason the shell shows
-/// it beside the other two.
+/// Tests the app-to-extension channel independently of Core.
 final iosCoreChannelProvider = FutureProvider<bool>((ref) async {
   if (!system.isIOS) return false;
   return await service?.ping() ?? false;

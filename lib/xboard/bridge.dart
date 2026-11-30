@@ -12,7 +12,7 @@ import 'xboard_material_theme.dart';
 /// The panel's home, upstream's page with the start button at the dock's end.
 export 'home_shell.dart';
 
-/// 面板自有字符串表（原本放在上游 arb 里，是每次合并最大的冲突源）
+/// 面板独立的 gen-l10n 本地化入口。
 export 'l10n/xboard_strings.dart';
 
 /// xboard 导航入口 — "我的"页面

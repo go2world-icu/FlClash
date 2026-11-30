@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:fl_clash/enum/enum.dart';
 
+import 'ios_core_errors.dart';
+
 /// A Core method by its wire name, `area.verb` as `core/protocol.go` names it.
 enum CoreMethod {
   coreInit('core.init'),
@@ -184,18 +186,24 @@ class CoreMethodException implements Exception {
     this.details,
   });
 
-  bool get isCoreUnavailable => const {
-    'transport_disconnected',
-    'transport_error',
-    'core_unavailable',
-  }.contains(code);
+  bool get isCoreUnavailable =>
+      isIosCoreUnavailableCode(code) ||
+      const {
+        'transport_disconnected',
+        'transport_error',
+        'core_unavailable',
+      }.contains(code);
 
   @override
   String toString() => 'CoreMethodException($code, $message, $details)';
 }
 
 /// A Core that never answered, as opposed to one that answered with an error.
-bool isUnansweredCoreError(Object? error) => switch (error) {
+bool isUnansweredCoreError(Object? error) =>
+    (error is CoreMethodException && isIosUnansweredCoreCode(error.code)) ||
+    _isUnansweredCoreError(error);
+
+bool _isUnansweredCoreError(Object? error) => switch (error) {
   TimeoutException() => true,
   CoreMethodException(:final code) =>
     code == 'no_response' || code == 'core_unavailable',

@@ -1,0 +1,7 @@
+{
+  "@@locale": "ko",
+  "activeTunStack": "현재 TUN 스택",
+  "directUseSystemDns": "직접 연결에 시스템 DNS 사용",
+  "proxyMatchDomains": "시스템 프록시 적용 도메인",
+  "proxyMatchDomainsDesc": "시스템 프록시를 적용할 도메인입니다. 비워 두면 모든 도메인에 적용됩니다."
+}

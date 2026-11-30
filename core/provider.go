@@ -230,6 +230,10 @@ func providerError(code, providerName string, err error) *MethodError {
 }
 
 func providerUpdateError(providerName string, err error) *MethodError {
+	var rejected *MethodError
+	if errors.As(err, &rejected) {
+		return rejected
+	}
 	if methodErr := requestMethodError(err, map[string]any{"providerName": providerName}); methodErr != nil {
 		return methodErr
 	}
@@ -281,7 +285,7 @@ func handleSideLoadExternalProvider(params *SideLoadParams) error {
 	name := params.Name
 	return updateExternalProvider(name, func(p cp.Provider) *MethodError {
 		if err := sideUpdateExternalProvider(p, []byte(params.Data)); err != nil {
-			return providerError("provider_update_error", name, err)
+			return providerUpdateError(name, err)
 		}
 		return nil
 	})

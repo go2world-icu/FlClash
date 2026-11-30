@@ -12,7 +12,6 @@ import (
 )
 
 const (
-	delayTestConcurrency    = 50
 	defaultTestURL          = "https://www.gstatic.com/generate_204"
 	defaultDelayTestTimeout = 5 * time.Second
 )
@@ -73,6 +72,14 @@ func reportMissingDelayTestProxy(name string) {
 
 // A nil answer means the test never got a slot, which says nothing about the proxy.
 func handleTestDelay(params *TestDelayParams) *Delay {
+	result, _ := runDelayTest(params)
+	return result
+}
+
+func runDelayTest(params *TestDelayParams) (*Delay, error) {
+	if err := delayTestAdmissionError(); err != nil {
+		return nil, err
+	}
 	url := params.TestUrl
 	if url == "" {
 		url = currentTestURL()
@@ -82,17 +89,18 @@ func handleTestDelay(params *TestDelayParams) *Delay {
 	proxy := lookupProxy(params.ProxyName)
 	if proxy == nil {
 		reportMissingDelayTestProxy(params.ProxyName)
-		return result
+		return result, nil
 	}
 
 	timeout, configured := configuredTestTimeout(proxy.Name(), url)
 	if !configured {
 		timeout = timeoutFromMillis(params.Timeout, defaultDelayTestTimeout)
 	}
-	if !delayTestSlots.acquireWithin(context.Background(), timeout) {
-		return nil
+	finish, err := beginManualDelayTest(timeout)
+	if finish == nil {
+		return nil, err
 	}
-	defer delayTestSlots.release()
+	defer finish()
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -101,7 +109,7 @@ func handleTestDelay(params *TestDelayParams) *Delay {
 		delay = 0
 	}
 	result.Value = delayValue(delay, ctx.Err() != nil)
-	return result
+	return result, nil
 }
 
 type testTimeoutProvider interface {

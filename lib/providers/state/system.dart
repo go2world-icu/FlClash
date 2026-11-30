@@ -240,6 +240,7 @@ Future<List<String>> vpnRouteAddress(Ref ref) {
       ),
     ),
   );
+  if (system.isIOS) return Future.value(routes.routeAddress);
   final bypassPrivateRoute = ref.watch(
     networkSettingProvider.select((state) => state.bypassPrivateRoute),
   );
@@ -248,6 +249,11 @@ Future<List<String>> vpnRouteAddress(Ref ref) {
 
 @Riverpod(keepAlive: true)
 Future<VpnOptions> vpnOptions(Ref ref) async {
+  final iosBypassPrivateRoute = system.isIOS
+      ? ref.watch(
+          networkSettingProvider.select((state) => state.bypassPrivateRoute),
+        )
+      : null;
   final networkSetting = ref.watch(
     networkSettingProvider.select(
       (state) => (
@@ -265,11 +271,9 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
   final safeMode = ref.watch(safeModeProvider);
   final routeAddress = ref.watch(vpnRouteAddressProvider.future);
   final tun = clashConfig.tun;
-  return VpnOptions(
+  final options = VpnOptions(
     enable: vpnSetting.enable && !safeMode,
-    // system UDP has no iptables support on iOS; gVisor is the only
-    // fully-functional user-space stack for the PacketTunnel utun flow.
-    stack: system.isIOS ? TunStack.gvisor.name : tun.stack.name,
+    stack: tun.stack.name,
     // VpnService.setHttpProxy cannot carry credentials, so an authenticated
     // mixed port is left to TUN instead of declared as the system proxy.
     systemProxy:
@@ -283,6 +287,13 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     routeAddress: await routeAddress,
     mtu: tun.mtu,
     congestionController: tun.congestionController,
+  );
+  if (iosBypassPrivateRoute == null) return options;
+  return buildIosVpnOptions(
+    options,
+    settings: vpnSetting,
+    tun: tun,
+    bypassPrivateRoute: iosBypassPrivateRoute,
   );
 }
 

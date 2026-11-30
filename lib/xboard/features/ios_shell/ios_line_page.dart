@@ -1,7 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/widgets/widgets.dart' show ListItem;
 import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
@@ -271,22 +270,26 @@ class _IosLineRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: ListItem<void>(
-              onTap: onSelect,
-              leading: flag == null
-                  ? const GlyphIcon(XBoardGlyphs.router)
-                  : SizedBox.square(
-                      dimension: 28,
-                      child: Center(
-                        child: EmojiText(
-                          flag,
-                          style: AppTextStyle.title2.of(context),
+            child: PressSurface(
+              fill: const Color(0x00000000),
+              shape: AppShape.md,
+              onPressed: onSelect,
+              child: ListRow(
+                leading: flag == null
+                    ? const GlyphIcon(XBoardGlyphs.router)
+                    : SizedBox.square(
+                        dimension: 28,
+                        child: Center(
+                          child: EmojiText(
+                            flag,
+                            style: AppTextStyle.title2.of(context),
+                          ),
                         ),
                       ),
-                    ),
-              title: Text(proxy.name),
-              subtitle: Text(label),
-              trailing: selected ? const SelectionCheck() : null,
+                title: Text(proxy.name),
+                subtitle: Text(label),
+                trailing: selected ? const SelectionCheck() : null,
+              ),
             ),
           ),
           IconButton(

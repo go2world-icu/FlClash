@@ -401,6 +401,18 @@ void main() {
     test('fromJson handles null', () {
       final props = VpnProps.fromJson(null);
       expect(props.enable, true);
+      expect(props.effectiveIosTunStack, TunStack.gvisor);
+    });
+
+    test('iOS stack falls back for old and unsupported settings', () {
+      for (final json in <Map<String, Object?>>[
+        {},
+        {'iosTunStack': 'system'},
+        {'iosTunStack': 'mixed'},
+        {'iosTunStack': 'future-stack'},
+      ]) {
+        expect(VpnProps.fromJson(json).effectiveIosTunStack, TunStack.gvisor);
+      }
     });
 
     test('round-trip with custom values', () {
@@ -411,12 +423,14 @@ void main() {
       const props = VpnProps(
         enable: false,
         systemProxy: false,
+        iosTunStack: TunStack.mips,
         ipv6: true,
         accessControlProps: accessControl,
       );
       final restored = roundTrip(() => props.toJson(), VpnProps.fromJson);
       expect(restored.enable, false);
       expect(restored.systemProxy, false);
+      expect(restored.effectiveIosTunStack, TunStack.mips);
       expect(restored.ipv6, true);
     });
   });

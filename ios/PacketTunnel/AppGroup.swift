@@ -6,7 +6,9 @@ import Foundation
 enum AppGroup {
     static let homeDirectoryName = "ToWorld"
     static let xboardDirectAddressesKey = "xboardDirectAddresses"
+    static let maxXboardDirectAddresses = 64
     static let vpnRunRequestedKey = "vpnRunRequested"
+    static let vpnRunIDKey = "vpnRunID"
 
     static func validIPAddress(_ address: String) -> Bool {
         var v4 = in_addr()
@@ -52,5 +54,37 @@ enum AppGroup {
     /// side deletes this file on logout).
     static var sharedStateURL: URL {
         homeDirectory.appendingPathComponent("shared.json")
+    }
+}
+
+struct TunnelLifecycle {
+    private static let lock = NSLock()
+
+    let scope: String
+    let request: String?
+    var session: String? = nil
+
+    func record(_ event: String) {
+        guard let container = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroup.identifier)
+        else { return }
+        let request = request.flatMap(UUID.init(uuidString:))?.uuidString ?? "-"
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let line = "\(timestamp) pid=\(getpid()) request=\(request) session=\(session ?? "-") \(event)\n"
+        let directory = container.appendingPathComponent(AppGroup.homeDirectoryName)
+        let file = directory.appendingPathComponent("\(scope)_lifecycle.log").path
+        Self.lock.lock()
+        defer { Self.lock.unlock() }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var info = stat()
+        if stat(file, &info) == 0 && info.st_size >= 64 * 1024 {
+            rename(file, file + ".previous")
+        }
+        let fd = open(file, O_WRONLY | O_APPEND | O_CREAT, S_IRUSR | S_IWUSR)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+        line.utf8CString.withUnsafeBufferPointer { buffer in
+            _ = write(fd, buffer.baseAddress, buffer.count - 1)
+        }
     }
 }

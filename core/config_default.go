@@ -7,6 +7,14 @@ import (
 	"github.com/metacubex/mihomo/constant/features"
 )
 
+func preparePlatformConfigReload(*SetupParams) (cfg *config.Config, err error, handled bool) {
+	return nil, nil, false
+}
+
+func setupConfigPathForPlatform(path, _ string) string {
+	return path
+}
+
 func loadConfigForPlatform(path string) (*config.Config, error) {
 	return loadConfig(path)
 }

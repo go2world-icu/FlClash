@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/ios_lifecycle.dart';
@@ -8,7 +7,6 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/state.dart';
 import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
@@ -157,38 +155,13 @@ class IosManagedConnection {
     }
 
     final file = await profile.file;
-    final network = _ref.read(networkSettingProvider);
     final configured = _ref.read(patchClashConfigProvider);
     final patch = configured.copyWith(
       mode: Mode.rule,
       allowLan: false,
       externalController: ExternalControllerStatus.close,
-      tun: configured.tun.copyWith(enable: false),
     );
-    final path = file.path;
-    final rawConfig = await Isolate.run(() {
-      final decoded = loadPlainYaml(File(path).readAsStringSync());
-      return decoded is Map
-          ? Map<String, dynamic>.from(decoded)
-          : <String, dynamic>{};
-    });
-    if (rawConfig.isEmpty) return false;
-    final built = await makeRealProfileTask(
-      MakeRealProfileState(
-        profilesPath: await appPath.profilesPath,
-        profileId: profile.id,
-        rawConfig: rawConfig,
-        realPatchConfig: patch,
-        appendSystemDns: network.appendSystemDns,
-        bypassPrivateRoute: network.bypassPrivateRoute,
-        keepEmptyDnsOverrides: true,
-        proxyGroups: const [],
-        rules: const [],
-        addedRules: const [],
-        defaultUA: globalState.packageInfo.ua,
-        authentication: network.authentication.credentials,
-      ),
-    );
+    final built = await gateway.prepareIosProfile(profile.id, patch, file.path);
 
     if (!_canStart(profile, email, revision, session)) return false;
     await appPath.ensureProviderDirs(profile.id);
@@ -207,11 +180,13 @@ class IosManagedConnection {
         );
     await _ref.read(vpnOptionsProvider.future);
     if (!_canStart(profile, email, revision, session)) return false;
-    final problem = await native.saveState(_ref.read(sharedStateProvider));
+    final problem = await native.saveState(
+      _ref.read(sharedStateProvider).copyWith(setupParams: built.params),
+    );
     if (problem.isNotEmpty || !_canStart(profile, email, revision, session)) {
       return false;
     }
     _ref.read(groupsProvider.notifier).value = const [];
-    return gateway.setRunning(true);
+    return gateway.startPreparedIosProfile(built);
   }
 }

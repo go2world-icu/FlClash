@@ -5,6 +5,9 @@ const _kIosMinVersion = '15.0';
 const _kIosFrameworkName = 'Mobile';
 
 extension IosFrameworkBuild on GoBuilder {
+  String get _iosTags =>
+      [if (config.tags.isNotEmpty) config.tags, 'with_low_memory'].join(',');
+
   Future<BuildExecution> _buildFramework(Target target) async {
     final outDir = p.join(_outputPath, target.platformDir, target.abi!);
     ensureDir(outDir);
@@ -53,7 +56,7 @@ extension IosFrameworkBuild on GoBuilder {
     '-iosversion',
     _kIosMinVersion,
     '-ldflags=${_ldflags()}',
-    '-tags=${config.tags}',
+    '-tags=$_iosTags',
     '-o',
     outXcframework,
     GoBuilder._iosPackage,

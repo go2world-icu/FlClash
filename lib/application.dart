@@ -163,6 +163,7 @@ class ApplicationState extends ConsumerState<Application> {
           localizationsDelegates: const [
             AppLocalizations.delegate,
             AppUiLocalizations.delegate,
+            XBoardLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
           ],

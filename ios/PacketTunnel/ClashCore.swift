@@ -7,6 +7,19 @@ import Foundation
 /// startup; gomobile replaces those with the `MobileResultHandlerProtocol` interface and
 /// a generated function per export, so there is no initialize step any more.
 enum ClashCore {
+    struct TunnelRoutes: Decodable {
+        let included: [String]?
+        let excluded: [String]?
+    }
+
+    static func tunnelRoutes(
+        included: [String], excluded: [String], local4: String, local6: String
+    ) throws -> TunnelRoutes {
+        let request = try JSONEncoder().encode(["included": included, "excluded": excluded])
+        let result = MobileTunnelRoutes(String(decoding: request, as: UTF8.self), local4, local6)
+        return try JSONDecoder().decode(TunnelRoutes.self, from: Data(result.utf8))
+    }
+
     /// One handler per outstanding call. gomobile hands the Core's `[]byte`
     /// over as `Data`; throwing is how a handler reports a failure back into Go.
     ///
@@ -14,31 +27,31 @@ enum ClashCore {
     /// Go interface, so Swift renames the protocol to `<name>Protocol` and it
     /// is the one to conform to.
     final class ResultHandler: NSObject, MobileResultHandlerProtocol {
-        private let completion: (String) -> Void
+        private let completion: (Data?) -> Void
 
-        init(_ completion: @escaping (String) -> Void) {
+        init(_ completion: @escaping (Data?) -> Void) {
             self.completion = completion
         }
 
         func onResult(_ data: Data?) throws {
-            completion(data.flatMap { String(data: $0, encoding: .utf8) } ?? "")
+            completion(data)
         }
     }
 
-    static func invoke(action json: String, completion: @escaping (String) -> Void) {
+    static func invoke(action json: String, completion: @escaping (Data?) -> Void) {
         MobileInvokeMethod(json, ResultHandler(completion))
     }
 
-    static func quickSetup(initParams: String, setupParams: String) async -> String {
-        await withCheckedContinuation { continuation in
-            MobileQuickSetup(
-                initParams, setupParams,
-                ResultHandler { continuation.resume(returning: $0) })
-        }
+    static func quickSetup(initParams: String, setupParams: String, completion: @escaping (Data?) -> Void) {
+        MobileQuickSetup(initParams, setupParams, ResultHandler(completion))
     }
 
     static func setEventListener(_ sink: ((String) -> Void)?) {
-        MobileSetEventListener(sink.map { ResultHandler($0) })
+        MobileSetEventListener(sink.map { sink in
+            ResultHandler { data in
+                if let data, let event = String(data: data, encoding: .utf8) { sink(event) }
+            }
+        })
     }
 
     /// `options` carries the Core's TUN settings (`mtu`,
@@ -63,5 +76,21 @@ enum ClashCore {
 
     static func forceGC() {
         MobileForceGC()
+    }
+
+    static func startMemoryDiagnostics(homeDirectory: URL) {
+        #if TUNNEL_MEMORY_DIAGNOSTICS
+        MobileStartTunnelMemoryDiagnostics(homeDirectory.path)
+        #else
+        MobileStartTunnelMemoryDiagnostics("")
+        #endif
+    }
+
+    static func recordMemoryEvent(_ event: String) {
+        MobileRecordTunnelMemoryEvent(event)
+    }
+
+    static func stopMemoryDiagnostics(_ event: String) {
+        MobileStopTunnelMemoryDiagnostics(event)
     }
 }

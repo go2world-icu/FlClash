@@ -85,7 +85,7 @@ class GoBuilder {
   Map<String, String> _buildEnvironment(Target target) => {
     'GOOS': target.goos,
     'GOARCH': target.goarch,
-    'CGO_ENABLED': '0',
+    'CGO_ENABLED': target.isFramework ? '1' : '0',
   };
 
   // Package-level vars in mihomo copy constant.Version during init, so only the
@@ -174,7 +174,7 @@ class GoBuilder {
       [
         'list',
         '-deps',
-        '-tags=${config.tags}',
+        '-tags=${target.isFramework ? this._iosTags : config.tags}',
         '-f',
         template,
         target.isFramework ? _iosPackage : _mainPackage,

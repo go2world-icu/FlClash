@@ -1,0 +1,324 @@
+{
+  "@@locale": "en",
+  "activeTunStack": "Active TUN stack",
+  "directUseSystemDns": "Use system DNS for direct connections",
+  "proxyMatchDomains": "System proxy domains",
+  "proxyMatchDomainsDesc": "The system proxy applies to these domains. Leave empty to proxy all domains.",
+  "alreadyHaveAccount": "Already have an account?",
+  "appDesc": "Processing app related settings",
+  "application": "Application",
+  "availableCommission": "Available",
+  "backToLogin": "Back to Login",
+  "checkNetwork": "Please check network and retry",
+  "checking": "Checking...",
+  "commissionHistory": "Commission History",
+  "commissionRate": "Rate",
+  "commissionSettled": "Commission settled after friend subscription",
+  "complete": "Complete",
+  "confirmLogout": "Confirm Logout",
+  "confirmNewPassword": "Confirm New Password",
+  "confirmTransfer": "Confirm Transfer",
+  "copiedToClipboard": "Copied to clipboard",
+  "copyInviteLink": "Copy Link",
+  "createAccount": "Create Account",
+  "createProfile": "Create Profile",
+  "currentCommissionRate": "Current commission rate: {rate}%",
+  "@currentCommissionRate": {
+    "placeholders": {
+      "rate": {
+        "type": "Object"
+      }
+    }
+  },
+  "days": "Days",
+  "defaultNameserver": "Default nameserver",
+  "emailAddress": "Email Address",
+  "emailVerificationCode": "Email Verification Code",
+  "enterEmailForReset": "Please enter your email address and we will send a verification code to your email",
+  "enterTransferAmount": "Enter transfer amount",
+  "enterTransferAmountError": "Please enter transfer amount",
+  "fallback": "Fallback",
+  "fillInfoToRegister": "Please fill in the following information to complete registration",
+  "filterSystemApp": "Filter system app",
+  "forgotPassword": "Forgot Password",
+  "friendInviteReward": "Earn commission when your invited friends spend",
+  "generatingInviteCode": "Generating invite code...",
+  "geoipCode": "Geoip code",
+  "hotkeyConflict": "Hotkey conflict",
+  "iUnderstand": "I Understand",
+  "invalidTransferAmount": "Please enter valid transfer amount",
+  "invite": "Invite",
+  "inviteCode": "Invite Code",
+  "inviteCodeGenFailed": "Invite code generation failed",
+  "inviteCodeIncorrect": "Invite code may be incorrect, please check and re-enter",
+  "inviteCodeOptional": "Invite Code (optional)",
+  "inviteCodeRequired": "Invite Code Required",
+  "inviteCodeRequiredMessage": "Registration requires an invite code. Please contact a registered user to get an invite code before registering.",
+  "inviteRegisterReward": "Invite friends to register and subscribe to earn commission",
+  "inviteRules": "Invite Rules",
+  "inviteStats": "Invite Stats",
+  "ipcidr": "Ipcidr",
+  "iosChannel": "Link",
+  "iosCore": "Core",
+  "iosTunnel": "Tunnel",
+  "notReady": "Not ready",
+  "ready": "Ready",
+  "just": "Just",
+  "loadMore": "Load More",
+  "loggedOutSuccess": "Logged out successfully",
+  "loginNow": "Login Now",
+  "logout": "Logout",
+  "logoutConfirmMsg": "Are you sure to logout? You need to login again.",
+  "logoutFailed": "Logout failed: {error}",
+  "@logoutFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "maxTransferable": "Max transferable: ¥{amount}",
+  "@maxTransferable": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "minutes": "Minutes",
+  "months": "Months",
+  "myInviteQr": "My Invite QR",
+  "nameserver": "Nameserver",
+  "nameserverPolicy": "Nameserver policy",
+  "networkDetection": "Network detection",
+  "newPassword": "New Password",
+  "noCommissionRecord": "No commission records",
+  "noInvitationData": "No invitation data",
+  "noProxy": "No proxy",
+  "orderAmount": "Order amount: {amount}",
+  "@orderAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "orderNumber": "Order: {orderNo}",
+  "@orderNumber": {
+    "placeholders": {
+      "orderNo": {
+        "type": "Object"
+      }
+    }
+  },
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "passwordMin8Chars": "Password must be at least 8 characters",
+  "passwordMax64Chars": "Password must be at most 64 characters",
+  "passwordMinLength": "Password must be at least 6 characters",
+  "passwordMismatch": "Passwords do not match",
+  "passwordResetFailed": "Password reset failed",
+  "passwordResetSuccessful": "Password reset successful! Please login with your new password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "pendingCommission": "Pending",
+  "pleaseConfirmNewPassword": "Please re-enter new password",
+  "pleaseConfirmPassword": "Please confirm password",
+  "pleaseEnterAtLeast8CharsPassword": "Please enter at least 8 characters password",
+  "pleaseEnterEmail": "Please enter email address",
+  "pleaseEnterEmailAddress": "Please enter email address",
+  "pleaseEnterEmailVerificationCode": "Please enter email verification code",
+  "pleaseEnterInviteCode": "Please enter invite code",
+  "pleaseEnterNewPassword": "Please enter new password",
+  "pleaseEnterPassword": "Please enter password",
+  "pleaseEnterValidEmail": "Please enter a valid email address",
+  "pleaseEnterValidEmailAddress": "Please enter a valid email address",
+  "pleaseEnterValidVerificationCode": "Please enter a valid verification code",
+  "pleaseEnterVerificationCode": "Please enter email verification code",
+  "pleaseEnterYourEmailAddress": "Please enter your email address",
+  "pleaseReEnterPassword": "Please re-enter password",
+  "recovery": "Recovery",
+  "refresh": "Refresh",
+  "registerAccount": "Register Account",
+  "rememberPassword": "Remember your password?",
+  "rename": "Rename",
+  "resendVerificationCode": "Resend Verification Code",
+  "resetPassword": "Reset Password",
+  "saveQr": "Save QR",
+  "saveQrCodeFeature": "Save QR feature coming soon",
+  "selectTheme": "Select Theme",
+  "sendCodeFailed": "Failed to send verification code",
+  "sendVerificationCode": "Send Verification Code",
+  "sendVerificationCodeFailed": "Failed to send verification code: {e}",
+  "@sendVerificationCodeFailed": {
+    "placeholders": {
+      "e": {
+        "type": "Object"
+      }
+    }
+  },
+  "setNewPassword": "Set New Password",
+  "subscriptionExpired": "Subscription expired",
+  "subscriptionExpiredDetail": "Plan expired on {date}, please renew to continue using",
+  "@subscriptionExpiredDetail": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "subscriptionExpiresToday": "Subscription expires today",
+  "subscriptionExpiresTodayDetail": "Plan will expire today, please renew immediately to avoid service interruption",
+  "subscriptionExpiringInDays": "Subscription expiring soon",
+  "subscriptionExpiringInDaysDetail": "Plan will expire in {days} days, please renew in time",
+  "@subscriptionExpiringInDaysDetail": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "subscriptionNoSubscription": "No subscription",
+  "subscriptionNoSubscriptionDetail": "No available subscription plan found, please purchase a plan to use",
+  "subscriptionNotLoggedIn": "Not logged in",
+  "subscriptionNotLoggedInDetail": "Please login first",
+  "subscriptionTrafficExhausted": "Traffic exhausted",
+  "subscriptionTrafficExhaustedDetail": "Plan traffic has been used up, please purchase more traffic or upgrade plan",
+  "subscriptionValid": "Subscription valid",
+  "subscriptionValidDetail": "Subscription will expire in {days} days",
+  "@subscriptionValidDetail": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "switchTheme": "Switch Theme",
+  "totalCommission": "Earnings",
+  "totalInvites": "Invites",
+  "totalRecords": "Total {count} records",
+  "@totalRecords": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "transfer": "Transfer",
+  "transferAmount": "Transfer Amount",
+  "transferAmountExceeded": "Transfer amount cannot exceed ¥{amount}",
+  "@transferAmountExceeded": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferFailed": "Transfer failed: {error}",
+  "@transferFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferNote": "Transferred balance can be used for in-app purchases",
+  "transferSuccess": "Transfer Success!",
+  "transferSuccessMsg": "Transfer success! Transferred ¥{amount} to wallet",
+  "@transferSuccessMsg": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferToWallet": "Transfer to Wallet",
+  "transferring": "Transferring...",
+  "userCenter": "User Center",
+  "verificationCode": "Verification Code",
+  "verificationCode6Digits": "Verification code should be 6 digits",
+  "verificationCodeSent": "Verification code has been sent to your email, please check",
+  "verificationCodeSentCheckEmail": "Verification code sent, please check your email",
+  "verificationCodeSentTo": "Verification code has been sent to {email}, please check and enter the verification code and new password",
+  "@verificationCodeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "viewHistory": "View History",
+  "walletBalance": "Balance",
+  "walletDetails": "Wallet Details",
+  "withdraw": "Withdraw",
+  "withdrawCommission": "Withdraw Commission",
+  "withdrawalAvailable": "Available commission can be withdrawn",
+  "xboard": "My",
+  "xboard24HourCustomerService": "24-hour customer service support",
+  "xboardAfterPurchasingPlan": "After purchasing a plan, you will enjoy:",
+  "xboardBuyMoreTrafficOrUpgrade": "Please buy more traffic or upgrade plan",
+  "xboardConfirm": "Confirm",
+  "xboardConfirmAction": "Confirm",
+  "xboardConnectGlobalQualityNodes": "Connect to global quality nodes",
+  "xboardDays": "days",
+  "xboardEmail": "Email",
+  "xboardEnjoyFastNetworkExperience": "Enjoy fast network experience",
+  "xboardExpiryTime": "Expiry time",
+  "xboardForgotPassword": "Forgot Password",
+  "xboardGlobalNodes": "Global nodes",
+  "xboardHandleLater": "Handle later",
+  "xboardHighSpeedNetwork": "High-speed network",
+  "xboardHome": "Home",
+  "xboardInviteCode": "Invite Code",
+  "xboardLogin": "Login",
+  "xboardLoginSuccess": "Login successful",
+  "xboardLoginToViewSubscription": "Please login to view subscription usage",
+  "xboardNoAvailablePlan": "No available plan",
+  "xboardNoAvailableSubscription": "No available subscription",
+  "xboardNoSubscriptionInfo": "No subscription information",
+  "xboardPassword": "Password",
+  "xboardProfessionalSupport": "Professional support",
+  "xboardProtectNetworkPrivacy": "Protect your network privacy",
+  "xboardPurchasePlan": "Purchase plan",
+  "xboardPurchaseSubscription": "Purchase subscription",
+  "xboardPurchaseSubscriptionToUse": "Please purchase a subscription to use",
+  "xboardPurchaseTraffic": "Purchase traffic",
+  "xboardRefresh": "Refresh",
+  "xboardRefreshStatus": "Refresh status",
+  "xboardRegister": "Register",
+  "xboardRegisterSuccess": "Registration successful! Redirecting to login page...",
+  "xboardRememberPassword": "Remember Password",
+  "xboardRenewPlan": "Renew plan",
+  "xboardRenewToContinue": "Please renew to continue using",
+  "xboardRunningTime": "Running time: {time}",
+  "@xboardRunningTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "xboardSecureEncryption": "Secure encryption",
+  "xboardStartProxy": "Start Proxy",
+  "xboardStop": "Stop",
+  "xboardStopProxy": "Stop Proxy",
+  "xboardSubscription": "Subscription",
+  "xboardSubscriptionExpired": "Subscription expired",
+  "xboardSubscriptionHasExpired": "Subscription has expired",
+  "xboardSubscriptionStatus": "Subscription status",
+  "xboardSwitch": "Switch",
+  "xboardTokenExpiredContent": "Your login session has expired. Please login again to continue.",
+  "xboardTraffic": "Traffic",
+  "xboardTrafficExhausted": "Traffic exhausted",
+  "xboardTrafficUsedUp": "Traffic used up",
+  "xboardUpdateSubscription": "Update subscription",
+  "xboardUsed": "Used",
+  "xboardUsedTraffic": "Used",
+  "xboardValidityPeriod": "Expires",
+  "years": "Years"
+}

@@ -32,13 +32,52 @@ var dnsGeodataKeyRE = regexp.MustCompile(`(?im)^(\s+)(geosite)(:.*)?$`)
 // geoip-code are preserved so GEOIP rules can work.
 var dnsGeodataInlineRE = regexp.MustCompile(`(geosite)\s*:\s*\[?[^\],}\s]*\]?,?\s*`)
 
+var reserveConfigReload = func(*SetupParams) (func(), error) { return func() {}, nil }
+
+var publishConfigReload = func(*SetupParams) error { return nil }
+
+func preparePlatformConfigReload(params *SetupParams) (cfg *config.Config, err error, handled bool) {
+	if !params.IOSLiveReload {
+		return nil, nil, false
+	}
+	release, err := reserveConfigReload(params)
+	if err != nil {
+		return nil, err, true
+	}
+	cfg, err = func() (*config.Config, error) {
+		defer release()
+		return loadSetupConfig(params)
+	}()
+	if err != nil {
+		return nil, &MethodError{Code: "config_reload_rejected", Message: err.Error()}, true
+	}
+	if err := publishConfigReload(params); err != nil {
+		return nil, err, true
+	}
+	applyOptions(params.Options)
+	return cfg, nil, true
+}
+
+func setupConfigPathForPlatform(path, snapshot string) string {
+	if snapshot != "" {
+		return snapshot
+	}
+	return path
+}
+
+func applyIOSDNSCacheDefault(cfg *config.Config) {
+	if cfg.DNS.CacheMaxSize == 0 {
+		cfg.DNS.CacheMaxSize = 1024
+	}
+}
+
 // A missing file is not an error here: the app only writes config.yaml after
 // the tunnel is up (IosManager.onServiceStatus → applyProfile), so a fresh
 // install must still boot — on the default config, until the real profile is
 // applied once the tunnel reports connected.
 func loadConfigForPlatform(path string) (*config.Config, error) {
 	cfg, err := parseConfigPathFiltered(path)
-	if os.IsNotExist(err) {
+	if os.IsNotExist(err) && path == runningConfigPath() {
 		return config.ParseRawConfig(config.DefaultRawConfig())
 	}
 	return cfg, err
@@ -57,6 +96,7 @@ const recreateTunOnReload = false
 // parses. Upstream calls this hook from withPlatformLimits, which every load
 // path runs through.
 func loadConfigForPlatformLimits(cfg *config.Config) *config.Config {
+	applyIOSDNSCacheDefault(cfg)
 	if !geodataMissing(geoSiteFileName) &&
 		(!geodataMissing(geoIpFileName) || !geodataMissing(asnFileName)) {
 		return cfg
@@ -104,7 +144,11 @@ func parseConfigPathFiltered(path string) (*config.Config, error) {
 	if len(filtered) != len(b) {
 		log.Infoln("[iOS filter] config: %d→%d bytes", len(b), len(filtered))
 	}
-	return executor.ParseWithBytes(filtered)
+	cfg, err := executor.ParseWithBytes(filtered)
+	if err == nil {
+		applyIOSDNSCacheDefault(cfg)
+	}
+	return cfg, err
 }
 
 // The names CoreController.initGeo writes into the home directory

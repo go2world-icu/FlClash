@@ -133,6 +133,7 @@ func loadSetupConfig(params *SetupParams) (*config.Config, error) {
 	if params.Base != nil {
 		return loadConfigWithBase(params.Base, path)
 	}
+	path = setupConfigPathForPlatform(path, params.IOSSnapshot)
 	return loadConfigForPlatform(path)
 }
 
@@ -141,8 +142,14 @@ func applyConfig(params *SetupParams) error {
 	configMu.Lock()
 	defer configMu.Unlock()
 
-	applyOptions(params.Options)
-	cfg, err := loadSetupConfig(params)
+	cfg, err, handled := preparePlatformConfigReload(params)
+	if handled && err != nil {
+		return err
+	}
+	if !handled {
+		applyOptions(params.Options)
+		cfg, err = loadSetupConfig(params)
+	}
 	if err != nil {
 		// The fallback is what keeps the listeners serving while the host
 		// reports the error, but it applies a config with no proxies in it.
@@ -160,6 +167,7 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	cancelHealthChecksForReload(cfg)
 	currentConfig = cfg
 	hub.ApplyConfig(cfg)
 	patchSelectGroup(params.SelectedMap)

@@ -4,7 +4,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/widgets/widgets.dart' show ListItem;
 import 'package:fl_clash/xboard/features/auth/pages/login_page.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
 import 'package:fl_clash/xboard/features/initialization/initialization.dart';
@@ -21,6 +20,8 @@ import 'ios_health_tab.dart';
 import 'ios_home_tab.dart';
 import 'ios_invite_page.dart';
 import 'ios_member_privacy.dart';
+import 'ios_member_setting_controls.dart';
+import 'ios_member_settings.dart';
 import 'ios_member_strings.dart';
 import 'ios_splash_screen.dart';
 
@@ -192,6 +193,17 @@ class _IosAccountTab extends ConsumerWidget {
     );
     final strings = context.iosMemberStrings;
     final packageInfo = globalState.packageInfo;
+    String themeLabel(ThemeMode mode) => switch (mode) {
+      ThemeMode.system => app.auto,
+      ThemeMode.light => app.light,
+      ThemeMode.dark => app.dark,
+    };
+    String languageLabel(String? value) => switch (value?.split('_').first) {
+      'zh' => '简体中文',
+      'en' => 'English',
+      _ => app.defaultText,
+    };
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
       children: [
@@ -240,45 +252,61 @@ class _IosAccountTab extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ListItem<ThemeMode>.options(
+              IosMemberSettingRow(
                 leading: const GlyphIcon(AppGlyphs.sun),
-                title: Text(app.themeMode),
-                options: ThemeMode.values,
-                value: themeMode,
-                textBuilder: (mode) => switch (mode) {
-                  ThemeMode.system => app.auto,
-                  ThemeMode.light => app.light,
-                  ThemeMode.dark => app.dark,
+                title: app.themeMode,
+                value: themeLabel(themeMode),
+                onPressed: () async {
+                  final mode = await pickIosMemberSetting(
+                    context,
+                    title: app.themeMode,
+                    options: ThemeMode.values,
+                    label: themeLabel,
+                  );
+                  if (!context.mounted || mode == null) return;
+                  ref
+                      .read(themeSettingProvider.notifier)
+                      .update((state) => state.copyWith(themeMode: mode));
                 },
-                onChanged: (mode) => ref
-                    .read(themeSettingProvider.notifier)
-                    .update((state) => state.copyWith(themeMode: mode)),
               ),
-              ListItem<Locale?>.options(
+              IosMemberSettingRow(
                 leading: const GlyphIcon(AppGlyphs.language),
-                title: Text(app.language),
-                options: const [null, Locale('zh', 'CN'), Locale('en')],
-                value: getLocaleForString(locale),
-                textBuilder: (option) => switch (option?.languageCode) {
-                  'zh' => '简体中文',
-                  'en' => 'English',
-                  _ => app.defaultText,
+                title: app.language,
+                value: languageLabel(locale),
+                onPressed: () async {
+                  final option = await pickIosMemberSetting(
+                    context,
+                    title: app.language,
+                    options: const ['', 'zh_CN', 'en'],
+                    label: languageLabel,
+                  );
+                  if (!context.mounted || option == null) return;
+                  ref
+                      .read(appSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(
+                          locale: option.isEmpty ? null : option,
+                        ),
+                      );
                 },
-                onChanged: (option) => ref
-                    .read(appSettingProvider.notifier)
-                    .update(
-                      (state) => state.copyWith(locale: option?.toString()),
-                    ),
               ),
-              ListItem<void>(
-                onTap: () => showIosMemberPrivacy(context),
+              IosMemberSettingRow(
+                onPressed: () => showIosMemberPrivacy(context),
                 leading: const GlyphIcon(XBoardGlyphs.shieldCheck),
-                title: Text(strings.privacy),
+                title: strings.privacy,
               ),
-              ListItem<void>(
-                onTap: onShowHealth,
+              IosMemberSettingRow(
+                onPressed: onShowHealth,
                 leading: const GlyphIcon(XBoardGlyphs.supportAgent),
-                title: Text(strings.connectionDiagnosis),
+                title: strings.connectionDiagnosis,
+              ),
+              IosMemberSettingRow(
+                leading: const GlyphIcon(AppGlyphs.wrench),
+                title: app.advancedConfig,
+                onPressed: () => openIosMemberSettings(
+                  context,
+                  const IosMemberAdvancedSettings(),
+                ),
               ),
               ListRow(
                 leading: const GlyphIcon(XBoardGlyphs.accountBox),

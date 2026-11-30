@@ -214,8 +214,10 @@ abstract class VpnOptions with _$VpnOptions {
     required bool allowBypass,
     required bool systemProxy,
     required List<String> bypassDomain,
+    @Default([]) List<String> proxyMatchDomains,
     required String stack,
     @Default([]) List<String> routeAddress,
+    @Default([]) List<String> routeExcludeAddress,
     @Default(0) int mtu,
     @Default('') String congestionController,
   }) = _VpnOptions;
@@ -245,6 +247,7 @@ extension VpnOptionsExt on VpnOptions {
     return copyWith(
       port: systemProxy ? port : 0,
       bypassDomain: systemProxy ? bypassDomain : const [],
+      proxyMatchDomains: systemProxy ? proxyMatchDomains : const [],
       accessControlProps: accessControl.enable
           ? AccessControlProps(
               enable: true,

@@ -36,6 +36,7 @@ class _ThrowingListener with ServiceListener, IosServiceListener {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('$packageName/service');
+  const coreChannel = MethodChannel('$packageName/core');
   const codec = StandardMethodCodec();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -47,7 +48,41 @@ void main() {
         null,
       );
 
-  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    messenger.setMockMethodCallHandler(coreChannel, null);
+  });
+
+  test('iOS Core rejects empty, malformed, and mismatched replies', () async {
+    const call = CoreMethodCall(method: CoreMethod.message, id: 'current');
+    Future<CoreMethodResponse> resolve(String body) {
+      messenger.setMockMethodCallHandler(coreChannel, (request) async {
+        expect(request.method, 'invokeMethod');
+        expect(jsonDecode(request.arguments as String), call.toJson());
+        return Uint8List.fromList(utf8.encode(body));
+      });
+      return invokeIosCoreMethod(call);
+    }
+
+    for (final (body, code) in [
+      ('', 'ipc_empty_reply'),
+      ('[', 'ipc_invalid_reply'),
+      ('{"id":"current"}', 'ipc_invalid_reply'),
+      ('{"id":"old","result":null}', 'ipc_invalid_reply'),
+    ]) {
+      await expectLater(
+        resolve(body),
+        throwsA(
+          isA<CoreMethodException>()
+              .having((error) => error.code, 'code', code)
+              .having(isUnansweredCoreError, 'unanswered', isTrue),
+        ),
+      );
+    }
+    expect((await resolve('{"id":"current","result":"ok"}')).result, 'ok');
+    final large = 'x' * (50 * 1024);
+    expect((await resolve('{"id":"current","result":"$large"}')).result, large);
+  });
 
   test('iOS status and shared Core events use the same handler', () async {
     final listener = _Listener();

@@ -1,0 +1,324 @@
+{
+  "@@locale": "ru",
+  "activeTunStack": "Активный стек TUN",
+  "directUseSystemDns": "Системный DNS для прямых подключений",
+  "proxyMatchDomains": "Домены системного прокси",
+  "proxyMatchDomainsDesc": "Системный прокси применяется к этим доменам. Пустой список включает все домены.",
+  "alreadyHaveAccount": "Уже есть аккаунт?",
+  "appDesc": "Обработка настроек, связанных с приложением",
+  "application": "Приложение",
+  "availableCommission": "Доступно",
+  "backToLogin": "Вернуться ко входу",
+  "checkNetwork": "Проверьте сеть и повторите попытку",
+  "checking": "Проверка...",
+  "commissionHistory": "История комиссий",
+  "commissionRate": "Ставка",
+  "commissionSettled": "Комиссия начисляется после подписки друга",
+  "complete": "Завершить",
+  "confirmLogout": "Подтвердить выход",
+  "confirmNewPassword": "Подтвердите новый пароль",
+  "confirmTransfer": "Подтвердить перевод",
+  "copiedToClipboard": "Скопировано в буфер обмена",
+  "copyInviteLink": "Скопировать ссылку",
+  "createAccount": "Создать аккаунт",
+  "createProfile": "Create Profile",
+  "currentCommissionRate": "Текущая ставка комиссии: {rate}%",
+  "@currentCommissionRate": {
+    "placeholders": {
+      "rate": {
+        "type": "Object"
+      }
+    }
+  },
+  "days": "Дней",
+  "defaultNameserver": "Сервер имен по умолчанию",
+  "emailAddress": "Адрес электронной почты",
+  "emailVerificationCode": "Код подтверждения по email",
+  "enterEmailForReset": "Введите адрес электронной почты, мы отправим код подтверждения на вашу почту",
+  "enterTransferAmount": "Введите сумму перевода",
+  "enterTransferAmountError": "Введите сумму перевода",
+  "fallback": "Резервный",
+  "fillInfoToRegister": "Заполните следующую информацию для завершения регистрации",
+  "filterSystemApp": "Фильтровать системные приложения",
+  "forgotPassword": "Забыли пароль?",
+  "friendInviteReward": "Получайте комиссию, когда ваши приглашённые друзья тратят средства",
+  "generatingInviteCode": "Генерация пригласительного кода...",
+  "geoipCode": "Код Geoip",
+  "hotkeyConflict": "Конфликт горячих клавиш",
+  "iUnderstand": "Я понимаю",
+  "invalidTransferAmount": "Введите корректную сумму перевода",
+  "invite": "Пригласить",
+  "inviteCode": "Пригласительный код",
+  "inviteCodeGenFailed": "Не удалось сгенерировать пригласительный код",
+  "inviteCodeIncorrect": "Пригласительный код может быть неверным, проверьте и введите заново",
+  "inviteCodeOptional": "Пригласительный код (необязательно)",
+  "inviteCodeRequired": "Требуется пригласительный код",
+  "inviteCodeRequiredMessage": "Для регистрации требуется пригласительный код. Свяжитесь с зарегистрированным пользователем, чтобы получить его перед регистрацией.",
+  "inviteRegisterReward": "Приглашайте друзей регистрироваться и подписываться, чтобы получать комиссию",
+  "inviteRules": "Правила приглашения",
+  "inviteStats": "Статистика приглашений",
+  "ipcidr": "IPCIDR",
+  "iosChannel": "Канал",
+  "iosCore": "Ядро",
+  "iosTunnel": "Туннель",
+  "notReady": "Не готово",
+  "ready": "Готово",
+  "just": "Только что",
+  "loadMore": "Загрузить ещё",
+  "loggedOutSuccess": "Вы вышли из системы",
+  "loginNow": "Войти сейчас",
+  "logout": "Выйти",
+  "logoutConfirmMsg": "Вы уверены, что хотите выйти? Потребуется повторный вход.",
+  "logoutFailed": "Не удалось выйти: {error}",
+  "@logoutFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "maxTransferable": "Максимальный перевод: ¥{amount}",
+  "@maxTransferable": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "minutes": "Минут",
+  "months": "Месяцев",
+  "myInviteQr": "Мой QR-код приглашения",
+  "nameserver": "Сервер имен",
+  "nameserverPolicy": "Политика сервера имен",
+  "networkDetection": "Проверка сети",
+  "newPassword": "Новый пароль",
+  "noCommissionRecord": "Нет записей о комиссиях",
+  "noInvitationData": "Нет данных о приглашениях",
+  "noProxy": "Нет прокси",
+  "orderAmount": "Сумма заказа: {amount}",
+  "@orderAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "orderNumber": "Заказ: {orderNo}",
+  "@orderNumber": {
+    "placeholders": {
+      "orderNo": {
+        "type": "Object"
+      }
+    }
+  },
+  "pageNumber": "Страница {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      }
+    }
+  },
+  "passwordMin8Chars": "Пароль должен содержать не менее 8 символов",
+  "passwordMax64Chars": "Пароль должен содержать не более 64 символов",
+  "passwordMinLength": "Пароль должен содержать не менее 6 символов",
+  "passwordMismatch": "Пароли не совпадают",
+  "passwordResetFailed": "Не удалось сбросить пароль",
+  "passwordResetSuccessful": "Пароль успешно сброшен! Войдите с новым паролем",
+  "passwordsDoNotMatch": "Пароли не совпадают",
+  "pendingCommission": "Ожидает",
+  "pleaseConfirmNewPassword": "Повторите новый пароль",
+  "pleaseConfirmPassword": "Подтвердите пароль",
+  "pleaseEnterAtLeast8CharsPassword": "Введите пароль не менее 8 символов",
+  "pleaseEnterEmail": "Введите адрес электронной почты",
+  "pleaseEnterEmailAddress": "Введите адрес электронной почты",
+  "pleaseEnterEmailVerificationCode": "Введите код подтверждения по email",
+  "pleaseEnterInviteCode": "Введите пригласительный код",
+  "pleaseEnterNewPassword": "Введите новый пароль",
+  "pleaseEnterPassword": "Введите пароль",
+  "pleaseEnterValidEmail": "Введите корректный адрес электронной почты",
+  "pleaseEnterValidEmailAddress": "Введите корректный адрес электронной почты",
+  "pleaseEnterValidVerificationCode": "Введите корректный код подтверждения",
+  "pleaseEnterVerificationCode": "Введите код подтверждения по email",
+  "pleaseEnterYourEmailAddress": "Введите ваш адрес электронной почты",
+  "pleaseReEnterPassword": "Повторите пароль",
+  "recovery": "Восстановление",
+  "refresh": "Обновить",
+  "registerAccount": "Зарегистрировать аккаунт",
+  "rememberPassword": "Запомнить пароль?",
+  "rename": "Переименовать",
+  "resendVerificationCode": "Отправить код подтверждения повторно",
+  "resetPassword": "Сбросить пароль",
+  "saveQr": "Сохранить QR",
+  "saveQrCodeFeature": "Функция сохранения QR скоро появится",
+  "selectTheme": "Выбрать тему",
+  "sendCodeFailed": "Не удалось отправить код подтверждения",
+  "sendVerificationCode": "Отправить код подтверждения",
+  "sendVerificationCodeFailed": "Не удалось отправить код подтверждения: {e}",
+  "@sendVerificationCodeFailed": {
+    "placeholders": {
+      "e": {
+        "type": "Object"
+      }
+    }
+  },
+  "setNewPassword": "Задать новый пароль",
+  "subscriptionExpired": "Подписка истекла",
+  "subscriptionExpiredDetail": "План истёк {date}, пожалуйста продлите для продолжения использования",
+  "@subscriptionExpiredDetail": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "subscriptionExpiresToday": "Подписка истекает сегодня",
+  "subscriptionExpiresTodayDetail": "План истёк сегодня, пожалуйста немедленно продлите чтобы избежать прерывания сервиса",
+  "subscriptionExpiringInDays": "Подписка скоро истекает",
+  "subscriptionExpiringInDaysDetail": "План истёк через {days} дней, пожалуйста продлите вовремя",
+  "@subscriptionExpiringInDaysDetail": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "subscriptionNoSubscription": "Нет подписки",
+  "subscriptionNoSubscriptionDetail": "Не найдено доступных планов подписок, пожалуйста купите план для использования",
+  "subscriptionNotLoggedIn": "Не авторизован",
+  "subscriptionNotLoggedInDetail": "Сначала войдите в систему",
+  "subscriptionTrafficExhausted": "Трафик исчерпан",
+  "subscriptionTrafficExhaustedDetail": "Трафик плана использован полностью, пожалуйста купите больше трафика или обновите план",
+  "subscriptionValid": "Подписка действительна",
+  "subscriptionValidDetail": "Подписка истёк через {days} дней",
+  "@subscriptionValidDetail": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "switchTheme": "Переключить тему",
+  "totalCommission": "Заработок",
+  "totalInvites": "Приглашения",
+  "totalRecords": "Всего {count} записей",
+  "@totalRecords": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "transfer": "Перевод",
+  "transferAmount": "Сумма перевода",
+  "transferAmountExceeded": "Сумма перевода не может превышать ¥{amount}",
+  "@transferAmountExceeded": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferFailed": "Не удалось выполнить перевод: {error}",
+  "@transferFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferNote": "Переведённый баланс можно использовать для покупок в приложении",
+  "transferSuccess": "Перевод выполнен успешно!",
+  "transferSuccessMsg": "Перевод успешен! Переведено ¥{amount} в кошелёк",
+  "@transferSuccessMsg": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferToWallet": "Перевести в кошелёк",
+  "transferring": "Перевод...",
+  "userCenter": "Личный кабинет",
+  "verificationCode": "Код подтверждения",
+  "verificationCode6Digits": "Код подтверждения должен содержать 6 цифр",
+  "verificationCodeSent": "Код подтверждения отправлен на вашу почту, проверьте",
+  "verificationCodeSentCheckEmail": "Код подтверждения отправлен, проверьте вашу почту",
+  "verificationCodeSentTo": "Код подтверждения отправлен на {email}. Введите код и новый пароль",
+  "@verificationCodeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "viewHistory": "Просмотреть историю",
+  "walletBalance": "Баланс",
+  "walletDetails": "Детали кошелька",
+  "withdraw": "Вывести",
+  "withdrawCommission": "Вывести комиссию",
+  "withdrawalAvailable": "Доступную комиссию можно вывести",
+  "xboard": "Мой",
+  "xboard24HourCustomerService": "24-часовая поддержка клиентов",
+  "xboardAfterPurchasingPlan": "После покупки плана вы получите:",
+  "xboardBuyMoreTrafficOrUpgrade": "Купите больше трафика или обновите план",
+  "xboardConfirm": "Подтвердить",
+  "xboardConfirmAction": "Подтвердить",
+  "xboardConnectGlobalQualityNodes": "Подключитесь к глобальным качественным узлам",
+  "xboardDays": "дней",
+  "xboardEmail": "Электронная почта",
+  "xboardEnjoyFastNetworkExperience": "Наслаждайтесь быстрым сетевым опытом",
+  "xboardExpiryTime": "Время истечения",
+  "xboardForgotPassword": "Забыли пароль",
+  "xboardGlobalNodes": "Глобальные узлы",
+  "xboardHandleLater": "Обработать позже",
+  "xboardHighSpeedNetwork": "Высокоскоростная сеть",
+  "xboardHome": "Главная",
+  "xboardInviteCode": "Код приглашения",
+  "xboardLogin": "Вход",
+  "xboardLoginSuccess": "Успешный вход",
+  "xboardLoginToViewSubscription": "Войдите в систему для просмотра использования подписки",
+  "xboardNoAvailablePlan": "Нет доступных планов",
+  "xboardNoAvailableSubscription": "Нет доступных подписок",
+  "xboardNoSubscriptionInfo": "Нет информации о подписке",
+  "xboardPassword": "Пароль",
+  "xboardProfessionalSupport": "Профессиональная поддержка",
+  "xboardProtectNetworkPrivacy": "Защитите вашу сетевую конфиденциальность",
+  "xboardPurchasePlan": "Купить план",
+  "xboardPurchaseSubscription": "Купить подписку",
+  "xboardPurchaseSubscriptionToUse": "Купите подписку для использования",
+  "xboardPurchaseTraffic": "Купить трафик",
+  "xboardRefresh": "Обновить",
+  "xboardRefreshStatus": "Обновить статус",
+  "xboardRegister": "Регистрация",
+  "xboardRegisterSuccess": "Регистрация успешна! Перенаправление на страницу входа...",
+  "xboardRememberPassword": "Запомнить пароль",
+  "xboardRenewPlan": "Продлить план",
+  "xboardRenewToContinue": "Продлите подписку для продолжения использования",
+  "xboardRunningTime": "Время работы: {time}",
+  "@xboardRunningTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "xboardSecureEncryption": "Безопасное шифрование",
+  "xboardStartProxy": "Запустить прокси",
+  "xboardStop": "Остановить",
+  "xboardStopProxy": "Остановить прокси",
+  "xboardSubscription": "Подписка",
+  "xboardSubscriptionExpired": "Срок подписки истёк",
+  "xboardSubscriptionHasExpired": "Подписка истекла",
+  "xboardSubscriptionStatus": "Статус подписки",
+  "xboardSwitch": "Переключить",
+  "xboardTokenExpiredContent": "Срок вашей сессии истёк. Пожалуйста, войдите снова для продолжения.",
+  "xboardTraffic": "Трафик",
+  "xboardTrafficExhausted": "Трафик исчерпан",
+  "xboardTrafficUsedUp": "Трафик исчерпан",
+  "xboardUpdateSubscription": "Обновить подписку",
+  "xboardUsed": "Использовано",
+  "xboardUsedTraffic": "Использовано",
+  "xboardValidityPeriod": "Период действия",
+  "years": "Лет"
+}

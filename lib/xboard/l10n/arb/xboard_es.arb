@@ -1,0 +1,7 @@
+{
+  "@@locale": "es",
+  "activeTunStack": "Pila TUN activa",
+  "directUseSystemDns": "Usar el DNS del sistema para conexiones directas",
+  "proxyMatchDomains": "Dominios del proxy del sistema",
+  "proxyMatchDomainsDesc": "El proxy del sistema se aplica a estos dominios. Deja la lista vacía para incluir todos."
+}

@@ -201,7 +201,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	proxyListMethod:       withoutArguments(handleGetProxies),
 	proxySelectMethod:     withArguments(handleChangeProxy),
 	proxyDefinitionMethod: withFallible(handleGetProxyDefinition),
-	proxyTestDelayMethod:  withArguments(handleTestDelay),
+	proxyTestDelayMethod:  withFallible(runDelayTest),
 	proxyValidateMethod:   withArguments(handleValidateProxies),
 	proxyConvertMethod:    withFallible(handleConvertProxies),
 	shareLinkEncodeMethod: withArguments(handleEncodeShareLinks),

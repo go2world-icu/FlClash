@@ -27,7 +27,9 @@ class _DelayTestJob {
 class ProxiesAction extends _$ProxiesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  final TaskPool _delayTestPool = TaskPool(maxConcurrentDelayTests);
+  final TaskPool _delayTestPool = TaskPool(
+    system.isIOS ? 8 : maxConcurrentDelayTests,
+  );
 
   final List<_DelayTestJob> _delayTestJobs = [];
 
@@ -434,15 +436,26 @@ class ProxiesAction extends _$ProxiesAction {
       _scheduleDelayFlush();
     }
     try {
-      final delay = await _core.testDelay(
-        TestDelayParams(
-          proxyName: target.proxyName,
-          testUrl: target.testUrl,
-          timeout: job.timeout.inMilliseconds,
-        ),
+      final params = TestDelayParams(
+        proxyName: target.proxyName,
+        testUrl: target.testUrl,
+        timeout: job.timeout.inMilliseconds,
       );
-      if (!job.cancelled) {
-        setDelay(delay);
+      final wait = Stopwatch();
+      while (!job.cancelled) {
+        try {
+          final delay = await _core.testDelay(params);
+          if (!job.cancelled) setDelay(delay);
+          return;
+        } on CoreMethodException catch (error) {
+          if (error.code != 'delay_memory_paused') rethrow;
+          wait.start();
+          if (wait.elapsed >= const Duration(seconds: 20)) {
+            job.cancelled = true;
+            rethrow;
+          }
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
       }
     } catch (error) {
       if (error is CoreMethodException && error.isCoreUnavailable) {

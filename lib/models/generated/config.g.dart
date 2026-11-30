@@ -53,7 +53,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       $enumDecodeNullable(_$RestoreStrategyEnumMap, json['restoreStrategy']) ??
       RestoreStrategy.compatible,
   showTrayTitle: json['showTrayTitle'] as bool? ?? true,
-  monochromeTrayIcon: json['monochromeTrayIcon'] as bool? ?? false,
+  monochromeTrayIcon: json['monochromeTrayIcon'] as bool? ?? true,
   checkCertificate: json['checkCertificate'] as bool? ?? true,
   userAgents:
       (_readUserAgents(json, 'userAgents') as List<dynamic>?)
@@ -235,6 +235,18 @@ Map<String, dynamic> _$WindowPropsToJson(_WindowProps instance) =>
 _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   enable: json['enable'] as bool? ?? true,
   systemProxy: json['systemProxy'] as bool? ?? true,
+  proxyMatchDomains:
+      (json['proxyMatchDomains'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
+  iosTunStack:
+      $enumDecodeNullable(
+        _$TunStackEnumMap,
+        json['iosTunStack'],
+        unknownValue: TunStack.gvisor,
+      ) ??
+      TunStack.gvisor,
   ipv6: json['ipv6'] as bool? ?? false,
   allowBypass: json['allowBypass'] as bool? ?? true,
   dnsHijacking: json['dnsHijacking'] as bool? ?? false,
@@ -248,10 +260,19 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
 Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'enable': instance.enable,
   'systemProxy': instance.systemProxy,
+  'proxyMatchDomains': instance.proxyMatchDomains,
+  'iosTunStack': _$TunStackEnumMap[instance.iosTunStack]!,
   'ipv6': instance.ipv6,
   'allowBypass': instance.allowBypass,
   'dnsHijacking': instance.dnsHijacking,
   'accessControlProps': instance.accessControlProps,
+};
+
+const _$TunStackEnumMap = {
+  TunStack.gvisor: 'gvisor',
+  TunStack.system: 'system',
+  TunStack.mixed: 'mixed',
+  TunStack.mips: 'mips',
 };
 
 _AuthenticationProps _$AuthenticationPropsFromJson(Map<String, dynamic> json) =>
