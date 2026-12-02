@@ -24,17 +24,7 @@ const _servicePairColumnMin = 290.0;
 const _maxColumnWidth = 440.0;
 
 class DashboardView extends ConsumerStatefulWidget {
-  const DashboardView({
-    super.key,
-    this.platform,
-    this.status,
-    this.overlay,
-    this.hiddenCards = const {},
-  });
-
-  final Widget? status;
-  final Widget? overlay;
-  final Set<DashboardWidget> hiddenCards;
+  const DashboardView({super.key, this.platform});
 
   /// The host's platform when null.
   final SupportPlatform? platform;
@@ -75,7 +65,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           : appLocalizations.dashboard,
       actions: [
         if (!editable) const UpdateStatusButton(),
-        if (!editing && widget.status != null) widget.status!,
         if (!editing && coreLib == null) const CoreStatusButton(),
       ],
       confirmationAction: editing
@@ -98,36 +87,22 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         builder: (context, constraints) {
           final room = constraints.biggest / scale;
           final layout = DashboardDensity.of(room);
-          final content = DashboardDensityScope(
+          return DashboardDensityScope(
             density: layout,
             scale: scale,
             child: layout.isDesktop
                 ? _DesktopDashboard(
-                    hiddenCards: widget.hiddenCards,
                     platform: platform,
                     columns: dashboardColumnsOf(room.width),
                     gap: gap,
                   )
                 : _MobileDashboard(
-                    hiddenCards: widget.hiddenCards,
                     platform: platform,
                     gap: gap,
                     editing: editing,
                     cardKeyOf: _cardKeyOf,
                     onDone: () => _setEditing(false),
                   ),
-          );
-          final overlay = widget.overlay;
-          if (editing || overlay == null) return content;
-          return Stack(
-            children: [
-              Positioned.fill(child: content),
-              PositionedDirectional(
-                end: layout.isDesktop ? 24 : 16,
-                bottom: layout.isDesktop ? 24 : 16 + context.bottomInset,
-                child: overlay,
-              ),
-            ],
           );
         },
       ),
@@ -139,9 +114,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 /// leave. A window too short for the tables, and every two column one, gets
 /// the summary cards instead, so no list scrolls inside a page that scrolls.
 class _DesktopDashboard extends StatelessWidget {
-  final Set<DashboardWidget> hiddenCards;
   const _DesktopDashboard({
-    required this.hiddenCards,
     required this.platform,
     required this.columns,
     required this.gap,
@@ -228,19 +201,11 @@ class _DesktopDashboard extends StatelessWidget {
                 sized(controlHeight, row(switches)),
                 sized(
                   middleHeight,
-                  row([
-                    if (!hiddenCards.contains(DashboardWidget.intranetIp))
-                      (1, const IntranetIpCard()),
-                    (1, const ProfilesCard()),
-                  ]),
+                  row(const [(1, IntranetIpCard()), (1, ProfilesCard())]),
                 ),
                 sized(
                   middleHeight,
-                  row([
-                    if (!hiddenCards.contains(DashboardWidget.serviceStatus))
-                      (1, const ServiceStatusCard()),
-                    (1, const MemoryInfo()),
-                  ]),
+                  row(const [(1, ServiceStatusCard()), (1, MemoryInfo())]),
                 ),
                 sized(summaryHeight, summaries),
               ],
@@ -263,16 +228,14 @@ class _DesktopDashboard extends StatelessWidget {
           sized(
             middleHeight,
             row([
-              if (!hiddenCards.contains(DashboardWidget.intranetIp))
-                (1, const IntranetIpCard()),
+              (1, const IntranetIpCard()),
               (1, const ProfilesCard()),
-              if (!hiddenCards.contains(DashboardWidget.serviceStatus))
-                (
-                  1,
-                  ServiceStatusCard(
-                    columns: column >= _servicePairColumnMin * scale ? 2 : 1,
-                  ),
+              (
+                1,
+                ServiceStatusCard(
+                  columns: column >= _servicePairColumnMin * scale ? 2 : 1,
                 ),
+              ),
               (1, const MemoryInfo()),
             ]),
           ),
@@ -329,9 +292,7 @@ class _DesktopDashboard extends StatelessWidget {
 }
 
 class _MobileDashboard extends ConsumerWidget {
-  final Set<DashboardWidget> hiddenCards;
   const _MobileDashboard({
-    required this.hiddenCards,
     required this.platform,
     required this.gap,
     required this.editing,
@@ -363,15 +324,12 @@ class _MobileDashboard extends ConsumerWidget {
             final side = dashboardMobileSideOf(constraints.crossAxisExtent);
             final widgets = [
               for (final widget in saved)
-                if (widget.platforms.contains(platform) &&
-                    !hiddenCards.contains(widget))
-                  widget,
+                if (widget.platforms.contains(platform)) widget,
             ];
             if (editing) {
               return DashboardEditor(
                 platform: platform,
                 widgets: widgets,
-                hiddenCards: hiddenCards,
                 cardKeyOf: cardKeyOf,
                 padding: EdgeInsets.fromLTRB(side, top, side, bottom),
                 gap: gap,

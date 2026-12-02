@@ -176,16 +176,12 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     );
     _pruneScrollControllers(groups);
     final controller = _tabController;
-    // iOS: groups stay empty until the NE tunnel boots the core.
-    final needStart = system.isIOS && !ref.watch(isStartProvider);
     return NullStatusSwitcher(
       isEmpty: groups.isEmpty || controller == null,
       isSearching: isSearching,
       nullStatus: NullStatus(
         illustration: NullStatusIllustration.proxies,
-        label: needStart
-            ? appLocalizations.startVpn
-            : appLocalizations.nullTip(appLocalizations.proxies),
+        label: appLocalizations.nullTip(appLocalizations.proxies),
       ),
       child: controller == null
           ? const SizedBox.shrink()

@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-import 'package:fl_clash/enum/enum.dart';
-
 /// This fork adds a panel module (`lib/xboard/`) and iOS support on top of
 /// upstream, which has neither. Both are wired into upstream-owned files, so a
 /// merge that takes upstream's side wholesale silently drops the wiring — it
@@ -317,12 +315,13 @@ void main() {
       expect(
         _read('lib/common/app_ports.dart'),
         isNot(contains('hasXboard')),
-        reason:
-            'the panel decorates the upstream item list in '
-            'XBoardNavigationPort; adding a parameter here would drag both '
-            'this interface and lib/views/navigation.dart into every merge',
+        reason: 'the member shell does not use upstream navigation items',
       );
       expect(_read('lib/views/navigation.dart'), isNot(contains('hasXboard')));
+      expect(
+        _read('lib/bootstrap.dart'),
+        contains('navigationPort = navigation;'),
+      );
     });
 
     test('the fork\'s glyphs stay out of AppGlyphs', () {
@@ -336,54 +335,6 @@ void main() {
       );
     });
 
-    test('the dashboard\'s floating button stays upstream\'s', () {
-      expect(
-        _read('lib/views/dashboard/dashboard.dart'),
-        isNot(contains('NodeSelectorChip')),
-        reason:
-            'the panel draws its own dashboard in '
-            'lib/xboard/features/dashboard/; putting the chip back in '
-            'upstream\'s page restores the conflict it was moved out of',
-      );
-      expect(
-        _read('lib/views/dashboard/widgets/widgets.dart'),
-        isNot(contains('node_selector_chip')),
-        reason:
-            'the chip is the panel\'s widget, so it is exported from '
-            'lib/xboard/features/dashboard/dashboard.dart instead',
-      );
-      final page = _read(
-        'lib/xboard/features/dashboard/xboard_dashboard_view.dart',
-      );
-      expect(
-        page,
-        contains('_XBoardDashboardAction'),
-        reason: 'the panel action',
-      );
-      expect(page, contains('StartButton'));
-      expect(page, contains('return DashboardView('));
-      expect(page, isNot(contains('NodeSelectorChip')));
-    });
-
-    test(
-      'the start button sits at the dock\'s end from a fork-owned shell',
-      () {
-        final home = _read('lib/pages/home.dart');
-        expect(home, contains('this.dockAccessory'));
-        expect(home, isNot(contains('StartButton')));
-        expect(home, isNot(contains('xboard')));
-        final shell = _read('lib/xboard/home_shell.dart');
-        expect(shell, contains('class XBoardShellHome'));
-        expect(shell, contains('StartButton'));
-        expect(shell, contains('return HomePage('));
-        expect(
-          _read('lib/xboard/bridge.dart'),
-          contains('XBoardShellHome()'),
-          reason: 'buildXBoardHome is the anchor lib/application.dart names',
-        );
-      },
-    );
-
     test('application.dart names the panel seams, not its internals', () {
       final source = _read('lib/application.dart');
       expect(source, contains('buildXBoardHome()'));
@@ -391,7 +342,6 @@ void main() {
       expect(source, contains('mobileManagerStack(state)'));
       for (final internal in const [
         'XBoardIosShell',
-        'NodeSelectorBar',
         'hasXboardConfig',
         'warmUpXBoardStorage',
       ]) {
@@ -405,38 +355,12 @@ void main() {
       }
     });
 
-    test('iOS drops the two cards the tunnel has no use for', () {
-      // Filtered in the fork's dashboard rather than in `DashboardWidget`'s
-      // `platforms`: the enum is upstream's, and the phone's saved list must be
-      // filtered at render or a phone that already has them keeps drawing them.
-      final dashboard = _read(
-        'lib/xboard/features/dashboard/xboard_dashboard_view.dart',
-      );
-      for (final card in const ['serviceStatus', 'intranetIp']) {
-        expect(
-          dashboard,
-          contains('DashboardWidget.$card'),
-          reason: '$card is one of the two the panel hides on iOS',
-        );
-      }
-      expect(dashboard, contains('_iosHiddenWidgets'));
-      // Upstream's filter lets iOS have them, which is why the fork needs one.
-      expect(
-        DashboardWidget.serviceStatus.platforms,
-        contains(SupportPlatform.IOS),
-        reason:
-            'if upstream ever excludes them on iOS, drop the fork\'s filter '
-            'rather than hiding the same card twice',
-      );
-    });
-
     test(
       'the fork bridge owns the member shell decision on every platform',
       () {
         final bridge = _read('lib/xboard/bridge.dart');
-        expect(bridge, contains('if (hasXboardConfig)'));
         expect(bridge, contains('XBoardIosShell()'));
-        expect(bridge, contains('XBoardShellHome()'));
+        expect(bridge, isNot(contains('XBoardShellHome()')));
       },
     );
 

@@ -11,9 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 class HomePage extends ConsumerWidget {
-  const HomePage({super.key, this.dockAccessory});
-
-  final Widget? dockAccessory;
+  const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,7 +26,6 @@ class HomePage extends ConsumerWidget {
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
         child: _HomeShell(
-          dockAccessory: dockAccessory,
           child: Consumer(
             builder: (_, ref, _) {
               final navigationItems = ref
@@ -56,9 +53,7 @@ class HomePage extends ConsumerWidget {
 }
 
 class _HomeShell extends ConsumerWidget {
-  const _HomeShell({this.dockAccessory, required this.child});
-
-  final Widget? dockAccessory;
+  const _HomeShell({required this.child});
 
   final Widget child;
 
@@ -100,29 +95,18 @@ class _HomeShell extends ConsumerWidget {
                     visible: isMobile && floating,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: NavigationDock(
-                                destinations: [
-                                  for (final item in navigationItems)
-                                    NavigationDockDestination(
-                                      glyph: item.glyph,
-                                      label: item.label.label,
-                                    ),
-                                ],
-                                selectedIndex: state.currentIndex,
-                                onSelected: (index) {
-                                  _handleToPage(
-                                    navigationItems[index].label,
-                                    ref,
-                                  );
-                                },
+                        child: NavigationDock(
+                          destinations: [
+                            for (final item in navigationItems)
+                              NavigationDockDestination(
+                                glyph: item.glyph,
+                                label: item.label.label,
                               ),
-                            ),
-                            if (dockAccessory case final accessory?) accessory,
                           ],
+                          selectedIndex: state.currentIndex,
+                          onSelected: (index) {
+                            _handleToPage(navigationItems[index].label, ref);
+                          },
                         ),
                       ),
                     ),

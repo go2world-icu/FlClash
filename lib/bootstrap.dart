@@ -14,8 +14,8 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/xboard/ios_member_defaults.dart';
-import 'package:fl_clash/xboard/navigation_port.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -41,7 +41,7 @@ class Bootstrap {
     );
     windowPort = window;
     trayPort = appTray;
-    navigationPort = const XBoardNavigationPort();
+    navigationPort = navigation;
     await captureXBoardStartupDefaults();
     final dynamicColor = await _initDynamicColor();
     return _initData(version, dynamicColor);

@@ -3030,7 +3030,7 @@ final class NavigationItemsStateProvider
 }
 
 String _$navigationItemsStateHash() =>
-    r'4c79fed6daa27ce16e3a8b8081783426f7b61634';
+    r'3c633d4f3e5f2e80b7cfd166a46397f9a207bb1e';
 
 @ProviderFor(currentNavigationItemsState)
 final currentNavigationItemsStateProvider =

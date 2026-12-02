@@ -33,8 +33,7 @@ String，再看 `invokeMethod<Uint8List>` 的反应，一分钟拿到铁证。
 上游 `2201c199`（v0.9.1）把 core 调用从 `service` 通道拆到 `core` 通道，Kotlin 侧在 `ServicePlugin` 里注册。
 iOS 侧原来只注册了 `.../service`，于是**每次进 core 的调用都抛 `MissingPluginException(No implementation found
 for method invokeMethod on channel com.follow.clash/core)`**——加订阅、拉节点列表、`getIsInit` 全灭。而 `ping`
-（NE 自答）和 `getCoreState`（NE 自答）继续正常，三颗点里「通道」「内核」看起来都没事，只有「隧道」之外的诊断点
-跟着撒谎，症状再次离成因很远。
+（NE 自答）和 `getCoreState`（NE 自答）继续正常，症状再次离成因很远。
 
 `ServiceChannel` 现在在同一个 object 上挂了两个 `FlutterMethodChannel`（`name` 与 `coreName`）；Dart 侧走哪个由
 `Service._coreChannel` 决定，iOS 两个都得答。改动只在 `ios/Runner/Channels/ServiceChannel.swift`——Swift 文件
@@ -42,20 +41,8 @@ for method invokeMethod on channel com.follow.clash/core)`**——加订阅、�
 `test/lint/fork_invariants_test.dart` 的 "the channels the shared Dart code opens" 会拿 Dart 侧打开的通道名
 去 Swift 侧找对应注册，找不到就红。
 
-## 导航栏那三颗点（`lib/xboard/features/ios_shell/ios_core_status.dart`）
-
-| 点 | 探针 | 经过 core 吗 |
-|---|---|---|
-| 隧道 | `isStartProvider`（乐观：拨开关即亮） | 否 |
-| 通道 | `ping` —— NE 自己回答 | **否** |
-| 内核 | `getCoreState` —— NE 自述 `coreBooted` / `tunStarted` / `quickSetup` 的错误 | **否** |
-
-三颗点**刻意全部不经过 core**：「core 没起来」和「调用没回来」是两类问题，只有绕开 core 才分得开。内核点不用
-`getIsInit` 正是因为它分不出这两者——两者都是「没答案」。长按有点的 Tooltip 带细节。
-
-带 XBoard 配置的 iOS 构建从 `lib/xboard/bridge.dart` 进入会员面板。连接卡读取真实的 NE 状态，
-健康检查通过 `getCoreState` 确认隧道就绪，再使用托管线路探测 `toworld.uk` 的出口。未配置面板的构建
-沿用通用界面，诊断点保留在仪表盘标题栏。
+`lib/xboard/bridge.dart` 在各平台都进入会员面板。连接卡读取真实的 NE 状态，
+健康检查通过 `getCoreState` 确认隧道就绪，再使用托管线路探测 `toworld.uk` 的出口。
 
 ## 配置：交给 core 的是订阅原文
 

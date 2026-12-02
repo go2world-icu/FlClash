@@ -10,20 +10,14 @@ NavigationItemsState navigationItemsState(Ref ref) {
     currentGroupsStateProvider.select((state) => state.value.isNotEmpty),
   );
   final isInit = ref.watch(initProvider);
-  // iOS: requests/connections/logs are only available while the tunnel runs.
-  final iosCoreOff = system.isIOS && !ref.watch(isStartProvider);
-  var navItems =
-      navigationPort?.getItems(
-        openLogs: openLogs,
-        // iOS: the core only lives inside the NE while the tunnel runs, so
-        // groups are empty until started — a profile is enough to show the tab.
-        hasProxies: !isInit || system.isIOS ? hasProfiles : hasProxies,
-      ) ??
-      const [];
-  if (iosCoreOff) {
-    navItems = navItems.where((item) => item.modes.isNotEmpty).toList();
-  }
-  return NavigationItemsState(value: navItems);
+  return NavigationItemsState(
+    value:
+        navigationPort?.getItems(
+          openLogs: openLogs,
+          hasProxies: !isInit ? hasProfiles : hasProxies,
+        ) ??
+        const [],
+  );
 }
 
 @riverpod

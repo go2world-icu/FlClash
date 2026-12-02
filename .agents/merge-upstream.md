@@ -74,14 +74,12 @@ an upstream file needs fork behaviour, put the behaviour in the owner column and
 | Upstream file | Anchor | Owner |
 |---|---|---|
 | `lib/main.dart` | `await xboardStartup();` | `lib/xboard/startup.dart` |
-| `lib/bootstrap.dart` | `navigationPort = const XBoardNavigationPort();` | `lib/xboard/navigation_port.dart` |
+| `lib/bootstrap.dart` | `captureXBoardStartupDefaults()`, `prepareXBoardStartupConfig(config)` | `lib/xboard/ios_member_defaults.dart` |
 | `lib/application.dart` | `mobileManagerStack(state)`, `preloadXBoard(ref)`, `buildXBoardHome()` | `lib/manager/ios_manager.dart`, `lib/xboard/bridge.dart` |
-| `lib/application.dart` | `buildXBoardHome()` composes the upstream home with a ToWorld dock accessory | `lib/xboard/home_shell.dart` |
 | `lib/common/path.dart` | `forkDataDir(supportDirectory)`, `forkTempDir(temporaryDirectory)` | `lib/common/data_dir.dart` |
 | `lib/common/request.dart` | `downloadXBoardProfile` before the ordinary file download | `lib/xboard/adapter/profile_download.dart` |
 | `setup.dart` | early iOS CLI dispatch | `ios/scripts/build_ios.sh` |
 | `lib/providers/actions/setup.dart` | `shouldDeferApply(ref, isBoot: …)` | `lib/core/ios_lifecycle.dart` |
-| `lib/providers/state/navigation.dart` | the `iosCoreOff` filter | *(still inline — small and self-contained)* |
 | `core/config.go` | `loadConfigForPlatform(path)`, `loadConfigForPlatformLimits(cfg)` | `core/config_{ios,default}.go` |
 | `core/lifecycle.go` | `recreateTunOnReload` | `core/config_{ios,default}.go` |
 | `core/tun/tun.go` | `applyPlatformTunOptions(&options)` | `core/tun/options_{ios,android}.go` |
@@ -89,30 +87,22 @@ an upstream file needs fork behaviour, put the behaviour in the owner column and
 
 Files that are back to upstream byte-for-byte and must stay there: `lib/common/app_ports.dart`, `lib/views/navigation.dart`,
 `lib/providers/state.dart`, `lib/ui/icons/app_glyphs.dart`, `test/icons/glyph_painter_test.dart`,
-`lib/views/dashboard/dashboard.dart`, `lib/views/dashboard/widgets/widgets.dart`, `lib/pages/home.dart`,
-`lib/ui/navigation_dock.dart`. `XBoardNavigationPort` decorates `Navigation.getItems()` by `PageLabel`, preserving
-upstream order, modes, paths and new entries. Adding a fork parameter to
-`NavigationPort` is what pulled the first three into a merge at once; adding fork glyphs to `AppGlyphs`, a
-`NodeSelectorChip` to the dashboard's floating button, or a fork export to the dashboard widgets barrel is what pulled
-the last five in. All of it now lives in `lib/xboard/` (`icons/xboard_glyphs.dart`, `features/dashboard/`), and the
-invariants test fails if any of it creeps back.
-
-ToWorld reuses the upstream HomePage and DashboardView. HomePage accepts an optional dock accessory;
-the fork decides when to show its start button in `lib/xboard/home_shell.dart`. DashboardView accepts an
-optional status, overlay, and set of hidden cards; the fork sets these in
-`lib/xboard/features/dashboard/xboard_dashboard_view.dart`. Card visibility applies to rendering and
-editing, including cards already saved by a user. Keep the shared slots generic and leave the widgets,
-configuration checks and iOS policy in the fork wrappers.
-
-iOS opens the same shell as other platforms. The former separate shell remains in
-`lib/xboard/features/ios_shell/`; its connection status now appears through the dashboard status slot.
+`lib/views/dashboard/dashboard.dart`, `lib/views/dashboard/edit.dart`,
+`lib/views/dashboard/widgets/widgets.dart`, `lib/views/proxies/{list,tab}.dart`,
+`lib/views/config/general.dart`, `lib/providers/state/navigation.dart`,
+`lib/pages/home.dart`, and
+`lib/ui/navigation_dock.dart`. The member shell is now the entry on every platform:
+`buildXBoardHome()` returns `XBoardIosShell` directly. Upstream's HomePage,
+DashboardView, Navigation, and ProxiesView remain available in the repository
+without fork navigation, dashboard, or node-list slots. The member shell uses
+its own `IosLinePage` for node selection.
 
 The panel still uses Flutter Material for existing forms and dialogs. Keep that dependency in
 `lib/xboard/` and its tests, use the Prism palette through XBoardMaterialTheme, and use Prism components
 when adding or replacing shared UI.
 
 Accepted residuals — small, additive, self-contained, and not worth a seam: `lib/core/lib.dart` (`markConnected()` and
-`isMobile`), `lib/common/tray.dart`, `lib/views/proxies/{list,tab}.dart` (the iOS empty-state label), `lib/plugins/app.dart`,
+`isMobile`), `lib/common/tray.dart`, `lib/plugins/app.dart`,
 `lib/views/tools.dart`.
 
 ## Long-term fork boundaries
@@ -129,8 +119,9 @@ Accepted residuals — small, additive, self-contained, and not worth a seam: `l
 - iOS framework construction lives in `plugins/setup/setup_hooks/lib/src/ios_framework.dart`, a part/extension of the
   existing Go builder. It reuses the existing cache and fingerprints; the shared builder keeps only dispatch and target
   selection. Keep the explicit framework build before Xcode linking.
-- The fork's home and dashboard wrappers compose the upstream pages. After a merge, check the dock button,
-  the dashboard overlay and iOS status, and both visible and editable card lists.
+- After a merge, check the member shell on every platform, its node selector,
+  settings, and startup defaults. Keep upstream HomePage and DashboardView free
+  of fork-specific slots.
 
 Keep upstream synchronization on a temporary branch from the product branch. Record the selected upstream commit and
 keep compatibility changes separate from feature work. The goal is both a small shared-file patch and a small number of
@@ -245,7 +236,7 @@ conflict set for no gain.
 - `appName = 'ToWorld'`, `repository = 'go2world-icu/FlClash-Publish'`.
 - Default theme mode is `system`, not `dark`.
 - The home directory is `<supportDirectory>/<appName>` on every platform.
-- `PageLabel.xboard` and `FunctionTag.updateStatus` exist in shared enums; `NavigationPort` keeps upstream
-  parameters, and panel differences live in its decorator.
+- `FunctionTag.updateStatus` exists in a shared enum; the member shell does not
+  add a `PageLabel` or decorate `NavigationPort`.
 - `lib/sdk/board_sdk` is a private submodule; `assets/config/xboard.config.yaml` is tracked and holds placeholders
   only.

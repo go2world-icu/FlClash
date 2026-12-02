@@ -176,16 +176,12 @@ class _ProxiesListViewState extends ConsumerState<ProxiesListView> {
             QueryTag.proxies,
           ).select((query) => SearchQuery(query).isNotEmpty),
         );
-        // iOS: groups stay empty until the NE tunnel boots the core.
-        final needStart = system.isIOS && !ref.watch(isStartProvider);
         return NullStatusSwitcher(
           isEmpty: groups.isEmpty,
           isSearching: isSearching,
           nullStatus: NullStatus(
             illustration: NullStatusIllustration.proxies,
-            label: needStart
-                ? appLocalizations.startVpn
-                : appLocalizations.nullTip(appLocalizations.proxies),
+            label: appLocalizations.nullTip(appLocalizations.proxies),
           ),
           child: WidthBuilder(
             builder: (_, maxWidth) {

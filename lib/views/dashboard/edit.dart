@@ -36,7 +36,6 @@ class DashboardEditor extends ConsumerStatefulWidget {
     super.key,
     required this.platform,
     required this.widgets,
-    this.hiddenCards = const {},
     required this.cardKeyOf,
     required this.padding,
     required this.gap,
@@ -45,7 +44,6 @@ class DashboardEditor extends ConsumerStatefulWidget {
 
   final SupportPlatform platform;
   final List<DashboardWidget> widgets;
-  final Set<DashboardWidget> hiddenCards;
 
   /// Shared with the cards outside edit mode, so each keeps its state.
   final GlobalKey Function(DashboardWidget widget) cardKeyOf;
@@ -111,10 +109,6 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
         );
   }
 
-  bool _canShow(DashboardWidget card) =>
-      card.platforms.contains(widget.platform) &&
-      !widget.hiddenCards.contains(card);
-
   /// Cards this platform cannot show stay where they were among the rest.
   List<DashboardWidget> _keepingOtherPlatforms(
     List<DashboardWidget> saved,
@@ -123,7 +117,7 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
     final result = [...shown];
     var at = 0;
     for (final card in saved) {
-      if (_canShow(card)) {
+      if (card.platforms.contains(widget.platform)) {
         final index = result.indexOf(card);
         if (index != -1) at = index + 1;
       } else {
@@ -166,7 +160,8 @@ class _DashboardEditorState extends ConsumerState<DashboardEditor>
     final shown = _shown;
     final addable = [
       for (final card in DashboardWidget.values)
-        if (_canShow(card) && !shown.contains(card)) card,
+        if (card.platforms.contains(widget.platform) && !shown.contains(card))
+          card,
     ];
     final scale = DashboardDensityScope.scaleOf(context);
     final sway = context.disableAnimations ? null : _sway;
