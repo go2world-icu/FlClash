@@ -36,7 +36,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get ruleActionFailed => 'Не удалось изменить правила';
 
   @override
-  String get ruleManagerDesc => 'Правила проверяются сверху вниз и действуют для профилей со стандартным расширением. Для прокси выберите существующую группу активного профиля; PROXY допустим только при наличии группы с таким именем.';
+  String get ruleManagerDesc =>
+      'Правила проверяются сверху вниз и действуют для профилей со стандартным расширением. Для прокси выберите существующую группу активного профиля; PROXY допустим только при наличии группы с таким именем.';
 
   @override
   String get ruleSourceName => 'Имя (необязательно)';
@@ -48,7 +49,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get ruleSourceHttpsOnly => 'Введите корректный HTTPS URL';
 
   @override
-  String get remoteRuleFormat => 'Поддерживаются правила Clash, например DOMAIN-SUFFIX,example.com,REJECT. Обновление выполняется вручную.';
+  String get remoteRuleFormat =>
+      'Поддерживаются правила Clash, например DOMAIN-SUFFIX,example.com,REJECT. Обновление выполняется вручную.';
 
   @override
   String get ruleMatchType => 'Тип совпадения';
@@ -63,10 +65,12 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get invalidMemberRule => 'Проверьте значение и действие';
 
   @override
-  String get proxyGroupTip => 'Выберите DIRECT, REJECT, GLOBAL или группу активного профиля.';
+  String get proxyGroupTip =>
+      'Выберите DIRECT, REJECT, GLOBAL или группу активного профиля.';
 
   @override
-  String get adblockRulesDesc => 'Блокирует рекламные и отслеживающие домены китайских приложений. Может повлиять на трансляции Douyin и шифрованный DNS. Применяется к профилям со стандартным расширением.';
+  String get adblockRulesDesc =>
+      'Блокирует рекламные и отслеживающие домены китайских приложений. Может повлиять на трансляции Douyin и шифрованный DNS. Применяется к профилям со стандартным расширением.';
 
   @override
   String get adblockRuleSource => 'Источник правил';
@@ -87,7 +91,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get proxyMatchDomains => 'Домены системного прокси';
 
   @override
-  String get proxyMatchDomainsDesc => 'Системный прокси применяется к этим доменам. Пустой список включает все домены.';
+  String get proxyMatchDomainsDesc =>
+      'Системный прокси применяется к этим доменам. Пустой список включает все домены.';
 
   @override
   String get alreadyHaveAccount => 'Уже есть аккаунт?';
@@ -161,7 +166,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get emailVerificationCode => 'Код подтверждения по email';
 
   @override
-  String get enterEmailForReset => 'Введите адрес электронной почты, мы отправим код подтверждения на вашу почту';
+  String get enterEmailForReset =>
+      'Введите адрес электронной почты, мы отправим код подтверждения на вашу почту';
 
   @override
   String get enterTransferAmount => 'Введите сумму перевода';
@@ -173,7 +179,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get fallback => 'Резервный';
 
   @override
-  String get fillInfoToRegister => 'Заполните следующую информацию для завершения регистрации';
+  String get fillInfoToRegister =>
+      'Заполните следующую информацию для завершения регистрации';
 
   @override
   String get filterSystemApp => 'Фильтровать системные приложения';
@@ -182,7 +189,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get forgotPassword => 'Забыли пароль?';
 
   @override
-  String get friendInviteReward => 'Получайте комиссию, когда ваши приглашённые друзья тратят средства';
+  String get friendInviteReward =>
+      'Получайте комиссию, когда ваши приглашённые друзья тратят средства';
 
   @override
   String get generatingInviteCode => 'Генерация пригласительного кода...';
@@ -206,10 +214,12 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get inviteCode => 'Пригласительный код';
 
   @override
-  String get inviteCodeGenFailed => 'Не удалось сгенерировать пригласительный код';
+  String get inviteCodeGenFailed =>
+      'Не удалось сгенерировать пригласительный код';
 
   @override
-  String get inviteCodeIncorrect => 'Пригласительный код может быть неверным, проверьте и введите заново';
+  String get inviteCodeIncorrect =>
+      'Пригласительный код может быть неверным, проверьте и введите заново';
 
   @override
   String get inviteCodeOptional => 'Пригласительный код (необязательно)';
@@ -218,10 +228,12 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get inviteCodeRequired => 'Требуется пригласительный код';
 
   @override
-  String get inviteCodeRequiredMessage => 'Для регистрации требуется пригласительный код. Свяжитесь с зарегистрированным пользователем, чтобы получить его перед регистрацией.';
+  String get inviteCodeRequiredMessage =>
+      'Для регистрации требуется пригласительный код. Свяжитесь с зарегистрированным пользователем, чтобы получить его перед регистрацией.';
 
   @override
-  String get inviteRegisterReward => 'Приглашайте друзей регистрироваться и подписываться, чтобы получать комиссию';
+  String get inviteRegisterReward =>
+      'Приглашайте друзей регистрироваться и подписываться, чтобы получать комиссию';
 
   @override
   String get inviteRules => 'Правила приглашения';
@@ -263,7 +275,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get logout => 'Выйти';
 
   @override
-  String get logoutConfirmMsg => 'Вы уверены, что хотите выйти? Потребуется повторный вход.';
+  String get logoutConfirmMsg =>
+      'Вы уверены, что хотите выйти? Потребуется повторный вход.';
 
   @override
   String logoutFailed(Object error) {
@@ -324,7 +337,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get passwordMin8Chars => 'Пароль должен содержать не менее 8 символов';
 
   @override
-  String get passwordMax64Chars => 'Пароль должен содержать не более 64 символов';
+  String get passwordMax64Chars =>
+      'Пароль должен содержать не более 64 символов';
 
   @override
   String get passwordMinLength => 'Пароль должен содержать не менее 6 символов';
@@ -336,7 +350,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get passwordResetFailed => 'Не удалось сбросить пароль';
 
   @override
-  String get passwordResetSuccessful => 'Пароль успешно сброшен! Войдите с новым паролем';
+  String get passwordResetSuccessful =>
+      'Пароль успешно сброшен! Войдите с новым паролем';
 
   @override
   String get passwordsDoNotMatch => 'Пароли не совпадают';
@@ -351,7 +366,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get pleaseConfirmPassword => 'Подтвердите пароль';
 
   @override
-  String get pleaseEnterAtLeast8CharsPassword => 'Введите пароль не менее 8 символов';
+  String get pleaseEnterAtLeast8CharsPassword =>
+      'Введите пароль не менее 8 символов';
 
   @override
   String get pleaseEnterEmail => 'Введите адрес электронной почты';
@@ -360,7 +376,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get pleaseEnterEmailAddress => 'Введите адрес электронной почты';
 
   @override
-  String get pleaseEnterEmailVerificationCode => 'Введите код подтверждения по email';
+  String get pleaseEnterEmailVerificationCode =>
+      'Введите код подтверждения по email';
 
   @override
   String get pleaseEnterInviteCode => 'Введите пригласительный код';
@@ -372,19 +389,24 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get pleaseEnterPassword => 'Введите пароль';
 
   @override
-  String get pleaseEnterValidEmail => 'Введите корректный адрес электронной почты';
+  String get pleaseEnterValidEmail =>
+      'Введите корректный адрес электронной почты';
 
   @override
-  String get pleaseEnterValidEmailAddress => 'Введите корректный адрес электронной почты';
+  String get pleaseEnterValidEmailAddress =>
+      'Введите корректный адрес электронной почты';
 
   @override
-  String get pleaseEnterValidVerificationCode => 'Введите корректный код подтверждения';
+  String get pleaseEnterValidVerificationCode =>
+      'Введите корректный код подтверждения';
 
   @override
-  String get pleaseEnterVerificationCode => 'Введите код подтверждения по email';
+  String get pleaseEnterVerificationCode =>
+      'Введите код подтверждения по email';
 
   @override
-  String get pleaseEnterYourEmailAddress => 'Введите ваш адрес электронной почты';
+  String get pleaseEnterYourEmailAddress =>
+      'Введите ваш адрес электронной почты';
 
   @override
   String get pleaseReEnterPassword => 'Повторите пароль';
@@ -445,7 +467,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get subscriptionExpiresToday => 'Подписка истекает сегодня';
 
   @override
-  String get subscriptionExpiresTodayDetail => 'План истёк сегодня, пожалуйста немедленно продлите чтобы избежать прерывания сервиса';
+  String get subscriptionExpiresTodayDetail =>
+      'План истёк сегодня, пожалуйста немедленно продлите чтобы избежать прерывания сервиса';
 
   @override
   String get subscriptionExpiringInDays => 'Подписка скоро истекает';
@@ -459,7 +482,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get subscriptionNoSubscription => 'Нет подписки';
 
   @override
-  String get subscriptionNoSubscriptionDetail => 'Не найдено доступных планов подписок, пожалуйста купите план для использования';
+  String get subscriptionNoSubscriptionDetail =>
+      'Не найдено доступных планов подписок, пожалуйста купите план для использования';
 
   @override
   String get subscriptionNotLoggedIn => 'Не авторизован';
@@ -471,7 +495,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get subscriptionTrafficExhausted => 'Трафик исчерпан';
 
   @override
-  String get subscriptionTrafficExhaustedDetail => 'Трафик плана использован полностью, пожалуйста купите больше трафика или обновите план';
+  String get subscriptionTrafficExhaustedDetail =>
+      'Трафик плана использован полностью, пожалуйста купите больше трафика или обновите план';
 
   @override
   String get subscriptionValid => 'Подписка действительна';
@@ -512,7 +537,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   }
 
   @override
-  String get transferNote => 'Переведённый баланс можно использовать для покупок в приложении';
+  String get transferNote =>
+      'Переведённый баланс можно использовать для покупок в приложении';
 
   @override
   String get transferSuccess => 'Перевод выполнен успешно!';
@@ -535,13 +561,16 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get verificationCode => 'Код подтверждения';
 
   @override
-  String get verificationCode6Digits => 'Код подтверждения должен содержать 6 цифр';
+  String get verificationCode6Digits =>
+      'Код подтверждения должен содержать 6 цифр';
 
   @override
-  String get verificationCodeSent => 'Код подтверждения отправлен на вашу почту, проверьте';
+  String get verificationCodeSent =>
+      'Код подтверждения отправлен на вашу почту, проверьте';
 
   @override
-  String get verificationCodeSentCheckEmail => 'Код подтверждения отправлен, проверьте вашу почту';
+  String get verificationCodeSentCheckEmail =>
+      'Код подтверждения отправлен, проверьте вашу почту';
 
   @override
   String verificationCodeSentTo(Object email) {
@@ -576,7 +605,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardAfterPurchasingPlan => 'После покупки плана вы получите:';
 
   @override
-  String get xboardBuyMoreTrafficOrUpgrade => 'Купите больше трафика или обновите план';
+  String get xboardBuyMoreTrafficOrUpgrade =>
+      'Купите больше трафика или обновите план';
 
   @override
   String get xboardConfirm => 'Подтвердить';
@@ -585,7 +615,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardConfirmAction => 'Подтвердить';
 
   @override
-  String get xboardConnectGlobalQualityNodes => 'Подключитесь к глобальным качественным узлам';
+  String get xboardConnectGlobalQualityNodes =>
+      'Подключитесь к глобальным качественным узлам';
 
   @override
   String get xboardDays => 'дней';
@@ -594,7 +625,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardEmail => 'Электронная почта';
 
   @override
-  String get xboardEnjoyFastNetworkExperience => 'Наслаждайтесь быстрым сетевым опытом';
+  String get xboardEnjoyFastNetworkExperience =>
+      'Наслаждайтесь быстрым сетевым опытом';
 
   @override
   String get xboardExpiryTime => 'Время истечения';
@@ -624,7 +656,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardLoginSuccess => 'Успешный вход';
 
   @override
-  String get xboardLoginToViewSubscription => 'Войдите в систему для просмотра использования подписки';
+  String get xboardLoginToViewSubscription =>
+      'Войдите в систему для просмотра использования подписки';
 
   @override
   String get xboardNoAvailablePlan => 'Нет доступных планов';
@@ -642,7 +675,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardProfessionalSupport => 'Профессиональная поддержка';
 
   @override
-  String get xboardProtectNetworkPrivacy => 'Защитите вашу сетевую конфиденциальность';
+  String get xboardProtectNetworkPrivacy =>
+      'Защитите вашу сетевую конфиденциальность';
 
   @override
   String get xboardPurchasePlan => 'Купить план';
@@ -651,7 +685,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardPurchaseSubscription => 'Купить подписку';
 
   @override
-  String get xboardPurchaseSubscriptionToUse => 'Купите подписку для использования';
+  String get xboardPurchaseSubscriptionToUse =>
+      'Купите подписку для использования';
 
   @override
   String get xboardPurchaseTraffic => 'Купить трафик';
@@ -666,7 +701,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardRegister => 'Регистрация';
 
   @override
-  String get xboardRegisterSuccess => 'Регистрация успешна! Перенаправление на страницу входа...';
+  String get xboardRegisterSuccess =>
+      'Регистрация успешна! Перенаправление на страницу входа...';
 
   @override
   String get xboardRememberPassword => 'Запомнить пароль';
@@ -675,7 +711,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardRenewPlan => 'Продлить план';
 
   @override
-  String get xboardRenewToContinue => 'Продлите подписку для продолжения использования';
+  String get xboardRenewToContinue =>
+      'Продлите подписку для продолжения использования';
 
   @override
   String xboardRunningTime(Object time) {
@@ -710,7 +747,8 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get xboardSwitch => 'Переключить';
 
   @override
-  String get xboardTokenExpiredContent => 'Срок вашей сессии истёк. Пожалуйста, войдите снова для продолжения.';
+  String get xboardTokenExpiredContent =>
+      'Срок вашей сессии истёк. Пожалуйста, войдите снова для продолжения.';
 
   @override
   String get xboardTraffic => 'Трафик';

@@ -27,3 +27,4 @@ EOF
 
 rm -f "$xboard_repo_dir"/lib/xboard/l10n/generated/*.dart
 cp "$xboard_codegen_dir"/generated/*.dart "$xboard_repo_dir/lib/xboard/l10n/generated/"
+dart format "$xboard_repo_dir/lib/xboard/l10n/generated"

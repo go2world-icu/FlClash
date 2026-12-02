@@ -36,7 +36,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get ruleActionFailed => 'ルール操作に失敗しました';
 
   @override
-  String get ruleManagerDesc => 'ルールは上から順に照合され、標準拡張のプロファイルに適用されます。プロキシには現在のプロファイルに存在するグループを選択してください。PROXY は同名のグループがある場合のみ有効です。';
+  String get ruleManagerDesc =>
+      'ルールは上から順に照合され、標準拡張のプロファイルに適用されます。プロキシには現在のプロファイルに存在するグループを選択してください。PROXY は同名のグループがある場合のみ有効です。';
 
   @override
   String get ruleSourceName => '名前（任意）';
@@ -48,7 +49,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get ruleSourceHttpsOnly => '有効な HTTPS URL を入力してください';
 
   @override
-  String get remoteRuleFormat => 'DOMAIN-SUFFIX,example.com,REJECT などの Clash ルールに対応します。更新は手動です。';
+  String get remoteRuleFormat =>
+      'DOMAIN-SUFFIX,example.com,REJECT などの Clash ルールに対応します。更新は手動です。';
 
   @override
   String get ruleMatchType => '照合タイプ';
@@ -63,10 +65,12 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get invalidMemberRule => '照合値と処理方法を確認してください';
 
   @override
-  String get proxyGroupTip => 'DIRECT、REJECT、GLOBAL、または現在のプロファイルのグループを選択してください。';
+  String get proxyGroupTip =>
+      'DIRECT、REJECT、GLOBAL、または現在のプロファイルのグループを選択してください。';
 
   @override
-  String get adblockRulesDesc => '中国のアプリの広告・追跡ドメインを遮断します。Douyin のライブ配信や暗号化 DNS に影響する場合があります。標準拡張のプロファイルに適用されます。';
+  String get adblockRulesDesc =>
+      '中国のアプリの広告・追跡ドメインを遮断します。Douyin のライブ配信や暗号化 DNS に影響する場合があります。標準拡張のプロファイルに適用されます。';
 
   @override
   String get adblockRuleSource => 'ルールの提供元';
@@ -87,7 +91,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get proxyMatchDomains => 'システムプロキシの対象ドメイン';
 
   @override
-  String get proxyMatchDomainsDesc => 'システムプロキシを使用するドメインです。空欄の場合はすべてのドメインが対象になります。';
+  String get proxyMatchDomainsDesc =>
+      'システムプロキシを使用するドメインです。空欄の場合はすべてのドメインが対象になります。';
 
   @override
   String get alreadyHaveAccount => 'アカウントをお持ちですか？';
@@ -218,7 +223,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get inviteCodeRequired => '招待コードが必要です';
 
   @override
-  String get inviteCodeRequiredMessage => '登録には招待コードが必要です。登録前に登録済みユーザーに連絡して招待コードを入手してください。';
+  String get inviteCodeRequiredMessage =>
+      '登録には招待コードが必要です。登録前に登録済みユーザーに連絡して招待コードを入手してください。';
 
   @override
   String get inviteRegisterReward => '友達を招待して登録・購読してもらうと報酬が得られます';
@@ -445,7 +451,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get subscriptionExpiresToday => 'サブスクリプションが本日期限切れ';
 
   @override
-  String get subscriptionExpiresTodayDetail => 'プランが本日期限切れになります。サービス中断を避けるため即座に更新してください';
+  String get subscriptionExpiresTodayDetail =>
+      'プランが本日期限切れになります。サービス中断を避けるため即座に更新してください';
 
   @override
   String get subscriptionExpiringInDays => 'サブスクリプションがまもなく期限切れ';
@@ -459,7 +466,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get subscriptionNoSubscription => 'サブスクリプションがありません';
 
   @override
-  String get subscriptionNoSubscriptionDetail => '利用可能なサブスクリプションプランが見つかりません。ご利用にはプランをご購入ください';
+  String get subscriptionNoSubscriptionDetail =>
+      '利用可能なサブスクリプションプランが見つかりません。ご利用にはプランをご購入ください';
 
   @override
   String get subscriptionNotLoggedIn => '未ログイン';
@@ -471,7 +479,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get subscriptionTrafficExhausted => 'トラフィックを使い切りました';
 
   @override
-  String get subscriptionTrafficExhaustedDetail => 'プランのトラフィックを使い切りました。より多くのトラフィックを購入するかプランをアップグレードしてください';
+  String get subscriptionTrafficExhaustedDetail =>
+      'プランのトラフィックを使い切りました。より多くのトラフィックを購入するかプランをアップグレードしてください';
 
   @override
   String get subscriptionValid => 'サブスクリプション有効';
@@ -576,7 +585,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get xboardAfterPurchasingPlan => 'プラン購入後、あなたは以下を享受できます：';
 
   @override
-  String get xboardBuyMoreTrafficOrUpgrade => 'より多くのトラフィックを購入するかプランをアップグレードしてください';
+  String get xboardBuyMoreTrafficOrUpgrade =>
+      'より多くのトラフィックを購入するかプランをアップグレードしてください';
 
   @override
   String get xboardConfirm => '確認';
@@ -710,7 +720,8 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get xboardSwitch => '切り替え';
 
   @override
-  String get xboardTokenExpiredContent => 'ログインセッションが期限切れです。続行するには再度ログインしてください。';
+  String get xboardTokenExpiredContent =>
+      'ログインセッションが期限切れです。続行するには再度ログインしてください。';
 
   @override
   String get xboardTraffic => 'トラフィック';

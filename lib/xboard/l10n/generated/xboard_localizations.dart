@@ -67,7 +67,8 @@ import 'xboard_localizations_zh.dart';
 /// be consistent with the languages listed in the XBoardLocalizations.supportedLocales
 /// property.
 abstract class XBoardLocalizations {
-  XBoardLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  XBoardLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -75,7 +76,8 @@ abstract class XBoardLocalizations {
     return Localizations.of<XBoardLocalizations>(context, XBoardLocalizations);
   }
 
-  static const LocalizationsDelegate<XBoardLocalizations> delegate = _XBoardLocalizationsDelegate();
+  static const LocalizationsDelegate<XBoardLocalizations> delegate =
+      _XBoardLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -87,12 +89,13 @@ abstract class XBoardLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -102,7 +105,7 @@ abstract class XBoardLocalizations {
     Locale('ja'),
     Locale('ko'),
     Locale('ru'),
-    Locale('zh')
+    Locale('zh'),
   ];
 
   /// No description provided for @adblockRules.
@@ -1498,39 +1501,55 @@ abstract class XBoardLocalizations {
   String get years;
 }
 
-class _XBoardLocalizationsDelegate extends LocalizationsDelegate<XBoardLocalizations> {
+class _XBoardLocalizationsDelegate
+    extends LocalizationsDelegate<XBoardLocalizations> {
   const _XBoardLocalizationsDelegate();
 
   @override
   Future<XBoardLocalizations> load(Locale locale) {
-    return SynchronousFuture<XBoardLocalizations>(lookupXBoardLocalizations(locale));
+    return SynchronousFuture<XBoardLocalizations>(
+      lookupXBoardLocalizations(locale),
+    );
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'es', 'fr', 'ja', 'ko', 'ru', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'es',
+    'fr',
+    'ja',
+    'ko',
+    'ru',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_XBoardLocalizationsDelegate old) => false;
 }
 
 XBoardLocalizations lookupXBoardLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return XBoardLocalizationsEn();
-    case 'es': return XBoardLocalizationsEs();
-    case 'fr': return XBoardLocalizationsFr();
-    case 'ja': return XBoardLocalizationsJa();
-    case 'ko': return XBoardLocalizationsKo();
-    case 'ru': return XBoardLocalizationsRu();
-    case 'zh': return XBoardLocalizationsZh();
+    case 'en':
+      return XBoardLocalizationsEn();
+    case 'es':
+      return XBoardLocalizationsEs();
+    case 'fr':
+      return XBoardLocalizationsFr();
+    case 'ja':
+      return XBoardLocalizationsJa();
+    case 'ko':
+      return XBoardLocalizationsKo();
+    case 'ru':
+      return XBoardLocalizationsRu();
+    case 'zh':
+      return XBoardLocalizationsZh();
   }
 
   throw FlutterError(
     'XBoardLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

@@ -36,7 +36,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get ruleActionFailed => 'Échec de l\'opération sur les règles';
 
   @override
-  String get ruleManagerDesc => 'Les règles sont évaluées de haut en bas et s\'appliquent aux profils avec extension standard. Pour utiliser un proxy, choisissez un groupe du profil actif ; PROXY n\'est valide que si un groupe porte ce nom.';
+  String get ruleManagerDesc =>
+      'Les règles sont évaluées de haut en bas et s\'appliquent aux profils avec extension standard. Pour utiliser un proxy, choisissez un groupe du profil actif ; PROXY n\'est valide que si un groupe porte ce nom.';
 
   @override
   String get ruleSourceName => 'Nom (facultatif)';
@@ -48,7 +49,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get ruleSourceHttpsOnly => 'Saisissez une URL HTTPS valide';
 
   @override
-  String get remoteRuleFormat => 'Accepte les règles Clash telles que DOMAIN-SUFFIX,example.com,REJECT. La mise à jour est manuelle.';
+  String get remoteRuleFormat =>
+      'Accepte les règles Clash telles que DOMAIN-SUFFIX,example.com,REJECT. La mise à jour est manuelle.';
 
   @override
   String get ruleMatchType => 'Type de correspondance';
@@ -63,16 +65,19 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get invalidMemberRule => 'Vérifiez la valeur et l\'action';
 
   @override
-  String get proxyGroupTip => 'Choisissez DIRECT, REJECT, GLOBAL ou un groupe du profil actif.';
+  String get proxyGroupTip =>
+      'Choisissez DIRECT, REJECT, GLOBAL ou un groupe du profil actif.';
 
   @override
-  String get adblockRulesDesc => 'Bloque les domaines publicitaires et de suivi des apps chinoises. Peut affecter les directs Douyin et le DNS chiffré. S\'applique aux profils avec extension standard.';
+  String get adblockRulesDesc =>
+      'Bloque les domaines publicitaires et de suivi des apps chinoises. Peut affecter les directs Douyin et le DNS chiffré. S\'applique aux profils avec extension standard.';
 
   @override
   String get adblockRuleSource => 'Source des règles';
 
   @override
-  String get adblockRuleFailed => 'Impossible de mettre à jour les règles de blocage';
+  String get adblockRuleFailed =>
+      'Impossible de mettre à jour les règles de blocage';
 
   @override
   String get updateAdblockRules => 'Mettre à jour les règles';
@@ -81,13 +86,15 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get activeTunStack => 'Pile TUN active';
 
   @override
-  String get directUseSystemDns => 'Utiliser le DNS système pour les connexions directes';
+  String get directUseSystemDns =>
+      'Utiliser le DNS système pour les connexions directes';
 
   @override
   String get proxyMatchDomains => 'Domaines du proxy système';
 
   @override
-  String get proxyMatchDomainsDesc => 'Le proxy système s’applique à ces domaines. Laissez la liste vide pour inclure tous les domaines.';
+  String get proxyMatchDomainsDesc =>
+      'Le proxy système s’applique à ces domaines. Laissez la liste vide pour inclure tous les domaines.';
 
   @override
   String get alreadyHaveAccount => 'Already have an account?';
@@ -117,7 +124,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get commissionRate => 'Rate';
 
   @override
-  String get commissionSettled => 'Commission settled after friend subscription';
+  String get commissionSettled =>
+      'Commission settled after friend subscription';
 
   @override
   String get complete => 'Complete';
@@ -161,7 +169,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get emailVerificationCode => 'Email Verification Code';
 
   @override
-  String get enterEmailForReset => 'Please enter your email address and we will send a verification code to your email';
+  String get enterEmailForReset =>
+      'Please enter your email address and we will send a verification code to your email';
 
   @override
   String get enterTransferAmount => 'Enter transfer amount';
@@ -173,7 +182,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get fallback => 'Fallback';
 
   @override
-  String get fillInfoToRegister => 'Please fill in the following information to complete registration';
+  String get fillInfoToRegister =>
+      'Please fill in the following information to complete registration';
 
   @override
   String get filterSystemApp => 'Filter system app';
@@ -182,7 +192,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get forgotPassword => 'Forgot Password';
 
   @override
-  String get friendInviteReward => 'Earn commission when your invited friends spend';
+  String get friendInviteReward =>
+      'Earn commission when your invited friends spend';
 
   @override
   String get generatingInviteCode => 'Generating invite code...';
@@ -209,7 +220,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get inviteCodeGenFailed => 'Invite code generation failed';
 
   @override
-  String get inviteCodeIncorrect => 'Invite code may be incorrect, please check and re-enter';
+  String get inviteCodeIncorrect =>
+      'Invite code may be incorrect, please check and re-enter';
 
   @override
   String get inviteCodeOptional => 'Invite Code (optional)';
@@ -218,10 +230,12 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get inviteCodeRequired => 'Invite Code Required';
 
   @override
-  String get inviteCodeRequiredMessage => 'Registration requires an invite code. Please contact a registered user to get an invite code before registering.';
+  String get inviteCodeRequiredMessage =>
+      'Registration requires an invite code. Please contact a registered user to get an invite code before registering.';
 
   @override
-  String get inviteRegisterReward => 'Invite friends to register and subscribe to earn commission';
+  String get inviteRegisterReward =>
+      'Invite friends to register and subscribe to earn commission';
 
   @override
   String get inviteRules => 'Invite Rules';
@@ -263,7 +277,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get logout => 'Logout';
 
   @override
-  String get logoutConfirmMsg => 'Are you sure to logout? You need to login again.';
+  String get logoutConfirmMsg =>
+      'Are you sure to logout? You need to login again.';
 
   @override
   String logoutFailed(Object error) {
@@ -336,7 +351,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get passwordResetFailed => 'Password reset failed';
 
   @override
-  String get passwordResetSuccessful => 'Password reset successful! Please login with your new password';
+  String get passwordResetSuccessful =>
+      'Password reset successful! Please login with your new password';
 
   @override
   String get passwordsDoNotMatch => 'Passwords do not match';
@@ -351,7 +367,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get pleaseConfirmPassword => 'Please confirm password';
 
   @override
-  String get pleaseEnterAtLeast8CharsPassword => 'Please enter at least 8 characters password';
+  String get pleaseEnterAtLeast8CharsPassword =>
+      'Please enter at least 8 characters password';
 
   @override
   String get pleaseEnterEmail => 'Please enter email address';
@@ -360,7 +377,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get pleaseEnterEmailAddress => 'Please enter email address';
 
   @override
-  String get pleaseEnterEmailVerificationCode => 'Please enter email verification code';
+  String get pleaseEnterEmailVerificationCode =>
+      'Please enter email verification code';
 
   @override
   String get pleaseEnterInviteCode => 'Please enter invite code';
@@ -375,13 +393,16 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get pleaseEnterValidEmail => 'Please enter a valid email address';
 
   @override
-  String get pleaseEnterValidEmailAddress => 'Please enter a valid email address';
+  String get pleaseEnterValidEmailAddress =>
+      'Please enter a valid email address';
 
   @override
-  String get pleaseEnterValidVerificationCode => 'Please enter a valid verification code';
+  String get pleaseEnterValidVerificationCode =>
+      'Please enter a valid verification code';
 
   @override
-  String get pleaseEnterVerificationCode => 'Please enter email verification code';
+  String get pleaseEnterVerificationCode =>
+      'Please enter email verification code';
 
   @override
   String get pleaseEnterYourEmailAddress => 'Please enter your email address';
@@ -445,7 +466,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get subscriptionExpiresToday => 'Subscription expires today';
 
   @override
-  String get subscriptionExpiresTodayDetail => 'Plan will expire today, please renew immediately to avoid service interruption';
+  String get subscriptionExpiresTodayDetail =>
+      'Plan will expire today, please renew immediately to avoid service interruption';
 
   @override
   String get subscriptionExpiringInDays => 'Subscription expiring soon';
@@ -459,7 +481,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get subscriptionNoSubscription => 'No subscription';
 
   @override
-  String get subscriptionNoSubscriptionDetail => 'No available subscription plan found, please purchase a plan to use';
+  String get subscriptionNoSubscriptionDetail =>
+      'No available subscription plan found, please purchase a plan to use';
 
   @override
   String get subscriptionNotLoggedIn => 'Not logged in';
@@ -471,7 +494,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get subscriptionTrafficExhausted => 'Traffic exhausted';
 
   @override
-  String get subscriptionTrafficExhaustedDetail => 'Plan traffic has been used up, please purchase more traffic or upgrade plan';
+  String get subscriptionTrafficExhaustedDetail =>
+      'Plan traffic has been used up, please purchase more traffic or upgrade plan';
 
   @override
   String get subscriptionValid => 'Subscription valid';
@@ -512,7 +536,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   }
 
   @override
-  String get transferNote => 'Transferred balance can be used for in-app purchases';
+  String get transferNote =>
+      'Transferred balance can be used for in-app purchases';
 
   @override
   String get transferSuccess => 'Transfer Success!';
@@ -538,10 +563,12 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get verificationCode6Digits => 'Verification code should be 6 digits';
 
   @override
-  String get verificationCodeSent => 'Verification code has been sent to your email, please check';
+  String get verificationCodeSent =>
+      'Verification code has been sent to your email, please check';
 
   @override
-  String get verificationCodeSentCheckEmail => 'Verification code sent, please check your email';
+  String get verificationCodeSentCheckEmail =>
+      'Verification code sent, please check your email';
 
   @override
   String verificationCodeSentTo(Object email) {
@@ -573,10 +600,12 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboard24HourCustomerService => '24-hour customer service support';
 
   @override
-  String get xboardAfterPurchasingPlan => 'After purchasing a plan, you will enjoy:';
+  String get xboardAfterPurchasingPlan =>
+      'After purchasing a plan, you will enjoy:';
 
   @override
-  String get xboardBuyMoreTrafficOrUpgrade => 'Please buy more traffic or upgrade plan';
+  String get xboardBuyMoreTrafficOrUpgrade =>
+      'Please buy more traffic or upgrade plan';
 
   @override
   String get xboardConfirm => 'Confirm';
@@ -585,7 +614,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardConfirmAction => 'Confirm';
 
   @override
-  String get xboardConnectGlobalQualityNodes => 'Connect to global quality nodes';
+  String get xboardConnectGlobalQualityNodes =>
+      'Connect to global quality nodes';
 
   @override
   String get xboardDays => 'days';
@@ -594,7 +624,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardEmail => 'Email';
 
   @override
-  String get xboardEnjoyFastNetworkExperience => 'Enjoy fast network experience';
+  String get xboardEnjoyFastNetworkExperience =>
+      'Enjoy fast network experience';
 
   @override
   String get xboardExpiryTime => 'Expiry time';
@@ -624,7 +655,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardLoginSuccess => 'Login successful';
 
   @override
-  String get xboardLoginToViewSubscription => 'Please login to view subscription usage';
+  String get xboardLoginToViewSubscription =>
+      'Please login to view subscription usage';
 
   @override
   String get xboardNoAvailablePlan => 'No available plan';
@@ -651,7 +683,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardPurchaseSubscription => 'Purchase subscription';
 
   @override
-  String get xboardPurchaseSubscriptionToUse => 'Please purchase a subscription to use';
+  String get xboardPurchaseSubscriptionToUse =>
+      'Please purchase a subscription to use';
 
   @override
   String get xboardPurchaseTraffic => 'Purchase traffic';
@@ -666,7 +699,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardRegister => 'Register';
 
   @override
-  String get xboardRegisterSuccess => 'Registration successful! Redirecting to login page...';
+  String get xboardRegisterSuccess =>
+      'Registration successful! Redirecting to login page...';
 
   @override
   String get xboardRememberPassword => 'Remember Password';
@@ -710,7 +744,8 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get xboardSwitch => 'Switch';
 
   @override
-  String get xboardTokenExpiredContent => 'Your login session has expired. Please login again to continue.';
+  String get xboardTokenExpiredContent =>
+      'Your login session has expired. Please login again to continue.';
 
   @override
   String get xboardTraffic => 'Traffic';

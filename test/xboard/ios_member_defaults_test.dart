@@ -91,42 +91,47 @@ void main() {
     expect(disabled.dnsOverrideKeys, contains(direct));
   });
 
-  test('member startup enables system DIRECT DNS and keeps proxy setting', () async {
-    const path = 'assets/config/xboard.config.yaml';
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    rootBundle.evict(path);
-    messenger.setMockMessageHandler('flutter/assets', (message) async {
-      if (utf8.decode(message!.buffer.asUint8List()) != path) return null;
-      return ByteData.sublistView(Uint8List.fromList(utf8.encode('panel: {}')));
-    });
-    addTearDown(() {
-      messenger.setMockMessageHandler('flutter/assets', null);
+  test(
+    'member startup enables system DIRECT DNS and keeps proxy setting',
+    () async {
+      const path = 'assets/config/xboard.config.yaml';
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       rootBundle.evict(path);
-    });
-    await resolveXboardConfig();
-    expect(hasXboardConfig, isTrue);
-    await captureXBoardStartupDefaults();
-    const initial = Config(themeProps: defaultThemeProps);
+      messenger.setMockMessageHandler('flutter/assets', (message) async {
+        if (utf8.decode(message!.buffer.asUint8List()) != path) return null;
+        return ByteData.sublistView(
+          Uint8List.fromList(utf8.encode('panel: {}')),
+        );
+      });
+      addTearDown(() {
+        messenger.setMockMessageHandler('flutter/assets', null);
+        rootBundle.evict(path);
+      });
+      await resolveXboardConfig();
+      expect(hasXboardConfig, isTrue);
+      await captureXBoardStartupDefaults();
+      const initial = Config(themeProps: defaultThemeProps);
 
-    final configured = await prepareXBoardStartupConfig(initial);
+      final configured = await prepareXBoardStartupConfig(initial);
 
-    expect(usesSystemDirectDns(configured.patchClashConfig), isTrue);
-    expect(configured.networkProps.systemProxy, isTrue);
-    expect(
-      usesSystemDirectDns((await preferences.getConfig())!.patchClashConfig),
-      isTrue,
-    );
-    expect((await preferences.getConfig())!.networkProps.systemProxy, isTrue);
+      expect(usesSystemDirectDns(configured.patchClashConfig), isTrue);
+      expect(configured.networkProps.systemProxy, isTrue);
+      expect(
+        usesSystemDirectDns((await preferences.getConfig())!.patchClashConfig),
+        isTrue,
+      );
+      expect((await preferences.getConfig())!.networkProps.systemProxy, isTrue);
 
-    final manuallyDisabled = configured.copyWith(
-      networkProps: configured.networkProps.copyWith(systemProxy: false),
-    );
-    expect(
-      (await prepareXBoardStartupConfig(
-        manuallyDisabled,
-      )).networkProps.systemProxy,
-      isFalse,
-    );
-  });
+      final manuallyDisabled = configured.copyWith(
+        networkProps: configured.networkProps.copyWith(systemProxy: false),
+      );
+      expect(
+        (await prepareXBoardStartupConfig(
+          manuallyDisabled,
+        )).networkProps.systemProxy,
+        isFalse,
+      );
+    },
+  );
 }

@@ -49,10 +49,9 @@ DOMAIN-SUFFIX,ads.example.com,REJECT
     await testDatabase.profilesDao.putAll([
       const Profile(id: 7, autoUpdateDuration: Duration.zero).toCompanion(),
     ]);
-    final existing = Rule.parse('MATCH,DIRECT').copyWith(
-      id: 1,
-      order: indexing.generateKeyBetween(null, null),
-    );
+    final existing = Rule.parse(
+      'MATCH,DIRECT',
+    ).copyWith(id: 1, order: indexing.generateKeyBetween(null, null));
     await testDatabase.rulesDao.putRule(existing);
     const adblock = HomeDnsAdblock();
     final source = MockClient((_) async => http.Response(rules, 200));
@@ -67,8 +66,9 @@ DOMAIN-SUFFIX,ads.example.com,REJECT
       'MATCH,DIRECT',
     ]);
     expect(
-      (await testDatabase.rulesDao.queryAddedRules(7).get())
-          .map((rule) => rule.rawValue),
+      (await testDatabase.rulesDao.queryAddedRules(7).get()).map(
+        (rule) => rule.rawValue,
+      ),
       saved.map((rule) => rule.rawValue),
     );
 

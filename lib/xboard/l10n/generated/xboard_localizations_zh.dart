@@ -36,7 +36,8 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get ruleActionFailed => '规则操作失败';
 
   @override
-  String get ruleManagerDesc => '规则从上到下匹配，仅对使用标准扩展的配置生效。走代理请选择当前配置中实际存在的代理组；只有存在名为 PROXY 的组时，PROXY 才可用。';
+  String get ruleManagerDesc =>
+      '规则从上到下匹配，仅对使用标准扩展的配置生效。走代理请选择当前配置中实际存在的代理组；只有存在名为 PROXY 的组时，PROXY 才可用。';
 
   @override
   String get ruleSourceName => '名称（可选）';
@@ -48,7 +49,8 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get ruleSourceHttpsOnly => '请输入有效的 HTTPS 地址';
 
   @override
-  String get remoteRuleFormat => '支持 DOMAIN-SUFFIX,example.com,REJECT 等 Clash 规则。仅在点击更新时重新下载。';
+  String get remoteRuleFormat =>
+      '支持 DOMAIN-SUFFIX,example.com,REJECT 等 Clash 规则。仅在点击更新时重新下载。';
 
   @override
   String get ruleMatchType => '匹配类型';
@@ -66,7 +68,8 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get proxyGroupTip => '可选 DIRECT、REJECT、GLOBAL 或当前配置中的代理组。';
 
   @override
-  String get adblockRulesDesc => '拦截国内应用的广告与统计域名，可能影响抖音直播和加密 DNS。仅对使用标准扩展的配置生效。';
+  String get adblockRulesDesc =>
+      '拦截国内应用的广告与统计域名，可能影响抖音直播和加密 DNS。仅对使用标准扩展的配置生效。';
 
   @override
   String get adblockRuleSource => '规则来源';
