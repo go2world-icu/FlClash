@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'ios_member_setting_controls.dart';
+import 'member_connection.dart';
 
 class IosMemberVpnSettings extends ConsumerWidget {
   const IosMemberVpnSettings({super.key});
@@ -21,6 +22,11 @@ class IosMemberVpnSettings extends ConsumerWidget {
       Localizations.localeOf(context).toString(),
     );
     final vpn = ref.watch(vpnSettingProvider);
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
+    final desktop = system.isDesktop && !isIos;
+    final systemProxy = desktop
+        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
+        : vpn.systemProxy;
     final domains = ref.watch(
       networkSettingProvider.select((state) => state.bypassDomain),
     );
@@ -29,27 +35,36 @@ class IosMemberVpnSettings extends ConsumerWidget {
       items: [
         IosMemberToggleRow(
           title: l.systemProxy,
-          value: vpn.systemProxy,
-          onChanged: (value) => ref
-              .read(vpnSettingProvider.notifier)
-              .update((state) => state.copyWith(systemProxy: value)),
-        ),
-        IosMemberSettingRow(
-          title: strings.proxyMatchDomains,
-          value: '${vpn.proxyMatchDomains.length}',
-          onPressed: () async {
-            final value = await editIosMemberList(
-              context,
-              title: strings.proxyMatchDomains,
-              values: vpn.proxyMatchDomains,
-              itemLimit: TextInputLimits.domain,
-            );
-            if (!context.mounted || value == null) return;
-            ref
-                .read(vpnSettingProvider.notifier)
-                .update((state) => state.copyWith(proxyMatchDomains: value));
+          value: systemProxy,
+          onChanged: (value) {
+            if (desktop) {
+              ref
+                  .read(networkSettingProvider.notifier)
+                  .update((state) => state.copyWith(systemProxy: value));
+            } else {
+              ref
+                  .read(vpnSettingProvider.notifier)
+                  .update((state) => state.copyWith(systemProxy: value));
+            }
           },
         ),
+        if (isIos)
+          IosMemberSettingRow(
+            title: strings.proxyMatchDomains,
+            value: '${vpn.proxyMatchDomains.length}',
+            onPressed: () async {
+              final value = await editIosMemberList(
+                context,
+                title: strings.proxyMatchDomains,
+                values: vpn.proxyMatchDomains,
+                itemLimit: TextInputLimits.domain,
+              );
+              if (!context.mounted || value == null) return;
+              ref
+                  .read(vpnSettingProvider.notifier)
+                  .update((state) => state.copyWith(proxyMatchDomains: value));
+            },
+          ),
         IosMemberSettingRow(
           title: l.bypassDomain,
           value: '${domains.length}',
@@ -66,15 +81,16 @@ class IosMemberVpnSettings extends ConsumerWidget {
                 .update((state) => state.copyWith(bypassDomain: value));
           },
         ),
-        IosMemberToggleRow(
-          title: 'IPv6',
-          value: vpn.ipv6,
-          onChanged: (value) => ref
-              .read(vpnSettingProvider.notifier)
-              .update((state) => state.copyWith(ipv6: value)),
-        ),
+        if (!desktop)
+          IosMemberToggleRow(
+            title: 'IPv6',
+            value: vpn.ipv6,
+            onChanged: (value) => ref
+                .read(vpnSettingProvider.notifier)
+                .update((state) => state.copyWith(ipv6: value)),
+          ),
       ],
-      footer: strings.proxyMatchDomainsDesc,
+      footer: isIos ? strings.proxyMatchDomainsDesc : null,
     );
   }
 }
@@ -82,8 +98,12 @@ class IosMemberVpnSettings extends ConsumerWidget {
 class IosMemberNetworkSettings extends ConsumerWidget {
   const IosMemberNetworkSettings({super.key});
 
-  static String _stackLabel(TunStack stack) =>
-      stack == TunStack.mips ? 'MIPS' : 'gVisor';
+  static String _stackLabel(TunStack stack) => switch (stack) {
+    TunStack.mips => 'MIPS',
+    TunStack.gvisor => 'gVisor',
+    TunStack.system => 'System',
+    TunStack.mixed => 'Mixed',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,15 +111,26 @@ class IosMemberNetworkSettings extends ConsumerWidget {
     final strings = xboardStringsForLocale(
       Localizations.localeOf(context).toString(),
     );
-    final stack = ref.watch(
-      vpnSettingProvider.select((state) => state.effectiveIosTunStack),
-    );
-    final activeStack = ref.watch(
-      iosCoreBootProvider.select((state) => state.asData?.value?.tunStack),
-    );
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
+    final desktop = system.isDesktop && !isIos;
+    final patch = ref.watch(patchClashConfigProvider);
     final tun = ref.watch(
       patchClashConfigProvider.select((state) => state.tun),
     );
+    final overrides = patch.tunOverride;
+    final overrideKeys = patch.tunOverrideKeys;
+    final stack = isIos
+        ? ref.watch(
+            vpnSettingProvider.select((state) => state.effectiveIosTunStack),
+          )
+        : tun.stack;
+    final activeStack = isIos
+        ? ref.watch(
+            iosCoreBootProvider.select(
+              (state) => state.asData?.value?.tunStack,
+            ),
+          )
+        : null;
     final bypassPrivate = ref.watch(
       networkSettingProvider.select((state) => state.bypassPrivateRoute),
     );
@@ -110,14 +141,56 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           .update((state) => state.copyWith(tun: update(state.tun)));
     }
 
+    void updateDesktopTun(
+      TunOverrideKey key,
+      ProfileTun Function(ProfileTun) update,
+    ) {
+      ref
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              tunOverride: update(state.tunOverride),
+              tunOverrideKeys: {...state.tunOverrideKeys, key},
+            ),
+          );
+    }
+
+    Future<bool> editOverride(TunOverrideKey key, String title) async {
+      if (!desktop || !overrideKeys.contains(key)) return true;
+      final choice = await pickIosMemberSetting(
+        context,
+        title: title,
+        options: const [true, false],
+        label: (value) => value ? l.edit : l.followProfile,
+      );
+      if (!context.mounted || choice == null) return false;
+      if (!choice) {
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (state) => state.copyWith(
+                tunOverrideKeys: state.tunOverrideKeys.difference({key}),
+              ),
+            );
+      }
+      return choice;
+    }
+
     Widget routeRow({
       required String title,
       required List<String> values,
-      required Tun Function(Tun, List<String>) update,
+      required TunOverrideKey key,
+      required Tun Function(Tun, List<String>) updateTunValue,
+      required ProfileTun Function(ProfileTun, List<String>)
+      updateOverrideValue,
     }) => IosMemberSettingRow(
       title: title,
-      value: '${values.length}',
+      value: desktop && !overrideKeys.contains(key)
+          ? l.followProfile
+          : '${values.length}',
       onPressed: () async {
+        if (!await editOverride(key, title)) return;
+        if (!context.mounted) return;
         final result = await editIosMemberList(
           context,
           title: title,
@@ -126,7 +199,11 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           validateItem: (item) => validateCidr(item, l),
         );
         if (!context.mounted || result == null) return;
-        updateTun((tun) => update(tun, result));
+        if (desktop) {
+          updateDesktopTun(key, (tun) => updateOverrideValue(tun, result));
+        } else {
+          updateTun((tun) => updateTunValue(tun, result));
+        }
       },
     );
 
@@ -145,17 +222,23 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                 final result = await pickIosMemberSetting(
                   context,
                   title: l.stackMode,
-                  options: const [TunStack.gvisor, TunStack.mips],
+                  options: isIos
+                      ? const [TunStack.gvisor, TunStack.mips]
+                      : TunStack.values,
                   label: _stackLabel,
                 );
                 if (!context.mounted || result == null) return;
-                ref
-                    .read(vpnSettingProvider.notifier)
-                    .update((state) => state.copyWith(iosTunStack: result));
+                if (isIos) {
+                  ref
+                      .read(vpnSettingProvider.notifier)
+                      .update((state) => state.copyWith(iosTunStack: result));
+                } else {
+                  updateTun((tun) => tun.copyWith(stack: result));
+                }
               },
             ),
             if (activeStack == 'gvisor' || activeStack == 'mips')
-              ListRow(
+              DecorationListItem(
                 title: Text(strings.activeTunStack),
                 trailing: Text(activeStack == 'mips' ? 'MIPS' : 'gVisor'),
               ),
@@ -166,13 +249,17 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           items: [
             IosMemberSettingRow(
               title: 'MTU',
-              value: '${tun.mtu}',
+              value: desktop && !overrideKeys.contains(TunOverrideKey.mtu)
+                  ? l.followProfile
+                  : '${desktop ? overrides.mtu : tun.mtu}',
               onPressed: () async {
+                if (!await editOverride(TunOverrideKey.mtu, 'MTU')) return;
+                if (!context.mounted) return;
                 final result = await showFloatingDialog<String>(
                   context: context,
                   child: InputDialog(
                     title: 'MTU',
-                    value: '${tun.mtu}',
+                    value: '${desktop ? overrides.mtu : tun.mtu}',
                     resetValue: '$defaultTunMtu',
                     maxLength: TextInputLimits.number,
                     keyboardType: TextInputType.number,
@@ -185,14 +272,37 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                   ),
                 );
                 if (!context.mounted || result == null) return;
-                updateTun((tun) => tun.copyWith(mtu: int.parse(result.trim())));
+                final mtu = int.parse(result.trim());
+                if (desktop) {
+                  updateDesktopTun(
+                    TunOverrideKey.mtu,
+                    (tun) => tun.copyWith(mtu: mtu),
+                  );
+                } else {
+                  updateTun((tun) => tun.copyWith(mtu: mtu));
+                }
               },
             ),
             if (stack == TunStack.mips)
               IosMemberSettingRow(
                 title: l.congestionController,
-                value: tun.congestionController,
+                value:
+                    desktop &&
+                        !overrideKeys.contains(
+                          TunOverrideKey.congestionController,
+                        )
+                    ? l.followProfile
+                    : desktop
+                    ? overrides.congestionController
+                    : tun.congestionController,
                 onPressed: () async {
+                  if (!await editOverride(
+                    TunOverrideKey.congestionController,
+                    l.congestionController,
+                  )) {
+                    return;
+                  }
+                  if (!context.mounted) return;
                   final result = await pickIosMemberSetting(
                     context,
                     title: l.congestionController,
@@ -200,9 +310,16 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                     label: (value) => value,
                   );
                   if (!context.mounted || result == null) return;
-                  updateTun(
-                    (tun) => tun.copyWith(congestionController: result),
-                  );
+                  if (desktop) {
+                    updateDesktopTun(
+                      TunOverrideKey.congestionController,
+                      (tun) => tun.copyWith(congestionController: result),
+                    );
+                  } else {
+                    updateTun(
+                      (tun) => tun.copyWith(congestionController: result),
+                    );
+                  }
                 },
               ),
             IosMemberToggleRow(
@@ -214,13 +331,22 @@ class IosMemberNetworkSettings extends ConsumerWidget {
             ),
             routeRow(
               title: l.routeAddress,
-              values: tun.routeAddress,
-              update: (tun, value) => tun.copyWith(routeAddress: value),
+              values: desktop ? overrides.routeAddress : tun.routeAddress,
+              key: TunOverrideKey.routeAddress,
+              updateTunValue: (tun, value) => tun.copyWith(routeAddress: value),
+              updateOverrideValue: (tun, value) =>
+                  tun.copyWith(routeAddress: value),
             ),
             routeRow(
               title: l.routeExcludeAddress,
-              values: tun.routeExcludeAddress,
-              update: (tun, value) => tun.copyWith(routeExcludeAddress: value),
+              values: desktop
+                  ? overrides.routeExcludeAddress
+                  : tun.routeExcludeAddress,
+              key: TunOverrideKey.routeExcludeAddress,
+              updateTunValue: (tun, value) =>
+                  tun.copyWith(routeExcludeAddress: value),
+              updateOverrideValue: (tun, value) =>
+                  tun.copyWith(routeExcludeAddress: value),
             ),
           ],
         ),

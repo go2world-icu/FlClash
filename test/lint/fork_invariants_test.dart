@@ -430,12 +430,15 @@ void main() {
       );
     });
 
-    test('the fork bridge owns the managed iOS shell decision', () {
-      final bridge = _read('lib/xboard/bridge.dart');
-      expect(bridge, contains('if (usesIosMemberPanel)'));
-      expect(bridge, contains('XBoardIosShell()'));
-      expect(bridge, contains('XBoardShellHome()'));
-    });
+    test(
+      'the fork bridge owns the member shell decision on every platform',
+      () {
+        final bridge = _read('lib/xboard/bridge.dart');
+        expect(bridge, contains('if (hasXboardConfig)'));
+        expect(bridge, contains('XBoardIosShell()'));
+        expect(bridge, contains('XBoardShellHome()'));
+      },
+    );
 
     test('no arb file carries a panel key', () {
       for (final file in Directory('arb').listSync().whereType<File>()) {

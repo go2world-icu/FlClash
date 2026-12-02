@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
@@ -12,6 +14,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/qr_code.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/xboard/xboard_material_theme.dart';
+import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/features/auth/models/auth_state.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
@@ -20,10 +23,12 @@ import 'package:fl_clash/xboard/features/ios_shell/ios_home_tab.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_health_tab.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_line_page.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_dns_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_adblock_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_vpn_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_managed_connection.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_shell_page.dart';
+import 'package:fl_clash/xboard/features/ios_shell/member_connection.dart';
 import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
 import 'package:fl_clash/xboard/features/notice/notice.dart';
 import 'package:fl_clash/xboard/features/profile/models/import_models.dart';
@@ -38,6 +43,7 @@ import 'package:prism_ui/common_button.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/app_paths.dart';
 import '../../helpers/test_app.dart';
@@ -62,6 +68,8 @@ const _plan = DomainSubscription(
 );
 
 class _Core extends Mock implements CoreHandlerInterface {}
+
+class _Gateway extends Mock implements FlClashGateway {}
 
 class _ImportNotifier extends ProfileImportNotifier {
   void fail() => state = const ImportState(status: ImportStatus.failed);
@@ -97,6 +105,261 @@ class _MemberInviteNotifier extends FakeInviteNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => AppLocalizations.load(const Locale('en')));
+
+  test(
+    'other platforms keep network settings when starting through shared setup',
+    () async {
+      const profile = Profile(id: 42, autoUpdateDuration: Duration.zero);
+      final gateway = _Gateway();
+      when(() => gateway.setRunning(true)).thenAnswer((_) async => true);
+      when(() => gateway.setRunning(false)).thenAnswer((_) async => true);
+      final container = ProviderContainer(
+        overrides: [
+          memberUsesIosTunnelProvider.overrideWithValue(false),
+          flClashGatewayProvider.overrideWithValue(gateway),
+          xboardUserProvider.overrideWith(() => FakeUserAuthNotifier(_member)),
+          subscriptionInfoProvider.overrideWithBuild((_, _) => _plan),
+          iosManagedProfileProvider.overrideWith((_) => profile),
+          currentProfileProvider.overrideWithValue(profile),
+          initProvider.overrideWithBuild((_, _) => false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: false));
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              mode: Mode.global,
+              allowLan: true,
+              externalController: ExternalControllerStatus.open,
+              tun: state.tun.copyWith(enable: false),
+            ),
+          );
+      final before = container.read(patchClashConfigProvider);
+      final vpnBefore = container.read(vpnSettingProvider);
+      final connection = container.read(iosManagedConnectionProvider);
+      expect(await connection.setRunning(true), isTrue);
+      expect(container.read(patchClashConfigProvider), before);
+      expect(container.read(vpnSettingProvider), vpnBefore);
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
+      expect(await connection.setRunning(false), isTrue);
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: true));
+      expect(await connection.setRunning(true), isTrue);
+      expect(container.read(networkSettingProvider).systemProxy, isTrue);
+      verify(() => gateway.setRunning(true)).called(2);
+      verify(() => gateway.setRunning(false)).called(1);
+    },
+  );
+
+  test(
+    'other platforms check the shared Core without an iOS channel',
+    () async {
+      final core = _Core();
+      when(() => core.isInit).thenAnswer((_) async => true);
+      final container = ProviderContainer(
+        overrides: [
+          memberUsesIosTunnelProvider.overrideWithValue(false),
+          isStartProvider.overrideWithValue(true),
+          coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(memberConnectionStatusProvider), 'connected');
+      final health = await container.read(memberCoreHealthProvider.future);
+      expect(health.channelReady, isTrue);
+      expect(health.coreReady, isTrue);
+      verify(() => core.isInit).called(1);
+    },
+  );
+
+  testWidgets('rule manager adds a manual rule and shows remote sources', (
+    tester,
+  ) async {
+    final previousDatabase = db.database;
+    final testDatabase = db.Database(NativeDatabase.memory());
+    db.database = testDatabase;
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() async {
+      db.database = previousDatabase;
+      await testDatabase.close();
+    });
+
+    await pumpXboard(tester, const IosMemberAdblockSettings());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rule management'), findsOneWidget);
+    expect(find.text('Manual rules'), findsOneWidget);
+    expect(find.text('Remote rule sources'), findsOneWidget);
+    expect(find.text('Import from URL'), findsOneWidget);
+    expect(find.text('Home DNS Adblock'), findsWidgets);
+    expect(find.text('Rule source'), findsOneWidget);
+    expect(find.text('Update rules'), findsNothing);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Match type'), findsOneWidget);
+    await tester.enterText(find.byType(prism.TextFormField), 'example.com');
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).last)
+          .controller
+          .text,
+      'example.com',
+    );
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add rule'), findsNothing);
+    expect(find.text('Check the match value and action'), findsNothing);
+    expect(
+      (await testDatabase.rulesDao.queryGlobalRules().get()).single.rawValue,
+      'DOMAIN-SUFFIX,example.com,DIRECT',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('other platforms show the member shell from shared Core state', (
+    tester,
+  ) async {
+    await pumpXboard(
+      tester,
+      const XBoardIosShell(),
+      overrides: [
+        ...xboardBaseOverrides(iosTunnel: false),
+        xboardUserProvider.overrideWith(() => FakeUserAuthNotifier(_member)),
+        subscriptionInfoProvider.overrideWithBuild((_, _) => _plan),
+        iosManagedProfileProvider.overrideWith((_) => null),
+        currentProfileProvider.overrideWithValue(null),
+        initProvider.overrideWithBuild((_, _) => true),
+        isStartProvider.overrideWithValue(true),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(XBoardIosShell)),
+    );
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byType(IosHomeTab)).width,
+      lessThanOrEqualTo(720),
+    );
+    expect(find.text('VPN connected'), findsNothing);
+    expect(find.text('Connected'), findsWidgets);
+    await tester.tap(find.text('Connection health'));
+    await tester.pumpAndSettle();
+    expect(find.text('VPN tunnel'), findsNothing);
+    expect(find.text('Connection'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('other platforms edit the shared TUN stack', (tester) async {
+    await pumpXboard(
+      tester,
+      const IosMemberNetworkSettings(),
+      overrides: xboardBaseOverrides(iosTunnel: false),
+    );
+    final context = tester.element(find.byType(IosMemberNetworkSettings));
+    final container = ProviderScope.containerOf(context);
+    final stackLabel = AppLocalizations.of(context).stackMode;
+    await tester.tap(find.text(stackLabel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System').last);
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).tun.stack, TunStack.system);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop home exposes independent proxy and TUN switches', (
+    tester,
+  ) async {
+    await pumpXboard(
+      tester,
+      const IosHomeTab(),
+      overrides: [
+        ...xboardBaseOverrides(iosTunnel: false),
+        iosManagedProfileProvider.overrideWith((_) => null),
+      ],
+    );
+    final context = tester.element(find.byType(IosHomeTab));
+    final container = ProviderScope.containerOf(context);
+    final app = AppLocalizations.of(context);
+    container
+        .read(networkSettingProvider.notifier)
+        .update((state) => state.copyWith(systemProxy: false));
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith.tun(enable: false));
+    await tester.pumpAndSettle();
+    expect(find.text(app.systemProxy), findsOneWidget);
+    expect(find.text(app.tun), findsOneWidget);
+    await tester.tap(find.text(app.systemProxy));
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isTrue);
+    expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
+    await tester.tap(find.text(app.tun));
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+    final proxyRow = find.ancestor(
+      of: find.text(app.systemProxy),
+      matching: find.byType(prism.DecorationListItem),
+    );
+    await tester.tap(
+      find.descendant(of: proxyRow, matching: find.byType(prism.Switch)),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop proxy switch leaves TUN independent', (tester) async {
+    await pumpXboard(
+      tester,
+      const IosMemberNetworkSettings(),
+      overrides: xboardBaseOverrides(iosTunnel: false),
+    );
+    final context = tester.element(find.byType(IosMemberNetworkSettings));
+    final container = ProviderScope.containerOf(context);
+    final label = AppLocalizations.of(context).systemProxy;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith.tun(enable: false));
+    expect(find.text('System proxy domains'), findsNothing);
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isFalse);
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    expect(container.read(networkSettingProvider).systemProxy, isTrue);
+    expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop MTU writes an active TUN override', (tester) async {
+    await pumpXboard(
+      tester,
+      const IosMemberNetworkSettings(),
+      overrides: xboardBaseOverrides(iosTunnel: false),
+    );
+    final context = tester.element(find.byType(IosMemberNetworkSettings));
+    final container = ProviderScope.containerOf(context);
+    await tester.tap(find.text('MTU'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(prism.TextFormField), '1400');
+    await tester.tap(find.text(AppLocalizations.of(context).submit));
+    await tester.pumpAndSettle();
+    final patch = container.read(patchClashConfigProvider);
+    expect(patch.tunOverride.mtu, 1400);
+    expect(patch.tunOverrideKeys, contains(TunOverrideKey.mtu));
+    expect(tester.takeException(), isNull);
+  });
 
   for (final mode in [prism.ThemeMode.light, prism.ThemeMode.dark]) {
     testWidgets('member navigation stays readable in ${mode.name} mode', (
@@ -565,6 +828,7 @@ void main() {
       closeTo(tester.getRect(find.byType(IosLinePage)).right - 16, 1),
     );
     expect(find.text('Singapore 01'), findsOneWidget);
+    expect(find.byType(prism.DecorationListItem), findsNWidgets(2));
     final search = tester.widget<prism.SearchField>(
       find.byType(prism.SearchField),
     );
@@ -673,6 +937,7 @@ void main() {
           groupsProvider.overrideWithValue([group]),
           iosManagedProfileProvider.overrideWith((_) => profile),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          memberUsesIosTunnelProvider.overrideWithValue(true),
         ],
       );
       tester.view.physicalSize = const Size(390, 844);
@@ -805,6 +1070,7 @@ void main() {
     await tester.tap(find.text('进阶配置'));
     await tester.pumpAndSettle();
     expect(find.byType(IosMemberAdvancedSettings), findsOneWidget);
+    expect(find.text('规则管理'), findsOneWidget);
     await tester.tap(find.text('DNS'));
     await tester.pumpAndSettle();
     final dns = find.byType(IosMemberDnsSettings);

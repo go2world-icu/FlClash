@@ -9,6 +9,75 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   XBoardLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get adblockRules => 'Home DNS 広告ブロック';
+
+  @override
+  String get ruleManager => 'ルール管理';
+
+  @override
+  String get manualRules => '手動ルール';
+
+  @override
+  String get remoteRuleSources => 'リモートルールソース';
+
+  @override
+  String get importRuleSource => 'URL からインポート';
+
+  @override
+  String get moveRuleUp => '上へ移動';
+
+  @override
+  String get moveRuleDown => '下へ移動';
+
+  @override
+  String get deleteRuleConfirm => 'このルールまたはソースを削除しますか？';
+
+  @override
+  String get ruleActionFailed => 'ルール操作に失敗しました';
+
+  @override
+  String get ruleManagerDesc => 'ルールは上から順に照合され、標準拡張のプロファイルに適用されます。プロキシには現在のプロファイルに存在するグループを選択してください。PROXY は同名のグループがある場合のみ有効です。';
+
+  @override
+  String get ruleSourceName => '名前（任意）';
+
+  @override
+  String get ruleSourceUrl => 'HTTPS URL';
+
+  @override
+  String get ruleSourceHttpsOnly => '有効な HTTPS URL を入力してください';
+
+  @override
+  String get remoteRuleFormat => 'DOMAIN-SUFFIX,example.com,REJECT などの Clash ルールに対応します。更新は手動です。';
+
+  @override
+  String get ruleMatchType => '照合タイプ';
+
+  @override
+  String get ruleMatchValue => 'ドメインまたは IP';
+
+  @override
+  String get rulePolicy => '処理またはプロキシグループ';
+
+  @override
+  String get invalidMemberRule => '照合値と処理方法を確認してください';
+
+  @override
+  String get proxyGroupTip => 'DIRECT、REJECT、GLOBAL、または現在のプロファイルのグループを選択してください。';
+
+  @override
+  String get adblockRulesDesc => '中国のアプリの広告・追跡ドメインを遮断します。Douyin のライブ配信や暗号化 DNS に影響する場合があります。標準拡張のプロファイルに適用されます。';
+
+  @override
+  String get adblockRuleSource => 'ルールの提供元';
+
+  @override
+  String get adblockRuleFailed => '広告ブロックルールを更新できませんでした';
+
+  @override
+  String get updateAdblockRules => 'ルールを更新';
+
+  @override
   String get activeTunStack => '稼働中の TUN スタック';
 
   @override

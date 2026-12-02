@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
 import 'package:flutter/widgets.dart';
@@ -8,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'ios_member_strings.dart';
+import 'member_connection.dart';
 
 typedef IosConnectionEvent = ({DateTime time, String status});
 
@@ -24,7 +24,7 @@ class IosConnectionActivity extends Notifier<List<IosConnectionEvent>> {
       xboardUserProvider.select((user) => (user.isAuthenticated, user.email)),
     );
     if (signedIn) {
-      ref.listen(iosTunnelStatusProvider, (_, next) {
+      ref.listen(memberConnectionStatusProvider, (_, next) {
         final status = switch (next) {
           'connected' || 'reasserting' || 'disconnected' => next,
           'invalid' => 'disconnected',
@@ -53,6 +53,7 @@ class _IosConnectionActivityCardState
   @override
   Widget build(BuildContext context) {
     final events = ref.watch(iosConnectionActivityProvider);
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
     final app = context.appLocalizations;
     final format = DateFormat.MMMd(
       Localizations.localeOf(context).languageCode,
@@ -84,16 +85,20 @@ class _IosConnectionActivityCardState
                 child: Text(app.noData),
               )
             else
-              for (final event in events)
+              for (final (index, event) in events.indexed) ...[
+                if (index > 0) const Divider(height: 1),
                 ListRow(
                   title: Text(switch (event.status) {
                     'connected' =>
-                      context.iosMemberStrings.vpnActivityConnected,
+                      isIos
+                          ? context.iosMemberStrings.vpnActivityConnected
+                          : app.connected,
                     'reasserting' => context.iosMemberStrings.reconnecting,
                     _ => app.disconnected,
                   }),
                   trailing: Text(format.format(event.time)),
                 ),
+              ],
         ],
       ),
     );

@@ -9,6 +9,75 @@ class XBoardLocalizationsEn extends XBoardLocalizations {
   XBoardLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get adblockRules => 'Home DNS Adblock';
+
+  @override
+  String get ruleManager => 'Rule management';
+
+  @override
+  String get manualRules => 'Manual rules';
+
+  @override
+  String get remoteRuleSources => 'Remote rule sources';
+
+  @override
+  String get importRuleSource => 'Import from URL';
+
+  @override
+  String get moveRuleUp => 'Move up';
+
+  @override
+  String get moveRuleDown => 'Move down';
+
+  @override
+  String get deleteRuleConfirm => 'Delete this rule or source?';
+
+  @override
+  String get ruleActionFailed => 'Rule operation failed';
+
+  @override
+  String get ruleManagerDesc => 'Rules match from top to bottom and apply to profiles using the standard extension. To proxy traffic, select a group that exists in the active profile; PROXY is only valid if it is a group name.';
+
+  @override
+  String get ruleSourceName => 'Name (optional)';
+
+  @override
+  String get ruleSourceUrl => 'HTTPS URL';
+
+  @override
+  String get ruleSourceHttpsOnly => 'Enter a valid HTTPS URL';
+
+  @override
+  String get remoteRuleFormat => 'Supports Clash rules such as DOMAIN-SUFFIX,example.com,REJECT. The source is updated only when you choose Update.';
+
+  @override
+  String get ruleMatchType => 'Match type';
+
+  @override
+  String get ruleMatchValue => 'Domain or IP';
+
+  @override
+  String get rulePolicy => 'Action or proxy group';
+
+  @override
+  String get invalidMemberRule => 'Check the match value and action';
+
+  @override
+  String get proxyGroupTip => 'Choose DIRECT, REJECT, GLOBAL, or a proxy group in the active profile.';
+
+  @override
+  String get adblockRulesDesc => 'Blocks ad and tracking domains in Chinese apps. May affect Douyin live streams and encrypted DNS. Applies to profiles using the standard extension.';
+
+  @override
+  String get adblockRuleSource => 'Rule source';
+
+  @override
+  String get adblockRuleFailed => 'Could not update adblock rules';
+
+  @override
+  String get updateAdblockRules => 'Update rules';
+
+  @override
   String get activeTunStack => 'Active TUN stack';
 
   @override

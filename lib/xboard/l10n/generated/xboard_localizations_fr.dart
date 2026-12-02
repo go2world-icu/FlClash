@@ -9,6 +9,75 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   XBoardLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get adblockRules => 'Blocage des pubs Home DNS';
+
+  @override
+  String get ruleManager => 'Gestion des règles';
+
+  @override
+  String get manualRules => 'Règles manuelles';
+
+  @override
+  String get remoteRuleSources => 'Sources de règles distantes';
+
+  @override
+  String get importRuleSource => 'Importer depuis une URL';
+
+  @override
+  String get moveRuleUp => 'Monter';
+
+  @override
+  String get moveRuleDown => 'Descendre';
+
+  @override
+  String get deleteRuleConfirm => 'Supprimer cette règle ou cette source ?';
+
+  @override
+  String get ruleActionFailed => 'Échec de l\'opération sur les règles';
+
+  @override
+  String get ruleManagerDesc => 'Les règles sont évaluées de haut en bas et s\'appliquent aux profils avec extension standard. Pour utiliser un proxy, choisissez un groupe du profil actif ; PROXY n\'est valide que si un groupe porte ce nom.';
+
+  @override
+  String get ruleSourceName => 'Nom (facultatif)';
+
+  @override
+  String get ruleSourceUrl => 'URL HTTPS';
+
+  @override
+  String get ruleSourceHttpsOnly => 'Saisissez une URL HTTPS valide';
+
+  @override
+  String get remoteRuleFormat => 'Accepte les règles Clash telles que DOMAIN-SUFFIX,example.com,REJECT. La mise à jour est manuelle.';
+
+  @override
+  String get ruleMatchType => 'Type de correspondance';
+
+  @override
+  String get ruleMatchValue => 'Domaine ou IP';
+
+  @override
+  String get rulePolicy => 'Action ou groupe de proxys';
+
+  @override
+  String get invalidMemberRule => 'Vérifiez la valeur et l\'action';
+
+  @override
+  String get proxyGroupTip => 'Choisissez DIRECT, REJECT, GLOBAL ou un groupe du profil actif.';
+
+  @override
+  String get adblockRulesDesc => 'Bloque les domaines publicitaires et de suivi des apps chinoises. Peut affecter les directs Douyin et le DNS chiffré. S\'applique aux profils avec extension standard.';
+
+  @override
+  String get adblockRuleSource => 'Source des règles';
+
+  @override
+  String get adblockRuleFailed => 'Impossible de mettre à jour les règles de blocage';
+
+  @override
+  String get updateAdblockRules => 'Mettre à jour les règles';
+
+  @override
   String get activeTunStack => 'Pile TUN active';
 
   @override

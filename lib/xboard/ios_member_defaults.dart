@@ -26,15 +26,13 @@ Future<Config> prepareXBoardStartupConfig(Config config) async {
     );
     if (await preferences.saveConfig(updated)) config = updated;
   }
-  return prepareIosMemberStartupConfig(config);
-}
-
-Future<Config> prepareIosMemberStartupConfig(Config config) async {
-  if (!usesIosMemberPanel) return config;
+  if (!hasXboardConfig) return config;
   final initialized = await initializeIosMemberDirectDns(config);
-  return initialized.copyWith(
-    appSettingProps: initialized.appSettingProps.copyWith(autoRun: false),
-  );
+  return usesIosMemberPanel
+      ? initialized.copyWith(
+          appSettingProps: initialized.appSettingProps.copyWith(autoRun: false),
+        )
+      : initialized;
 }
 
 Future<Config> initializeIosMemberDirectDns(Config config) async {

@@ -105,6 +105,144 @@ abstract class XBoardLocalizations {
     Locale('zh')
   ];
 
+  /// No description provided for @adblockRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Home DNS Adblock'**
+  String get adblockRules;
+
+  /// No description provided for @ruleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule management'**
+  String get ruleManager;
+
+  /// No description provided for @manualRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual rules'**
+  String get manualRules;
+
+  /// No description provided for @remoteRuleSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote rule sources'**
+  String get remoteRuleSources;
+
+  /// No description provided for @importRuleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from URL'**
+  String get importRuleSource;
+
+  /// No description provided for @moveRuleUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveRuleUp;
+
+  /// No description provided for @moveRuleDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveRuleDown;
+
+  /// No description provided for @deleteRuleConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this rule or source?'**
+  String get deleteRuleConfirm;
+
+  /// No description provided for @ruleActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule operation failed'**
+  String get ruleActionFailed;
+
+  /// No description provided for @ruleManagerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules match from top to bottom and apply to profiles using the standard extension. To proxy traffic, select a group that exists in the active profile; PROXY is only valid if it is a group name.'**
+  String get ruleManagerDesc;
+
+  /// No description provided for @ruleSourceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get ruleSourceName;
+
+  /// No description provided for @ruleSourceUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS URL'**
+  String get ruleSourceUrl;
+
+  /// No description provided for @ruleSourceHttpsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTPS URL'**
+  String get ruleSourceHttpsOnly;
+
+  /// No description provided for @remoteRuleFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports Clash rules such as DOMAIN-SUFFIX,example.com,REJECT. The source is updated only when you choose Update.'**
+  String get remoteRuleFormat;
+
+  /// No description provided for @ruleMatchType.
+  ///
+  /// In en, this message translates to:
+  /// **'Match type'**
+  String get ruleMatchType;
+
+  /// No description provided for @ruleMatchValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain or IP'**
+  String get ruleMatchValue;
+
+  /// No description provided for @rulePolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Action or proxy group'**
+  String get rulePolicy;
+
+  /// No description provided for @invalidMemberRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the match value and action'**
+  String get invalidMemberRule;
+
+  /// No description provided for @proxyGroupTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose DIRECT, REJECT, GLOBAL, or a proxy group in the active profile.'**
+  String get proxyGroupTip;
+
+  /// No description provided for @adblockRulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks ad and tracking domains in Chinese apps. May affect Douyin live streams and encrypted DNS. Applies to profiles using the standard extension.'**
+  String get adblockRulesDesc;
+
+  /// No description provided for @adblockRuleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule source'**
+  String get adblockRuleSource;
+
+  /// No description provided for @adblockRuleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update adblock rules'**
+  String get adblockRuleFailed;
+
+  /// No description provided for @updateAdblockRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Update rules'**
+  String get updateAdblockRules;
+
   /// No description provided for @activeTunStack.
   ///
   /// In en, this message translates to:

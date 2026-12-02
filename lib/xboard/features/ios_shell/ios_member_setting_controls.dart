@@ -33,14 +33,19 @@ class IosMemberSettingsPage extends StatelessWidget {
         ),
         title: Text(title),
       ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.paddingOf(context).bottom,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              16 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: sections,
+          ),
         ),
-        children: sections,
       ),
     );
   }
@@ -63,17 +68,13 @@ class IosMemberSettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = this.value;
-    return PressSurface(
-      fill: const Color(0x00000000),
-      shape: AppShape.md,
+    return DecorationListItem(
+      leading: leading,
+      title: Text(title),
+      trailing: value == null
+          ? const GlyphIcon(Glyphs.chevronForward)
+          : Text(value, overflow: TextOverflow.ellipsis),
       onPressed: onPressed,
-      child: ListRow(
-        leading: leading,
-        title: Text(title),
-        trailing: value == null
-            ? const GlyphIcon(Glyphs.chevronForward)
-            : Text(value, overflow: TextOverflow.ellipsis),
-      ),
     );
   }
 }
@@ -92,14 +93,10 @@ class IosMemberToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressSurface(
-      fill: const Color(0x00000000),
-      shape: AppShape.md,
+    return DecorationListItem(
+      title: Text(title),
+      trailing: Switch(value: value, onChanged: onChanged),
       onPressed: () => onChanged(!value),
-      child: ListRow(
-        title: Text(title),
-        trailing: Switch(value: value, onChanged: onChanged),
-      ),
     );
   }
 }

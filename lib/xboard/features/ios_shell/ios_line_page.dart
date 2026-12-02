@@ -1,7 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
 import 'package:fl_clash/xboard/icons/xboard_glyphs.dart';
@@ -13,6 +12,7 @@ import 'package:prism_ui/prism_ui.dart';
 import 'ios_managed_connection.dart';
 import 'ios_line_country.dart';
 import 'ios_member_strings.dart';
+import 'member_connection.dart';
 
 class IosLinePage extends ConsumerStatefulWidget {
   const IosLinePage({super.key});
@@ -78,7 +78,7 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
   @override
   Widget build(BuildContext context) {
     final lines = ref.watch(iosManagedLinesProvider);
-    final connected = ref.watch(iosTunnelStatusProvider) == 'connected';
+    final connected = ref.watch(memberConnectionStatusProvider) == 'connected';
     final options = lines?.options ?? const <Proxy>[];
     final canTest = connected && !_testing;
     final visible = _query.isEmpty
@@ -113,110 +113,119 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
         ),
         body: SafeArea(
           top: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (options.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: SearchField(
-                    fill: SurfaceLevel.card.colorOf(context.colorScheme),
-                    hintText: strings.searchLines,
-                    onChanged: (value) =>
-                        setState(() => _query = value.trim().toLowerCase()),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        options.isEmpty
-                            ? connected
-                                  ? strings.noSelectableLines
-                                  : strings.connectToLoadLines
-                            : strings.lineCount(visible.length),
-                        style: AppTextStyle.subheadline.of(context),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (options.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: SearchField(
+                        fill: SurfaceLevel.card.colorOf(context.colorScheme),
+                        hintText: strings.searchLines,
+                        onChanged: (value) =>
+                            setState(() => _query = value.trim().toLowerCase()),
                       ),
                     ),
-                    if (options.isNotEmpty)
-                      Flexible(
-                        flex: 2,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: TextButton(
-                            key: ValueKey(canTest), // Reset any active press.
-                            onPressed: canTest
-                                ? () => _testLines(options)
-                                : null,
-                            child: Text(
-                              _testing
-                                  ? strings.testingLines
-                                  : strings.testLines,
-                              textAlign: TextAlign.center,
-                            ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            options.isEmpty
+                                ? connected
+                                      ? strings.noSelectableLines
+                                      : strings.connectToLoadLines
+                                : strings.lineCount(visible.length),
+                            style: AppTextStyle.subheadline.of(context),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              if (options.isNotEmpty && visible.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(strings.noMatchingLines),
-                ),
-              Expanded(
-                child: PrismListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: visible.length,
-                  itemBuilder: (context, index) {
-                    final proxy = visible[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: _IosLineRow(
-                        key: ValueKey(proxy.name),
-                        proxy: proxy,
-                        selected: selected == proxy.name,
-                        onSelect: _changing || !connected
-                            ? null
-                            : () => setState(() {
-                                _draft = (
-                                  group: lines!.group.name,
-                                  name: proxy.name,
-                                );
-                              }),
-                        onRetest: canTest ? () => _testLines([proxy]) : null,
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  !connected
-                      ? strings.linesDisconnectedHint
-                      : _testing
-                      ? strings.linesTestingHint
-                      : _tested
-                      ? strings.linesTestedHint
-                      : strings.lineTestHint,
-                  style: AppTextStyle.footnote.of(context),
-                ),
-              ),
-              if (options.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: FilledButton(
-                    onPressed: _changing || !connected || !canApply
-                        ? null
-                        : () => _select(lines, selected),
-                    child: Text(strings.useLine),
+                        if (options.isNotEmpty)
+                          Flexible(
+                            flex: 2,
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                key: ValueKey(
+                                  canTest,
+                                ), // Reset any active press.
+                                onPressed: canTest
+                                    ? () => _testLines(options)
+                                    : null,
+                                child: Text(
+                                  _testing
+                                      ? strings.testingLines
+                                      : strings.testLines,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+                  if (options.isNotEmpty && visible.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(strings.noMatchingLines),
+                    ),
+                  Expanded(
+                    child: PrismListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) {
+                        final proxy = visible[index];
+                        return ItemPositionProvider(
+                          position: ItemPosition.get(index, visible.length),
+                          child: _IosLineRow(
+                            key: ValueKey(proxy.name),
+                            proxy: proxy,
+                            selected: selected == proxy.name,
+                            onSelect: _changing || !connected
+                                ? null
+                                : () => setState(() {
+                                    _draft = (
+                                      group: lines!.group.name,
+                                      name: proxy.name,
+                                    );
+                                  }),
+                            onRetest: canTest
+                                ? () => _testLines([proxy])
+                                : null,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Text(
+                      !connected
+                          ? strings.linesDisconnectedHint
+                          : _testing
+                          ? strings.linesTestingHint
+                          : _tested
+                          ? strings.linesTestedHint
+                          : strings.lineTestHint,
+                      style: AppTextStyle.footnote.of(context),
+                    ),
+                  ),
+                  if (options.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: FilledButton(
+                        onPressed: _changing || !connected || !canApply
+                            ? null
+                            : () => _select(lines, selected),
+                        child: Text(strings.useLine),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -265,40 +274,29 @@ class _IosLineRow extends ConsumerWidget {
         : delay == delayTimedOutValue
         ? strings.lineTimeout
         : delayFailureText(delay, app);
-    return Card(
+    return DecorationListItem(
       isSelected: selected,
-      child: Row(
-        children: [
-          Expanded(
-            child: PressSurface(
-              fill: const Color(0x00000000),
-              shape: AppShape.md,
-              onPressed: onSelect,
-              child: ListRow(
-                leading: flag == null
-                    ? const GlyphIcon(XBoardGlyphs.router)
-                    : SizedBox.square(
-                        dimension: 28,
-                        child: Center(
-                          child: EmojiText(
-                            flag,
-                            style: AppTextStyle.title2.of(context),
-                          ),
-                        ),
-                      ),
-                title: Text(proxy.name),
-                subtitle: Text(label),
-                trailing: selected ? const SelectionCheck() : null,
+      leading: flag == null
+          ? const GlyphIcon(XBoardGlyphs.router)
+          : SizedBox.square(
+              dimension: 28,
+              child: Center(
+                child: EmojiText(flag, style: AppTextStyle.title2.of(context)),
               ),
             ),
-          ),
+      title: Text(proxy.name),
+      subtitle: Text(label),
+      onPressed: onSelect,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (selected) const SelectionCheck(),
           IconButton(
             key: ValueKey(canRetest),
             tooltip: app.delayTest,
             onPressed: canRetest ? onRetest : null,
             icon: const GlyphIcon(AppGlyphs.refresh),
           ),
-          const SizedBox(width: 4),
         ],
       ),
     );

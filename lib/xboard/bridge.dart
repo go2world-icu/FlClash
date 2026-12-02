@@ -75,7 +75,7 @@ class XBoardPage extends ConsumerWidget {
 }
 
 Widget buildXBoardHome() {
-  if (usesIosMemberPanel) {
+  if (hasXboardConfig) {
     return const XBoardMaterialTheme(child: XBoardIosShell());
   }
   return const XBoardShellHome();

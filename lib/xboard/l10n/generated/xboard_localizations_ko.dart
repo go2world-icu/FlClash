@@ -9,6 +9,75 @@ class XBoardLocalizationsKo extends XBoardLocalizations {
   XBoardLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get adblockRules => 'Home DNS 광고 차단';
+
+  @override
+  String get ruleManager => '규칙 관리';
+
+  @override
+  String get manualRules => '수동 규칙';
+
+  @override
+  String get remoteRuleSources => '원격 규칙 소스';
+
+  @override
+  String get importRuleSource => 'URL에서 가져오기';
+
+  @override
+  String get moveRuleUp => '위로 이동';
+
+  @override
+  String get moveRuleDown => '아래로 이동';
+
+  @override
+  String get deleteRuleConfirm => '이 규칙 또는 소스를 삭제할까요?';
+
+  @override
+  String get ruleActionFailed => '규칙 작업 실패';
+
+  @override
+  String get ruleManagerDesc => '규칙은 위에서 아래로 일치하며 표준 확장 프로필에 적용됩니다. 프록시에는 현재 프로필의 실제 그룹을 선택하세요. PROXY는 같은 이름의 그룹이 있을 때만 유효합니다.';
+
+  @override
+  String get ruleSourceName => '이름(선택)';
+
+  @override
+  String get ruleSourceUrl => 'HTTPS URL';
+
+  @override
+  String get ruleSourceHttpsOnly => '유효한 HTTPS URL을 입력하세요';
+
+  @override
+  String get remoteRuleFormat => 'DOMAIN-SUFFIX,example.com,REJECT 같은 Clash 규칙을 지원합니다. 업데이트는 수동입니다.';
+
+  @override
+  String get ruleMatchType => '일치 유형';
+
+  @override
+  String get ruleMatchValue => '도메인 또는 IP';
+
+  @override
+  String get rulePolicy => '동작 또는 프록시 그룹';
+
+  @override
+  String get invalidMemberRule => '일치 값과 동작을 확인하세요';
+
+  @override
+  String get proxyGroupTip => 'DIRECT, REJECT, GLOBAL 또는 현재 프로필의 그룹을 선택하세요.';
+
+  @override
+  String get adblockRulesDesc => '중국 앱의 광고 및 추적 도메인을 차단합니다. Douyin 라이브 방송과 암호화 DNS에 영향을 줄 수 있습니다. 표준 확장 프로필에 적용됩니다.';
+
+  @override
+  String get adblockRuleSource => '규칙 출처';
+
+  @override
+  String get adblockRuleFailed => '광고 차단 규칙을 업데이트할 수 없습니다';
+
+  @override
+  String get updateAdblockRules => '규칙 업데이트';
+
+  @override
   String get activeTunStack => '현재 TUN 스택';
 
   @override

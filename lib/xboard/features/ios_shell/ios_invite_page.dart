@@ -404,19 +404,15 @@ class _IosCommissionPageState extends ConsumerState<_IosCommissionPage> {
                       : const SizedBox.shrink();
                 }
                 final record = history[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListRow(
-                      title: Text(
-                        context.iosMemberStrings.invitationCommission,
-                      ),
-                      subtitle: Text(
-                        '${xboardL10n.orderNumber(record.tradeNo)} · ${date.format(record.createdAt.toLocal())}',
-                      ),
-                      trailing: Text(
-                        '${record.amount > 0 ? '+' : ''}¥${record.amount.toStringAsFixed(2)}',
-                      ),
+                return ItemPositionProvider(
+                  position: ItemPosition.get(index, history.length),
+                  child: DecorationListItem(
+                    title: Text(context.iosMemberStrings.invitationCommission),
+                    subtitle: Text(
+                      '${xboardL10n.orderNumber(record.tradeNo)} · ${date.format(record.createdAt.toLocal())}',
+                    ),
+                    trailing: Text(
+                      '${record.amount > 0 ? '+' : ''}¥${record.amount.toStringAsFixed(2)}',
                     ),
                   ),
                 );

@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:board_sdk/flutter_xboard_sdk.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -23,6 +22,7 @@ import 'package:prism_ui/prism_ui.dart';
 import 'ios_connection_activity.dart';
 import 'ios_managed_connection.dart';
 import 'ios_member_strings.dart';
+import 'member_connection.dart';
 
 typedef _HealthResult = ({
   bool channelReady,
@@ -66,11 +66,10 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
     IpInfo? exit;
     int? delay;
     try {
-      channelReady = await ref.refresh(iosCoreChannelProvider.future);
+      final health = await ref.refresh(memberCoreHealthProvider.future);
+      channelReady = health.channelReady;
       if (!channelReady || !mounted || revision != _revision) return;
-      tunnelReady = false;
-      final state = await ref.refresh(iosCoreBootProvider.future);
-      tunnelReady = state?.booted == true && state?.tunStarted == true;
+      tunnelReady = health.coreReady;
       if (tunnelReady && line != null && mounted && revision == _revision) {
         final reply = await ref
             .read(coreHandlerProvider)
@@ -205,7 +204,7 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
   Widget build(BuildContext context) {
     final app = context.appLocalizations;
     final strings = context.iosMemberStrings;
-    ref.listen(iosTunnelStatusProvider, (_, _) => _resetResult());
+    ref.listen(memberConnectionStatusProvider, (_, _) => _resetResult());
     ref.listen(iosSelectedLineProvider, (_, _) => _resetResult());
     ref.listen(currentProfileIdProvider, (_, _) => _resetResult());
     ref.listen(
@@ -214,7 +213,8 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       ),
       (_, _) => _resetResult(),
     );
-    final status = ref.watch(iosTunnelStatusProvider);
+    final status = ref.watch(memberConnectionStatusProvider);
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
     final active = hasActiveIosPlan(
       ref.watch(subscriptionInfoProvider),
       ref.watch(userInfoProvider),
@@ -246,11 +246,13 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
     };
     final title = switch (result) {
       _ when _checking => xboardL10n.checking,
-      _ when !connected => strings.waitingForVpn,
+      _ when !connected => isIos ? strings.waitingForVpn : strings.notConnected,
       null when line == null => strings.selectLineToCheck,
       null => strings.readyToCheck,
-      _ when !result.channelReady => strings.extensionUnavailable,
-      _ when result.tunnelReady != true => strings.tunnelUnavailable,
+      _ when !result.channelReady =>
+        isIos ? strings.extensionUnavailable : strings.coreUnavailable,
+      _ when result.tunnelReady != true =>
+        isIos ? strings.tunnelUnavailable : strings.coreUnavailable,
       _ when exit != null => strings.connectionHealthy,
       _ when line == null => strings.selectLineToCheck,
       _ => strings.exitFailed,
@@ -268,7 +270,7 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
     };
     final channel = switch (result?.channelReady) {
       true => strings.reachable,
-      false => strings.extensionUnavailable,
+      false => isIos ? strings.extensionUnavailable : strings.coreUnavailable,
       null => connected ? strings.notChecked : strings.waitingForConnection,
     };
     final core = switch (result?.tunnelReady) {
@@ -276,9 +278,12 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       false => strings.coreUnavailable,
       null => connected ? strings.notChecked : strings.waitingForConnection,
     };
+    final successHint = isIos
+        ? strings.healthSuccessHint
+        : strings.exitVerified;
     final checks = [
-      (strings.vpnTunnel, tunnelStatus),
-      (strings.extensionChannel, channel),
+      (isIos ? strings.vpnTunnel : app.connection, tunnelStatus),
+      if (isIos) (strings.extensionChannel, channel),
       (strings.coreStartup, core),
     ];
     final responseTime = result?.delay == null ? '—' : '${result!.delay} ms';
@@ -307,8 +312,8 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
                       !connected
                           ? strings.healthDisconnectedHint
                           : exit != null
-                          ? strings.healthSuccessHint
-                          : result?.tunnelReady == true
+                          ? successHint
+                          : result?.tunnelReady == true && isIos
                           ? strings.healthFailedHint
                           : strings.healthReadyHint,
                       style: AppTextStyle.subheadline.of(context),
@@ -360,7 +365,9 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
             _checking
                 ? xboardL10n.checking
                 : !connected
-                ? strings.connectFirst
+                ? isIos
+                      ? strings.connectFirst
+                      : strings.connect
                 : result == null
                 ? strings.checkConnection
                 : strings.recheckConnection,
@@ -412,7 +419,8 @@ class _CheckSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          for (final (label, value) in values)
+          for (final (index, (label, value)) in values.indexed) ...[
+            if (index > 0) const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
@@ -441,6 +449,7 @@ class _CheckSection extends StatelessWidget {
                 ],
               ),
             ),
+          ],
         ],
       ),
     );

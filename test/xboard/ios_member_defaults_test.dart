@@ -1,13 +1,18 @@
+import 'dart:convert';
+
 import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/xboard/config_check.dart';
 import 'package:fl_clash/xboard/ios_member_defaults.dart';
 import 'package:fl_clash/xboard/ios_member_direct_dns.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const direct = DnsOverrideKey.directNameserver;
 
   setUp(mockPreferences);
@@ -84,5 +89,44 @@ void main() {
     final disabled = setSystemDirectDns(edited, false);
     expect(disabled.dns.directNameserver, ['192.0.2.54']);
     expect(disabled.dnsOverrideKeys, contains(direct));
+  });
+
+  test('member startup enables system DIRECT DNS and keeps proxy setting', () async {
+    const path = 'assets/config/xboard.config.yaml';
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    rootBundle.evict(path);
+    messenger.setMockMessageHandler('flutter/assets', (message) async {
+      if (utf8.decode(message!.buffer.asUint8List()) != path) return null;
+      return ByteData.sublistView(Uint8List.fromList(utf8.encode('panel: {}')));
+    });
+    addTearDown(() {
+      messenger.setMockMessageHandler('flutter/assets', null);
+      rootBundle.evict(path);
+    });
+    await resolveXboardConfig();
+    expect(hasXboardConfig, isTrue);
+    await captureXBoardStartupDefaults();
+    const initial = Config(themeProps: defaultThemeProps);
+
+    final configured = await prepareXBoardStartupConfig(initial);
+
+    expect(usesSystemDirectDns(configured.patchClashConfig), isTrue);
+    expect(configured.networkProps.systemProxy, isTrue);
+    expect(
+      usesSystemDirectDns((await preferences.getConfig())!.patchClashConfig),
+      isTrue,
+    );
+    expect((await preferences.getConfig())!.networkProps.systemProxy, isTrue);
+
+    final manuallyDisabled = configured.copyWith(
+      networkProps: configured.networkProps.copyWith(systemProxy: false),
+    );
+    expect(
+      (await prepareXBoardStartupConfig(
+        manuallyDisabled,
+      )).networkProps.systemProxy,
+      isFalse,
+    );
   });
 }

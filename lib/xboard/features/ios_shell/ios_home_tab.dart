@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -23,6 +22,8 @@ import 'ios_line_country.dart';
 import 'ios_managed_connection.dart';
 import 'ios_member_strings.dart';
 import 'ios_member_colors.dart';
+import 'ios_member_setting_controls.dart';
+import 'member_connection.dart';
 
 class IosHomeTab extends ConsumerStatefulWidget {
   const IosHomeTab({super.key});
@@ -83,7 +84,17 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
   Widget build(BuildContext context) {
     final app = context.appLocalizations;
     final IosMemberStrings strings = context.iosMemberStrings;
-    ref.listen(iosTunnelStatusProvider, (before, after) {
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
+    final desktop = system.isDesktop && !isIos;
+    final systemProxy = desktop
+        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
+        : false;
+    final tun = desktop
+        ? ref.watch(
+            patchClashConfigProvider.select((state) => state.tun.enable),
+          )
+        : false;
+    ref.listen(memberConnectionStatusProvider, (before, after) {
       if (after == 'connected' && _connectionFailed) {
         setState(() => _connectionFailed = false);
       }
@@ -93,13 +104,13 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         setState(() => _connectionFailed = true);
       }
     });
-    final native = ref.watch(iosTunnelStatusProvider);
+    final native = ref.watch(memberConnectionStatusProvider);
     final isRunning = ref.watch(isStartProvider);
     final connected = native == 'connected';
     final starting = native == 'connecting' || native == 'reasserting';
     final stopping = native == 'disconnecting';
     final canStop = connected || starting || isRunning;
-    final initializing = !ref.watch(initProvider);
+    final initializing = isIos && !ref.watch(initProvider);
     final (importing, importFailed) = ref.watch(
       profileImportProvider.select(
         (state) => (state.isImporting, state.status == ImportStatus.failed),
@@ -129,6 +140,8 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
       'disconnecting' => strings.disconnecting,
       _ => strings.notConnected,
     };
+    final runningHint = isIos ? strings.vpnRunning : app.connected;
+    final connectedTitle = isIos ? strings.vpnConnected : app.connected;
     final statusHint = safeMode && !canStop
         ? app.safeMode
         : _connectionFailed
@@ -136,7 +149,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         : _switching || starting || stopping
         ? strings.waitingForResponse
         : connected
-        ? strings.vpnRunning
+        ? runningHint
         : syncPending || initializing
         ? strings.syncing
         : ready
@@ -200,7 +213,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
                 const SizedBox(height: 10),
                 Text(
                   connected
-                      ? strings.vpnConnected
+                      ? connectedTitle
                       : ready && !starting && !stopping && !_switching
                       ? strings.readyToConnect
                       : app.connection,
@@ -246,6 +259,27 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
           ),
         ),
         const SizedBox(height: 12),
+        if (desktop)
+          generateSection(
+            title: app.networkTakeover,
+            items: [
+              IosMemberToggleRow(
+                title: app.systemProxy,
+                value: systemProxy,
+                onChanged: (value) => ref
+                    .read(networkSettingProvider.notifier)
+                    .update((state) => state.copyWith(systemProxy: value)),
+              ),
+              IosMemberToggleRow(
+                title: app.tun,
+                value: tun,
+                onChanged: (value) => ref
+                    .read(patchClashConfigProvider.notifier)
+                    .update((state) => state.copyWith.tun(enable: value)),
+              ),
+            ],
+          ),
+        if (desktop) const SizedBox(height: 12),
         Card(
           padding: const EdgeInsets.all(13),
           onPressed: () => Navigator.of(context).push<void>(
@@ -442,6 +476,20 @@ class IosMembershipCard extends ConsumerWidget {
       Localizations.localeOf(context).languageCode,
     );
     if (showDetails) {
+      final details = <(String, String)>[
+        if (plan != null && plan.transferLimit > 0)
+          (
+            strings.usedDataLabel,
+            '${plan.formattedUsedTraffic} / ${plan.formattedTotalTraffic}',
+          ),
+        if (expiry != null)
+          (strings.expiryDate, dateFormat.format(expiry.toLocal())),
+        if (syncedAt != null)
+          (
+            strings.latestConfigSync,
+            dateFormat.add_jm().format(syncedAt.toLocal()),
+          ),
+      ];
       return Card(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
         child: Column(
@@ -467,22 +515,10 @@ class IosMembershipCard extends ConsumerWidget {
             ),
             if (plan == null || !active)
               Text(label, style: AppTextStyle.footnote.of(context)),
-            if (plan != null && plan.transferLimit > 0)
-              _DetailRow(
-                label: strings.usedDataLabel,
-                value:
-                    '${plan.formattedUsedTraffic} / ${plan.formattedTotalTraffic}',
-              ),
-            if (expiry != null)
-              _DetailRow(
-                label: strings.expiryDate,
-                value: dateFormat.format(expiry.toLocal()),
-              ),
-            if (syncedAt != null)
-              _DetailRow(
-                label: strings.latestConfigSync,
-                value: dateFormat.add_jm().format(syncedAt.toLocal()),
-              ),
+            for (final (index, (title, value)) in details.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              _DetailRow(label: title, value: value),
+            ],
           ],
         ),
       );

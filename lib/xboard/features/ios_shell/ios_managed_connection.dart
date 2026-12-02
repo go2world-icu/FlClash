@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
@@ -13,6 +12,8 @@ import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dar
 import 'package:fl_clash/xboard/features/profile/providers/profile_import_provider.dart';
 import 'package:fl_clash/xboard/services/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'member_connection.dart';
 
 const iosManagedProbeUrl = 'https://toworld.uk/cdn-cgi/trace';
 
@@ -90,7 +91,7 @@ IosManagedLines? iosManagedLines(List<Group> groups) {
 }
 
 final iosManagedLinesProvider = Provider.autoDispose<IosManagedLines?>((ref) {
-  if (ref.watch(iosTunnelStatusProvider) != 'connected' ||
+  if (ref.watch(memberConnectionStatusProvider) != 'connected' ||
       ref.watch(iosManagedProfileProvider).asData?.value == null) {
     return null;
   }
@@ -124,7 +125,7 @@ class IosManagedConnection {
         user.isAuthenticated &&
         !user.isLoading &&
         user.email == email &&
-        _ref.read(initProvider) &&
+        (!_ref.read(memberUsesIosTunnelProvider) || _ref.read(initProvider)) &&
         !_ref.read(safeModeProvider) &&
         !_ref.read(profileImportProvider).isImporting &&
         _ref.read(currentProfileProvider)?.id == profile.id &&
@@ -147,10 +148,14 @@ class IosManagedConnection {
     final session = _ref.read(xboardUserProvider.notifier).sessionEpoch;
     final email = _ref.read(xboardUserProvider).email;
     final profile = await _ref.read(iosManagedProfileProvider.future);
+    if (profile == null || !_canStart(profile, email, revision, session)) {
+      return false;
+    }
+    if (!_ref.read(memberUsesIosTunnelProvider)) {
+      return gateway.setRunning(true);
+    }
     final native = service;
-    if (profile == null ||
-        native == null ||
-        !_canStart(profile, email, revision, session)) {
+    if (native == null) {
       return false;
     }
 

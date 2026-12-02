@@ -13,8 +13,9 @@ class FlClashGateway {
 
   final ProviderReader _read;
 
-  Future<bool> setRunning(bool running) =>
-      _read(setupActionProvider.notifier).setRunning(running);
+  Future<bool> setRunning(bool running) => _read(
+    setupActionProvider.notifier,
+  ).setRunning(running, initialize: running && !_read(initProvider));
 
   Future<PreparedIosProfile> prepareIosProfile(
     int profileId,
@@ -52,6 +53,9 @@ class FlClashGateway {
 
   Future<bool> applyProfile() =>
       _read(setupActionProvider.notifier).applyProfile(silence: true);
+
+  void applyGlobalRulesIfUsed() =>
+      _read(setupActionProvider.notifier).applyIfGlobalRulesUsed();
 
   Future<void> deleteProfile(int id) =>
       _read(profilesActionProvider.notifier).deleteProfile(id);

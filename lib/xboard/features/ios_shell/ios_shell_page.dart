@@ -102,13 +102,18 @@ class _IosMemberTabsState extends ConsumerState<_IosMemberTabs> {
       body: SafeArea(
         top: false,
         bottom: false,
-        child: switch (_selected) {
-          1 => const IosHealthTab(),
-          2 => _IosAccountTab(
-            onShowHealth: () => setState(() => _selected = 1),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: switch (_selected) {
+              1 => const IosHealthTab(),
+              2 => _IosAccountTab(
+                onShowHealth: () => setState(() => _selected = 1),
+              ),
+              _ => const IosHomeTab(),
+            },
           ),
-          _ => const IosHomeTab(),
-        },
+        ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -248,76 +253,70 @@ class _IosAccountTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              IosMemberSettingRow(
-                leading: const GlyphIcon(AppGlyphs.sun),
+        generateGroup([
+          IosMemberSettingRow(
+            leading: const GlyphIcon(AppGlyphs.sun),
+            title: app.themeMode,
+            value: themeLabel(themeMode),
+            onPressed: () async {
+              final mode = await pickIosMemberSetting(
+                context,
                 title: app.themeMode,
-                value: themeLabel(themeMode),
-                onPressed: () async {
-                  final mode = await pickIosMemberSetting(
-                    context,
-                    title: app.themeMode,
-                    options: ThemeMode.values,
-                    label: themeLabel,
-                  );
-                  if (!context.mounted || mode == null) return;
-                  ref
-                      .read(themeSettingProvider.notifier)
-                      .update((state) => state.copyWith(themeMode: mode));
-                },
-              ),
-              IosMemberSettingRow(
-                leading: const GlyphIcon(AppGlyphs.language),
-                title: app.language,
-                value: languageLabel(locale),
-                onPressed: () async {
-                  final option = await pickIosMemberSetting(
-                    context,
-                    title: app.language,
-                    options: const ['', 'zh_CN', 'en'],
-                    label: languageLabel,
-                  );
-                  if (!context.mounted || option == null) return;
-                  ref
-                      .read(appSettingProvider.notifier)
-                      .update(
-                        (state) => state.copyWith(
-                          locale: option.isEmpty ? null : option,
-                        ),
-                      );
-                },
-              ),
-              IosMemberSettingRow(
-                onPressed: () => showIosMemberPrivacy(context),
-                leading: const GlyphIcon(XBoardGlyphs.shieldCheck),
-                title: strings.privacy,
-              ),
-              IosMemberSettingRow(
-                onPressed: onShowHealth,
-                leading: const GlyphIcon(XBoardGlyphs.supportAgent),
-                title: strings.connectionDiagnosis,
-              ),
-              IosMemberSettingRow(
-                leading: const GlyphIcon(AppGlyphs.wrench),
-                title: app.advancedConfig,
-                onPressed: () => openIosMemberSettings(
-                  context,
-                  const IosMemberAdvancedSettings(),
-                ),
-              ),
-              ListRow(
-                leading: const GlyphIcon(XBoardGlyphs.accountBox),
-                title: Text(strings.aboutToWorld),
-                subtitle: Text(
-                  '${packageInfo.version} (${packageInfo.buildNumber})',
-                ),
-              ),
-            ],
+                options: ThemeMode.values,
+                label: themeLabel,
+              );
+              if (!context.mounted || mode == null) return;
+              ref
+                  .read(themeSettingProvider.notifier)
+                  .update((state) => state.copyWith(themeMode: mode));
+            },
           ),
-        ),
+          IosMemberSettingRow(
+            leading: const GlyphIcon(AppGlyphs.language),
+            title: app.language,
+            value: languageLabel(locale),
+            onPressed: () async {
+              final option = await pickIosMemberSetting(
+                context,
+                title: app.language,
+                options: const ['', 'zh_CN', 'en'],
+                label: languageLabel,
+              );
+              if (!context.mounted || option == null) return;
+              ref
+                  .read(appSettingProvider.notifier)
+                  .update(
+                    (state) =>
+                        state.copyWith(locale: option.isEmpty ? null : option),
+                  );
+            },
+          ),
+          IosMemberSettingRow(
+            onPressed: () => showIosMemberPrivacy(context),
+            leading: const GlyphIcon(XBoardGlyphs.shieldCheck),
+            title: strings.privacy,
+          ),
+          IosMemberSettingRow(
+            onPressed: onShowHealth,
+            leading: const GlyphIcon(XBoardGlyphs.supportAgent),
+            title: strings.connectionDiagnosis,
+          ),
+          IosMemberSettingRow(
+            leading: const GlyphIcon(AppGlyphs.wrench),
+            title: app.advancedConfig,
+            onPressed: () => openIosMemberSettings(
+              context,
+              const IosMemberAdvancedSettings(),
+            ),
+          ),
+          DecorationListItem(
+            leading: const GlyphIcon(XBoardGlyphs.accountBox),
+            title: Text(strings.aboutToWorld),
+            subtitle: Text(
+              '${packageInfo.version} (${packageInfo.buildNumber})',
+            ),
+          ),
+        ]),
         TextButton(
           onPressed: () => _logout(context, ref),
           child: Text(xboardL10n.logout),
