@@ -25,13 +25,13 @@ step 'dependencies'
 flutter pub get
 
 step 'l10n generation'
-dart run intl_utils:generate
+flutter gen-l10n
 
 step 'build_runner'
-dart run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 
 step 'dart format'
-git ls-files -z -- '*.dart' | xargs -0 dart format
+git diff --name-only -z --diff-filter=ACMRT HEAD -- '*.dart' | xargs -0 dart format
 
 step 'fork invariants'
 flutter test test/lint/fork_invariants_test.dart

@@ -24,6 +24,7 @@
   "adblockRuleFailed": "広告ブロックルールを更新できませんでした",
   "updateAdblockRules": "ルールを更新",
   "activeTunStack": "稼働中の TUN スタック",
+  "followProfile": "プロファイルに従う",
   "directUseSystemDns": "直接接続にシステム DNS を使用",
   "proxyMatchDomains": "システムプロキシの対象ドメイン",
   "proxyMatchDomainsDesc": "システムプロキシを使用するドメインです。空欄の場合はすべてのドメインが対象になります。",

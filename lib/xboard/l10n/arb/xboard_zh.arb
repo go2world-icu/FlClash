@@ -24,6 +24,7 @@
   "adblockRuleFailed": "广告拦截规则更新失败",
   "updateAdblockRules": "更新规则",
   "activeTunStack": "当前运行栈",
+  "followProfile": "跟随配置",
   "directUseSystemDns": "直连使用系统 DNS",
   "proxyMatchDomains": "系统代理匹配域名",
   "proxyMatchDomainsDesc": "系统代理仅用于匹配的域名。留空时匹配所有域名。",

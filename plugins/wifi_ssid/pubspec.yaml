@@ -18,14 +18,5 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
-      android:
-        package: com.follow.clash.wifi_ssid
-        pluginClass: WifiSsidPlugin
       ios:
-        pluginClass: WifiSsidPlugin
-      macos:
-        pluginClass: WifiSsidPlugin
-      windows:
-        pluginClass: WifiSsidPluginCApi
-      linux:
         pluginClass: WifiSsidPlugin

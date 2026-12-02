@@ -85,6 +85,9 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get activeTunStack => 'Активный стек TUN';
 
   @override
+  String get followProfile => 'Как в профиле';
+
+  @override
   String get directUseSystemDns => 'Системный DNS для прямых подключений';
 
   @override

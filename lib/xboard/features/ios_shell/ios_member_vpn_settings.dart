@@ -161,7 +161,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
         context,
         title: title,
         options: const [true, false],
-        label: (value) => value ? l.edit : l.followProfile,
+        label: (value) => value ? l.edit : strings.followProfile,
       );
       if (!context.mounted || choice == null) return false;
       if (!choice) {
@@ -186,7 +186,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
     }) => IosMemberSettingRow(
       title: title,
       value: desktop && !overrideKeys.contains(key)
-          ? l.followProfile
+          ? strings.followProfile
           : '${values.length}',
       onPressed: () async {
         if (!await editOverride(key, title)) return;
@@ -250,7 +250,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
             IosMemberSettingRow(
               title: 'MTU',
               value: desktop && !overrideKeys.contains(TunOverrideKey.mtu)
-                  ? l.followProfile
+                  ? strings.followProfile
                   : '${desktop ? overrides.mtu : tun.mtu}',
               onPressed: () async {
                 if (!await editOverride(TunOverrideKey.mtu, 'MTU')) return;
@@ -291,7 +291,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                         !overrideKeys.contains(
                           TunOverrideKey.congestionController,
                         )
-                    ? l.followProfile
+                    ? strings.followProfile
                     : desktop
                     ? overrides.congestionController
                     : tun.congestionController,

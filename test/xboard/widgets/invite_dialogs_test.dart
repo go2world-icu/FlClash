@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/features/invite/dialogs/commission_history_dialog.dart';
@@ -12,7 +13,7 @@ import '../support/xboard_provider_fakes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() => AppLocalizations.load(const Locale('en')));
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
 
   DomainInvite inviteWith({double available = 12.5}) => DomainInvite(
     codes: const [DomainInviteCode(code: 'ABC', status: 0)],

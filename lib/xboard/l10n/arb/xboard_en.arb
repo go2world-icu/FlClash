@@ -24,6 +24,7 @@
   "adblockRuleFailed": "Could not update adblock rules",
   "updateAdblockRules": "Update rules",
   "activeTunStack": "Active TUN stack",
+  "followProfile": "Follow profile",
   "directUseSystemDns": "Use system DNS for direct connections",
   "proxyMatchDomains": "System proxy domains",
   "proxyMatchDomainsDesc": "The system proxy applies to these domains. Leave empty to proxy all domains.",

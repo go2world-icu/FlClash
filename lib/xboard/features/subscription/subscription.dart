@@ -1,5 +1,4 @@
 export 'services/subscription_status_service.dart';
-export 'services/subscription_status_checker.dart';
 export 'services/encrypted_subscription_service.dart';
 export 'services/concurrent_subscription_service.dart' hide CancelToken;
 export 'widgets/subscription_status_dialog.dart';

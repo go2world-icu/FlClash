@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/features/notice/providers/notice_provider.dart';
@@ -13,7 +14,7 @@ import '../support/xboard_provider_fakes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() => AppLocalizations.load(const Locale('en')));
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
 
   DomainNotice notice(int id, String title, String content) => DomainNotice(
     id: id,
@@ -85,7 +86,7 @@ void main() {
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
         ],
-        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: NoticeDetailDialog(
             notices: notices,

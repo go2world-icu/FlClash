@@ -24,6 +24,7 @@
   "adblockRuleFailed": "Impossible de mettre à jour les règles de blocage",
   "updateAdblockRules": "Mettre à jour les règles",
   "activeTunStack": "Pile TUN active",
+  "followProfile": "Suivre le profil",
   "directUseSystemDns": "Utiliser le DNS système pour les connexions directes",
   "proxyMatchDomains": "Domaines du proxy système",
   "proxyMatchDomainsDesc": "Le proxy système s’applique à ces domaines. Laissez la liste vide pour inclure tous les domaines."

@@ -14,8 +14,10 @@ const _coreChannel = MethodChannel('$packageName/core');
 const _isolateDecodeBytes = 50 * 1024;
 final _utf8JsonDecoder = utf8.decoder.fuse(json.decoder);
 
-Map<String, Object?> _decodeIosCoreResponse((Uint8List, CoreMethod) request) {
-  final (data, method) = request;
+Map<String, Object?> _decodeIosCoreResponse(
+  (Uint8List, CoreResultModel?) request,
+) {
+  final (data, model) = request;
   final decoded = _utf8JsonDecoder.convert(data);
   if (decoded is! Map) {
     throw const FormatException('Invalid iOS Core response envelope');
@@ -25,10 +27,13 @@ Map<String, Object?> _decodeIosCoreResponse((Uint8List, CoreMethod) request) {
       envelope['error'] != null && envelope['error'] is! Map) {
     throw const FormatException('Invalid iOS Core response envelope');
   }
-  return withResultModel(method, envelope);
+  return withResultModel(model, envelope);
 }
 
-Future<CoreMethodResponse> invokeIosCoreMethod(CoreMethodCall call) async {
+Future<CoreMethodResponse> invokeIosCoreMethod(
+  CoreMethodCall call, {
+  CoreResultModel? model,
+}) async {
   try {
     final data = await _coreChannel.invokeMethod<Uint8List>(
       'invokeMethod',
@@ -40,13 +45,14 @@ Future<CoreMethodResponse> invokeIosCoreMethod(CoreMethodCall call) async {
         message: 'Core did not answer ${call.method.wireName}',
       );
     }
-    final request = (data, call.method);
+    final effectiveModel = model ?? coreResultModelOf(call.method);
+    final request = (data, effectiveModel);
     final envelope = data.length < _isolateDecodeBytes
         ? _decodeIosCoreResponse(request)
         : await compute(_decodeIosCoreResponse, request);
     final reply = CoreMethodResponse.fromJson(envelope);
     await _checkIosReplyId(call, reply);
-    final resolved = await resolveSpilledResponse(reply, method: call.method);
+    final resolved = await resolveSpilledResponse(reply, model: effectiveModel);
     await _checkIosReplyId(call, resolved);
     return resolved;
   } on FormatException {

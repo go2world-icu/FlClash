@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/xboard/features/subscription/services/log_report_service.dart';
@@ -14,7 +14,7 @@ import '../support/xboard_support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() => AppLocalizations.load(const Locale('en')));
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
 
   group('LogUploadRow', () {
     var calls = 0;

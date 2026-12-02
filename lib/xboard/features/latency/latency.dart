@@ -3,7 +3,6 @@
 // Providers
 
 // Services
-export 'services/auto_latency_service.dart';
 
 // Widgets
 export 'widgets/latency_indicator.dart';

@@ -1,4 +1,4 @@
-import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/xboard/features/invite/widgets/qr_code_widget.dart';
 import 'package:fl_clash/xboard/features/shared/widgets/language_selector.dart';
 import 'package:fl_clash/xboard/features/shared/widgets/xb_container.dart';
@@ -12,7 +12,7 @@ import '../support/xboard_support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() => AppLocalizations.load(const Locale('en')));
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
 
   group('XBContainer', () {
     testWidgets('renders its child without a safe area', (tester) async {

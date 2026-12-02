@@ -86,6 +86,9 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   String get activeTunStack => 'Pile TUN active';
 
   @override
+  String get followProfile => 'Suivre le profil';
+
+  @override
   String get directUseSystemDns =>
       'Utiliser le DNS système pour les connexions directes';
 

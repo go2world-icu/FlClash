@@ -252,6 +252,12 @@ abstract class XBoardLocalizations {
   /// **'Active TUN stack'**
   String get activeTunStack;
 
+  /// No description provided for @followProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow profile'**
+  String get followProfile;
+
   /// No description provided for @directUseSystemDns.
   ///
   /// In en, this message translates to:

@@ -1,9 +1,9 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -30,7 +30,6 @@ void main() {
     profileId: null,
     profileLastUpdateDate: null,
     profileType: ProfileType.file,
-    extendType: ExtendType.standard,
     rules: [],
     proxyGroups: [],
     addedRules: [],
@@ -45,7 +44,7 @@ void main() {
     );
     addTearDown(() => tempDir.delete(recursive: true));
     await useAppPaths(tempDir);
-    await AppLocalizations.load(const Locale('en'));
+    loadAppLocalizations(const Locale('en'));
     globalState.packageInfo = PackageInfo(
       appName: 'FlClash',
       packageName: 'com.follow.clash',
@@ -71,7 +70,7 @@ rules:
         setupStateProvider.overrideWith(
           (_, id) => nullProfileSetupState.copyWith(
             profileId: id,
-            addedRules: [Rule.parse('DOMAIN,added.test,MATCH')],
+            addedRules: [Rule.parse('DOMAIN,added.test,Proxy')],
             overrides: const ProfileOverrides(
               dns: Dns(nameserver: ['1.1.1.1']),
               dnsOverrideKeys: {DnsOverrideKey.nameserver},

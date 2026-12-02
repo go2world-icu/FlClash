@@ -84,6 +84,9 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get activeTunStack => '当前运行栈';
 
   @override
+  String get followProfile => '跟随配置';
+
+  @override
   String get directUseSystemDns => '直连使用系统 DNS';
 
   @override

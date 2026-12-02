@@ -9,6 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 const _login = '/api/v1/passport/auth/login';
 const _checkout = '/api/v1/user/order/checkout';
 
+class _LoopbackHttpOverrides extends HttpOverrides {}
+
+void _loopbackTest(String name, Future<void> Function() body) {
+  test(
+    name,
+    () => HttpOverrides.runWithHttpOverrides(body, _LoopbackHttpOverrides()),
+  );
+}
+
 Future<String> _serve(Future<void> Function(HttpRequest) handler) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen(handler);
@@ -27,7 +36,7 @@ Future<void> _disconnect(HttpRequest request) async {
 }
 
 void main() {
-  test(
+  _loopbackTest(
     'parallel reads share recovery while an active write finishes',
     () async {
       final receivedWrite = Completer<void>();
@@ -81,38 +90,41 @@ void main() {
     },
   );
 
-  test('a truncated login response only changes the next attempt', () async {
-    var originalLogins = 0;
-    final primary = await _serve((request) async {
-      await request.drain<void>();
-      originalLogins++;
-      await _disconnect(request);
-    });
-    final recovered = Completer<ApiRoute?>();
-    final alternatePaths = <String>[];
-    final alternate = await _serve((request) async {
-      alternatePaths.add(request.uri.path);
-      await request.drain<void>();
-      await _reply(request);
-    });
-    final http = await HttpService.create(
-      primary,
-      routeRecovery: (_) => recovered.future,
-    );
-    addTearDown(http.dispose);
-    final login = XBoardLoginApi(http);
-    await expectLater(
-      login.login('test', 'test'),
-      throwsA(isA<NetworkException>()),
-    );
-    expect(originalLogins, 1);
-    expect(alternatePaths, isEmpty);
-    recovered.complete(ApiRoute(alternate, null));
-    expect((await login.login('test', 'test')).token, 'test');
-    expect(alternatePaths, [_login]);
-  });
+  _loopbackTest(
+    'a truncated login response only changes the next attempt',
+    () async {
+      var originalLogins = 0;
+      final primary = await _serve((request) async {
+        await request.drain<void>();
+        originalLogins++;
+        await _disconnect(request);
+      });
+      final recovered = Completer<ApiRoute?>();
+      final alternatePaths = <String>[];
+      final alternate = await _serve((request) async {
+        alternatePaths.add(request.uri.path);
+        await request.drain<void>();
+        await _reply(request);
+      });
+      final http = await HttpService.create(
+        primary,
+        routeRecovery: (_) => recovered.future,
+      );
+      addTearDown(http.dispose);
+      final login = XBoardLoginApi(http);
+      await expectLater(
+        login.login('test', 'test'),
+        throwsA(isA<NetworkException>()),
+      );
+      expect(originalLogins, 1);
+      expect(alternatePaths, isEmpty);
+      recovered.complete(ApiRoute(alternate, null));
+      expect((await login.login('test', 'test')).token, 'test');
+      expect(alternatePaths, [_login]);
+    },
+  );
 
-  test(
+  _loopbackTest(
     'a failed connection can retry login before the request is sent',
     () async {
       var logins = 0;
@@ -138,31 +150,34 @@ void main() {
     },
   );
 
-  test('a checkout without a response does not try another route', () async {
-    var checkouts = 0;
-    final primary = await _serve((request) async {
-      await request.drain<void>();
-      checkouts++;
-      await _disconnect(request);
-    });
-    var recoveries = 0;
-    final http = await HttpService.create(
-      primary,
-      routeRecovery: (_) async {
-        recoveries++;
-        return null;
-      },
-    );
-    addTearDown(http.dispose);
-    await expectLater(
-      http.postRequest(_checkout, {'trade_no': 'test'}),
-      throwsA(isA<NetworkException>()),
-    );
-    expect(checkouts, 1);
-    expect(recoveries, 0);
-  });
+  _loopbackTest(
+    'a checkout without a response does not try another route',
+    () async {
+      var checkouts = 0;
+      final primary = await _serve((request) async {
+        await request.drain<void>();
+        checkouts++;
+        await _disconnect(request);
+      });
+      var recoveries = 0;
+      final http = await HttpService.create(
+        primary,
+        routeRecovery: (_) async {
+          recoveries++;
+          return null;
+        },
+      );
+      addTearDown(http.dispose);
+      await expectLater(
+        http.postRequest(_checkout, {'trade_no': 'test'}),
+        throwsA(isA<NetworkException>()),
+      );
+      expect(checkouts, 1);
+      expect(recoveries, 0);
+    },
+  );
 
-  test(
+  _loopbackTest(
     'a read tries one replacement even when the replacement fails',
     () async {
       final primary = await _serve(_disconnect);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -104,7 +105,7 @@ class _MemberInviteNotifier extends FakeInviteNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => AppLocalizations.load(const Locale('en')));
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
 
   test(
     'other platforms keep network settings when starting through shared setup',
@@ -997,8 +998,8 @@ void main() {
   testWidgets('Chinese member copy matches the approved prototype', (
     tester,
   ) async {
-    await AppLocalizations.load(const Locale('zh', 'CN'));
-    addTearDown(() => AppLocalizations.load(const Locale('en')));
+    loadAppLocalizations(const Locale('zh', 'CN'));
+    addTearDown(() => loadAppLocalizations(const Locale('en')));
     globalState.packageInfo = PackageInfo(
       appName: 'ToWorld',
       packageName: 'com.toworld',

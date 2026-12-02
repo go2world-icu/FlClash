@@ -85,6 +85,9 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get activeTunStack => '稼働中の TUN スタック';
 
   @override
+  String get followProfile => 'プロファイルに従う';
+
+  @override
   String get directUseSystemDns => '直接接続にシステム DNS を使用';
 
   @override

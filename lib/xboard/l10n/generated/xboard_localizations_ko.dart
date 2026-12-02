@@ -84,6 +84,9 @@ class XBoardLocalizationsKo extends XBoardLocalizations {
   String get activeTunStack => '현재 TUN 스택';
 
   @override
+  String get followProfile => '프로필 따르기';
+
+  @override
   String get directUseSystemDns => '직접 연결에 시스템 DNS 사용';
 
   @override

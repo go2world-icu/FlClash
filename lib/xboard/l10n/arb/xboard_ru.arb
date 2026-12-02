@@ -24,6 +24,7 @@
   "adblockRuleFailed": "Не удалось обновить правила блокировки",
   "updateAdblockRules": "Обновить правила",
   "activeTunStack": "Активный стек TUN",
+  "followProfile": "Как в профиле",
   "directUseSystemDns": "Системный DNS для прямых подключений",
   "proxyMatchDomains": "Домены системного прокси",
   "proxyMatchDomainsDesc": "Системный прокси применяется к этим доменам. Пустой список включает все домены.",

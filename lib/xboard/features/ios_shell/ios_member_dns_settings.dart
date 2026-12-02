@@ -90,7 +90,7 @@ class IosMemberDnsSettings extends ConsumerWidget {
     );
     const normalKeys = DnsOverrideKey.normalProfileKeys;
     final active = customDns.keys.intersection(normalKeys);
-    final values = customDns.model.overrideJson(normalKeys, keepEmpty: true);
+    final values = customDns.model.overrideJson(normalKeys);
     final notifier = ref.read(patchClashConfigProvider.notifier);
 
     Future<void> edit(DnsOverrideKey key, {required bool exists}) async {
@@ -99,7 +99,7 @@ class IosMemberDnsSettings extends ConsumerWidget {
           context,
           title: _label(key, l),
           options: const [true, false],
-          label: (value) => value ? l.edit : l.followProfile,
+          label: (value) => value ? l.edit : strings.followProfile,
         );
         if (!context.mounted || choice == null) return;
         if (!choice) {
