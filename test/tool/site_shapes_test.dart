@@ -126,6 +126,55 @@ String _script() {
   return out.toString();
 }
 
+List<List<double>> _startCubics(String section) {
+  return [
+    for (final match in RegExp(r'\[([\d.,-]+)\]').allMatches(section))
+      match.group(1)!.split(',').map(double.parse).toList(),
+  ];
+}
+
+List<(double, double)> _sampleMorph(
+  List<List<double>> cubics,
+  double progress,
+) {
+  final points = <(double, double)>[];
+  for (final row in cubics) {
+    for (var step = 0; step <= 20; step++) {
+      final t = step / 20;
+      final u = 1 - t;
+      double coordinate(int offset) {
+        double control(int index) =>
+            row[index + offset] * (1 - progress) +
+            row[index + offset + 8] * progress;
+        return u * u * u * control(0) +
+            3 * u * u * t * control(2) +
+            3 * u * t * t * control(4) +
+            t * t * t * control(6);
+      }
+
+      points.add((coordinate(0), coordinate(1)));
+    }
+  }
+  return points;
+}
+
+double _greatestNearestDistanceSquared(
+  List<(double, double)> source,
+  List<(double, double)> target,
+) {
+  var greatest = 0.0;
+  for (final (x, y) in source) {
+    var nearest = double.infinity;
+    for (final (otherX, otherY) in target) {
+      final dx = x - otherX;
+      final dy = y - otherY;
+      nearest = math.min(nearest, dx * dx + dy * dy);
+    }
+    greatest = math.max(greatest, nearest);
+  }
+  return greatest;
+}
+
 void main() {
   test('the site shapes are the app morphs', () {
     final expected = _script();
@@ -134,6 +183,42 @@ void main() {
       _file.writeAsStringSync(expected);
       return;
     }
-    expect(actual, expected);
+    if (actual == expected) return;
+
+    // Circle morphs can split the same curve at different points across hosts.
+    const start = '  start: [\n';
+    const end = '\n  ],\n  enter: [';
+    final actualStart = actual.indexOf(start);
+    final expectedStart = expected.indexOf(start);
+    final actualEnd = actual.indexOf(end, math.max(actualStart, 0));
+    final expectedEnd = expected.indexOf(end, expectedStart);
+    expect(actualStart, greaterThanOrEqualTo(0));
+    expect(actualEnd, greaterThan(actualStart));
+    expect(
+      actual.substring(0, actualStart),
+      expected.substring(0, expectedStart),
+    );
+    expect(actual.substring(actualEnd), expected.substring(expectedEnd));
+
+    final actualCubics = _startCubics(
+      actual.substring(actualStart + start.length, actualEnd),
+    );
+    final expectedCubics = _startCubics(
+      expected.substring(expectedStart + start.length, expectedEnd),
+    );
+    expect(actualCubics.length, expectedCubics.length);
+    for (final progress in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+      final from = _sampleMorph(actualCubics, progress);
+      final to = _sampleMorph(expectedCubics, progress);
+      const toleranceSquared = 0.02 * 0.02;
+      expect(
+        _greatestNearestDistanceSquared(from, to),
+        lessThan(toleranceSquared),
+      );
+      expect(
+        _greatestNearestDistanceSquared(to, from),
+        lessThan(toleranceSquared),
+      );
+    }
   });
 }
