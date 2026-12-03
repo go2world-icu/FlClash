@@ -21,7 +21,7 @@ FlClash is a multi-platform (Android, Windows, macOS, Linux) proxy client built 
 | `lib/sdk/flutter_xboard_sdk/` | Vendored SDK for panel API integration |
 | `lib/xboard/` | Added UI module for panel/subscription/auth features (Migrated from fork) |
 | `core/` | Go ClashMeta kernel (submodule) |
-| `plugins/` | Platform FFI plugins (setup, proxy, rust_api, tray_manager, wifi_ssid, window_ext) |
+| `plugins/` | Platform FFI plugins (setup, proxy, rust_api, tray_manager, window_ext) |
 | `services/helper/` | Windows-only Rust privileged helper for TUN |
 
 ### State architecture

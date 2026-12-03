@@ -105,6 +105,22 @@ void main() {
             'return early for iOS rather than fail the whole build.',
       );
     });
+
+    test('iOS network events do not enter the Rust bridge', () {
+      final manager = _read('lib/manager/connectivity_manager.dart');
+      expect(
+        RegExp(
+          r'system\.isIOS\s*\?\s*iosNetworkChanges\(\)\s*:\s*networkChanges\(\)',
+        ).hasMatch(manager),
+        isTrue,
+      );
+      expect(
+        RegExp(
+          r'Connectivity\(\)\s*\.onConnectivityChanged',
+        ).hasMatch(_read('lib/xboard/ios_connectivity.dart')),
+        isTrue,
+      );
+    });
   });
 
   group('iOS: the Core build tags', () {

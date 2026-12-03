@@ -76,6 +76,7 @@ an upstream file needs fork behaviour, put the behaviour in the owner column and
 | `lib/main.dart` | `await xboardStartup();` | `lib/xboard/startup.dart` |
 | `lib/bootstrap.dart` | `captureXBoardStartupDefaults()`, `prepareXBoardStartupConfig(config)` | `lib/xboard/ios_member_defaults.dart` |
 | `lib/application.dart` | `mobileManagerStack(state)`, `preloadXBoard(ref)`, `buildXBoardHome()` | `lib/manager/ios_manager.dart`, `lib/xboard/bridge.dart` |
+| `lib/manager/connectivity_manager.dart` | `iosNetworkChanges()` before the Rust watcher | `lib/xboard/ios_connectivity.dart` |
 | `lib/common/path.dart` | `forkDataDir(supportDirectory)`, `forkTempDir(temporaryDirectory)` | `lib/common/data_dir.dart` |
 | `lib/common/request.dart` | `downloadXBoardProfile` before the ordinary file download | `lib/xboard/adapter/profile_download.dart` |
 | `setup.dart` | early iOS CLI dispatch | `ios/scripts/build_ios.sh` |
