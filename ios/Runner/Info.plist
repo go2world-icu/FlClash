@@ -30,8 +30,6 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>ToWorld uses the camera to scan QR codes for importing profiles and proxies.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ToWorld uses your location to read the current Wi-Fi name (SSID) for network-based rules.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ToWorld accesses your photo library to import QR code images.</string>
 	<key>UIApplicationSceneManifest</key>

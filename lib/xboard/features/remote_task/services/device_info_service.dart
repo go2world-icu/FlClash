@@ -1,17 +1,13 @@
 import 'dart:io';
-import 'package:device_info_plus/device_info_plus.dart';
+
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 
 class DeviceInfoService {
-  static final DeviceInfoPlugin _deviceInfoPlugin = DeviceInfoPlugin();
-
-  static Future<Map<String, dynamic>> collectBasicDeviceInfo() async {
+  static Future<Map<String, dynamic>> collectBasicDeviceInfo(
+    PackageInfo packageInfo,
+  ) async {
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      final connectivity = await Connectivity().checkConnectivity();
-
-      Map<String, dynamic> deviceInfo = {
+      final deviceInfo = <String, dynamic>{
         'timestamp': DateTime.now().toIso8601String(),
         'platform': Platform.operatingSystem,
         'app_info': {
@@ -20,104 +16,11 @@ class DeviceInfoService {
           'version': packageInfo.version,
           'build_number': packageInfo.buildNumber,
         },
-        'network_info': {
-          'connectivity_type': connectivity.map((e) => e.name).toList(),
-        },
       };
-
-      if (Platform.isAndroid) {
-        final androidInfo = await _deviceInfoPlugin.androidInfo;
-        deviceInfo['device_info'] = {
-          'type': 'android',
-          'model': androidInfo.model,
-          'manufacturer': androidInfo.manufacturer,
-          'brand': androidInfo.brand,
-          'device': androidInfo.device,
-          'product': androidInfo.product,
-          'android_version': androidInfo.version.release,
-          'sdk_int': androidInfo.version.sdkInt,
-          'is_physical_device': androidInfo.isPhysicalDevice,
-          'hardware': androidInfo.hardware,
-          'bootloader': androidInfo.bootloader,
-          'fingerprint': androidInfo.fingerprint,
-          'host': androidInfo.host,
-          'display': androidInfo.display,
-          'supported_abis': androidInfo.supportedAbis,
-          'supported_32bit_abis': androidInfo.supported32BitAbis,
-          'supported_64bit_abis': androidInfo.supported64BitAbis,
-        };
-      } else if (Platform.isIOS) {
-        final iosInfo = await _deviceInfoPlugin.iosInfo;
-        deviceInfo['device_info'] = {
-          'type': 'ios',
-          'name': iosInfo.name,
-          'model': iosInfo.model,
-          'system_name': iosInfo.systemName,
-          'system_version': iosInfo.systemVersion,
-          'is_physical_device': iosInfo.isPhysicalDevice,
-          'machine': iosInfo.utsname.machine,
-        };
-      } else if (Platform.isWindows) {
-        final windowsInfo = await _deviceInfoPlugin.windowsInfo;
-        deviceInfo['device_info'] = {
-          'type': 'windows',
-          'computer_name': windowsInfo.computerName,
-          'number_of_cores': windowsInfo.numberOfCores,
-          'system_memory_in_megabytes': windowsInfo.systemMemoryInMegabytes,
-          'major_version': windowsInfo.majorVersion,
-          'minor_version': windowsInfo.minorVersion,
-          'build_number': windowsInfo.buildNumber,
-        };
-      } else if (Platform.isMacOS) {
-        final macosInfo = await _deviceInfoPlugin.macOsInfo;
-        deviceInfo['device_info'] = {
-          'type': 'macos',
-          'computer_name': macosInfo.computerName,
-          'host_name': macosInfo.hostName,
-          'arch': macosInfo.arch,
-          'model': macosInfo.model,
-          'kernel_version': macosInfo.kernelVersion,
-          'os_release': macosInfo.osRelease,
-          'major_version': macosInfo.majorVersion,
-          'minor_version': macosInfo.minorVersion,
-          'patch_version': macosInfo.patchVersion,
-        };
-      } else if (Platform.isLinux) {
-        final linuxInfo = await _deviceInfoPlugin.linuxInfo;
-        deviceInfo['device_info'] = {
-          'type': 'linux',
-          'name': linuxInfo.name,
-          'version': linuxInfo.version,
-          'id': linuxInfo.id,
-          'id_like': linuxInfo.idLike,
-          'version_codename': linuxInfo.versionCodename,
-          'version_id': linuxInfo.versionId,
-          'pretty_name': linuxInfo.prettyName,
-          'build_id': linuxInfo.buildId,
-          'variant': linuxInfo.variant,
-          'variant_id': linuxInfo.variantId,
-        };
-      }
 
       return {'status': 'success', 'device_info': deviceInfo};
     } catch (e) {
       return {'status': 'error', 'error_message': '收集设备信息时发生错误: $e'};
-    }
-  }
-
-  static Future<Map<String, dynamic>> collectNetworkInfo() async {
-    try {
-      final connectivity = await Connectivity().checkConnectivity();
-
-      Map<String, dynamic> networkInfo = {
-        'timestamp': DateTime.now().toIso8601String(),
-        'connectivity_types': connectivity.map((e) => e.name).toList(),
-        'platform': Platform.operatingSystem,
-      };
-
-      return {'status': 'success', 'network_info': networkInfo};
-    } catch (e) {
-      return {'status': 'error', 'error_message': '收集网络信息时发生错误: $e'};
     }
   }
 

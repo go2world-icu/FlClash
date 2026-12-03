@@ -115,9 +115,17 @@ void main() {
         isTrue,
       );
       expect(
+        _read('lib/xboard/ios_connectivity.dart'),
+        contains('app!.networkChanges'),
+      );
+      final channel = _read('ios/Runner/Channels/AppChannel.swift');
+      expect(channel, contains('case "watchNetwork"'));
+      expect(channel, contains('NWPathMonitor()'));
+      expect(_read('pubspec.yaml'), isNot(contains('connectivity_plus:')));
+      expect(
         RegExp(
-          r'Connectivity\(\)\s*\.onConnectivityChanged',
-        ).hasMatch(_read('lib/xboard/ios_connectivity.dart')),
+          r'if\s*\(isIOS\)\s*\{\s*return 0;',
+        ).hasMatch(_read('lib/common/system.dart')),
         isTrue,
       );
     });

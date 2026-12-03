@@ -4,6 +4,7 @@ import 'package:board_sdk/flutter_xboard_sdk.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/xboard/config/xboard_config.dart';
 import 'package:fl_clash/xboard/core/logger/log_report.dart';
 import 'package:fl_clash/xboard/features/remote_task/services/device_info_service.dart';
@@ -20,7 +21,9 @@ Future<bool> _uploadLogReport(List<Log> logs) async {
   }
   final filename = logFileName;
   final bytes = await encodeLogReport(logs);
-  final deviceInfo = await DeviceInfoService.collectBasicDeviceInfo();
+  final deviceInfo = await DeviceInfoService.collectBasicDeviceInfo(
+    globalState.packageInfo,
+  );
   return XBoardSDK.instance.reportLog(
     bytes,
     filename,

@@ -1,4 +1,5 @@
 import Flutter
+import Network
 import UIKit
 
 /// iOS implementation of the `com.follow.clash/app` channel.
@@ -10,6 +11,11 @@ class AppChannel: NSObject {
     static let name = "com.follow.clash/app"
 
     private let channel: FlutterMethodChannel
+    private let networkQueue = DispatchQueue(label: "com.follow.clash.network")
+    private var networkMonitor: NWPathMonitor?
+    private var networkMonitorGeneration = 0
+    private var onWifi: Bool?
+    private var networkWatching = false
 
     init(messenger: FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: Self.name, binaryMessenger: messenger)
@@ -21,6 +27,14 @@ class AppChannel: NSObject {
 
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
+        case "watchNetwork":
+            networkWatching = call.arguments as? Bool == true
+            if networkWatching {
+                startNetworkMonitor()
+            } else {
+                stopNetworkMonitor()
+            }
+            result(true)
         case "tip":
             // Snackbar-style toasts are rendered by Flutter itself on iOS.
             result(true)
@@ -73,6 +87,43 @@ class AppChannel: NSObject {
         default:
             result(FlutterMethodNotImplemented)
         }
+    }
+
+    private func startNetworkMonitor() {
+        guard networkMonitor == nil else { return }
+        networkMonitorGeneration += 1
+        let generation = networkMonitorGeneration
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            DispatchQueue.main.async {
+                guard let self, self.networkMonitorGeneration == generation else { return }
+                self.handleNetworkPath(path)
+            }
+        }
+        networkMonitor = monitor
+        monitor.start(queue: networkQueue)
+    }
+
+    private func stopNetworkMonitor() {
+        networkMonitorGeneration += 1
+        networkMonitor?.cancel()
+        networkMonitor = nil
+        onWifi = nil
+    }
+
+    private func handleNetworkPath(_ path: NWPath) {
+        onWifi = path.status == .satisfied && path.usesInterfaceType(.wifi)
+        vpnStatusDidChange()
+    }
+
+    func vpnStatusDidChange() {
+        guard networkWatching, let onWifi else { return }
+        let vpn = (UIApplication.shared.delegate as? AppDelegate)?
+            .serviceChannel?.isVpnActive ?? false
+        channel.invokeMethod("networkChanged", arguments: [
+            "wifi": onWifi,
+            "vpn": vpn,
+        ])
     }
 
     private func extractAsset(_ arguments: Any?, result: @escaping FlutterResult) {

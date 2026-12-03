@@ -1,7 +1,6 @@
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:ffi/ffi.dart';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
@@ -56,8 +55,7 @@ class System {
       return info.sdkInt;
     }
     if (isIOS) {
-      final info = await DeviceInfoPlugin().iosInfo;
-      return int.tryParse(info.systemVersion.split('.').first) ?? 15;
+      return 0;
     }
     return rust_api.osMajorVersion();
   }

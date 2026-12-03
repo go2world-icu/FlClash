@@ -2,6 +2,7 @@ import Flutter
 import Foundation
 import NetworkExtension
 import Network
+import UIKit
 import dnssd
 import os.log
 
@@ -54,6 +55,10 @@ class ServiceChannel: NSObject {
 
     private var session: NETunnelProviderSession? {
         manager?.connection as? NETunnelProviderSession
+    }
+
+    var isVpnActive: Bool {
+        session?.status == .connected || session?.status == .reasserting
     }
 
     init(messenger: FlutterBinaryMessenger) {
@@ -253,6 +258,10 @@ class ServiceChannel: NSObject {
             "status": status,
             "runTime": runTimeMilliseconds(),
         ]
+        DispatchQueue.main.async {
+            (UIApplication.shared.delegate as? AppDelegate)?
+                .appChannel?.vpnStatusDidChange()
+        }
         if let data = try? JSONSerialization.data(withJSONObject: payload),
            let json = String(data: data, encoding: .utf8)
         {
