@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/config/xboard_config.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
@@ -23,7 +27,9 @@ import 'ios_managed_connection.dart';
 import 'ios_member_strings.dart';
 import 'ios_member_colors.dart';
 import 'ios_member_setting_controls.dart';
+import 'ios_member_route_mode.dart';
 import 'member_connection.dart';
+import 'member_route_mode.dart';
 
 class IosHomeTab extends ConsumerStatefulWidget {
   const IosHomeTab({super.key});
@@ -38,6 +44,37 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
   bool _refreshFailed = false;
   bool _connectionFailed = false;
   bool _requestedConnect = false;
+  bool _pendingAutomaticGlobal = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _selectAutomaticGlobalIfReady();
+    });
+  }
+
+  void _selectAutomaticGlobalIfReady() {
+    if (!_pendingAutomaticGlobal ||
+        ref.read(patchClashConfigProvider).mode != Mode.global ||
+        ref.read(memberConnectionStatusProvider) != 'connected') {
+      return;
+    }
+    final groups = ref.read(groupsProvider);
+    final name = memberAutomaticGlobalProxy(groups);
+    if (name == null) return;
+    _pendingAutomaticGlobal = false;
+    if (ref.read(selectedMapProvider)[GroupName.GLOBAL.name] == name) return;
+    unawaited(
+      selectMemberAutomaticGlobalProxy(
+        ref.read(flClashGatewayProvider),
+        groups,
+      ).catchError((Object error) {
+        _pendingAutomaticGlobal = true;
+        commonPrint.log('Automatic GLOBAL selection failed: $error');
+      }),
+    );
+  }
 
   Future<void> _setRunning(bool running) async {
     if (_switching) return;
@@ -84,6 +121,9 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
   Widget build(BuildContext context) {
     final app = context.appLocalizations;
     final IosMemberStrings strings = context.iosMemberStrings;
+    final xboard = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
+    );
     final isIos = ref.watch(memberUsesIosTunnelProvider);
     final desktop = system.isDesktop && !isIos;
     final systemProxy = desktop
@@ -95,6 +135,10 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
           )
         : false;
     ref.listen(memberConnectionStatusProvider, (before, after) {
+      if (after == 'connected' && before != 'connected') {
+        _pendingAutomaticGlobal = true;
+        _selectAutomaticGlobalIfReady();
+      }
       if (after == 'connected' && _connectionFailed) {
         setState(() => _connectionFailed = false);
       }
@@ -104,8 +148,22 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         setState(() => _connectionFailed = true);
       }
     });
+    ref.listen(patchClashConfigProvider.select((state) => state.mode), (
+      before,
+      after,
+    ) {
+      if (after != Mode.global) return;
+      _pendingAutomaticGlobal = true;
+      _selectAutomaticGlobalIfReady();
+    });
+    ref.listen(groupsProvider, (before, after) {
+      _selectAutomaticGlobalIfReady();
+    });
     final native = ref.watch(memberConnectionStatusProvider);
     final isRunning = ref.watch(isStartProvider);
+    final routeMode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
     final connected = native == 'connected';
     final starting = native == 'connecting' || native == 'reasserting';
     final stopping = native == 'disconnecting';
@@ -256,6 +314,31 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          padding: const EdgeInsets.all(13),
+          onPressed: () =>
+              openIosMemberSettings(context, const IosMemberRouteMode()),
+          child: Row(
+            children: [
+              GlyphIcon(AppGlyphs.rules, color: context.colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  xboard.routeMode,
+                  style: AppTextStyle.subheadline.of(context, emphasized: true),
+                ),
+              ),
+              Text(switch (routeMode) {
+                Mode.global => xboard.globalMode,
+                Mode.rule => xboard.ruleMode,
+                Mode.direct => xboard.directMode,
+              }, style: AppTextStyle.footnote.of(context)),
+              const SizedBox(width: 6),
+              const GlyphIcon(AppGlyphs.chevronForward),
+            ],
           ),
         ),
         const SizedBox(height: 12),

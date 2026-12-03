@@ -108,6 +108,42 @@ abstract class XBoardLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @routeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Route mode'**
+  String get routeMode;
+
+  /// No description provided for @ruleMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule mode'**
+  String get ruleMode;
+
+  /// No description provided for @globalMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Global mode'**
+  String get globalMode;
+
+  /// No description provided for @directMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct mode'**
+  String get directMode;
+
+  /// No description provided for @excludedDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded domains'**
+  String get excludedDomains;
+
+  /// No description provided for @excludedDomainsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded domains bypass the system HTTP proxy; TUN routing still follows the rules.'**
+  String get excludedDomainsDesc;
+
   /// No description provided for @adblockRules.
   ///
   /// In en, this message translates to:

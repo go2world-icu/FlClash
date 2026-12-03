@@ -25,8 +25,10 @@ import 'package:fl_clash/xboard/features/ios_shell/ios_health_tab.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_line_page.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_dns_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_adblock_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_route_mode.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_settings.dart';
-import 'package:fl_clash/xboard/features/ios_shell/ios_member_vpn_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/ios_member_network_settings.dart';
+import 'package:fl_clash/xboard/features/ios_shell/member_route_mode.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_managed_connection.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_shell_page.dart';
 import 'package:fl_clash/xboard/features/ios_shell/member_connection.dart';
@@ -197,6 +199,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Rule management'), findsOneWidget);
+    expect(find.text('Excluded domains'), findsOneWidget);
     expect(find.text('Manual rules'), findsOneWidget);
     expect(find.text('Remote rule sources'), findsOneWidget);
     expect(find.text('Import from URL'), findsOneWidget);
@@ -320,27 +323,104 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop proxy switch leaves TUN independent', (tester) async {
+  testWidgets('network settings omit the VPN and system proxy rows', (
+    tester,
+  ) async {
     await pumpXboard(
       tester,
       const IosMemberNetworkSettings(),
       overrides: xboardBaseOverrides(iosTunnel: false),
     );
-    final context = tester.element(find.byType(IosMemberNetworkSettings));
-    final container = ProviderScope.containerOf(context);
-    final label = AppLocalizations.of(context).systemProxy;
+    expect(find.text('VPN'), findsNothing);
+    expect(find.text('System proxy'), findsNothing);
+    expect(find.text('Bypass domain'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home opens route mode and switches between rule and global', (
+    tester,
+  ) async {
+    await pumpXboard(
+      tester,
+      const IosHomeTab(),
+      overrides: [
+        ...xboardBaseOverrides(iosTunnel: false),
+        iosManagedProfileProvider.overrideWith((_) => null),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(IosHomeTab)),
+    );
+    await tester.tap(find.text('Route mode'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IosMemberRouteMode), findsOneWidget);
+    await tester.tap(find.text('Global mode'));
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).mode, Mode.global);
+    await tester.tap(find.text('Rule mode'));
+    await tester.pumpAndSettle();
+    expect(container.read(patchClashConfigProvider).mode, Mode.rule);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+
+  test('global mode prefers an automatic group offered by GLOBAL', () {
+    const node = Proxy(name: 'Node', type: 'Shadowsocks');
+    const auto = Proxy(name: 'Fastest', type: 'URLTest');
+    const fallback = Proxy(name: 'Backup', type: 'Fallback');
+    const groups = [
+      Group(
+        name: 'GLOBAL',
+        type: GroupType.Selector,
+        all: [node, fallback, auto],
+      ),
+      Group(name: 'Backup', type: GroupType.Fallback, all: [node]),
+      Group(name: 'Fastest', type: GroupType.URLTest, all: [node]),
+    ];
+    expect(memberAutomaticGlobalProxy(groups), 'Fastest');
+    expect(memberAutomaticGlobalProxy(groups.skip(1).toList()), isNull);
+  });
+
+  testWidgets('global mode picks automatic after groups finish loading', (
+    tester,
+  ) async {
+    final gateway = _Gateway();
+    when(
+      () => gateway.selectProxy(groupName: 'GLOBAL', proxyName: 'Fastest'),
+    ).thenAnswer((_) async {});
+    await pumpXboard(
+      tester,
+      const IosHomeTab(),
+      overrides: [
+        ...xboardBaseOverrides(iosTunnel: true),
+        flClashGatewayProvider.overrideWithValue(gateway),
+        iosManagedProfileProvider.overrideWith((_) => null),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(IosHomeTab)),
+    );
     container
         .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(enable: false));
-    expect(find.text('System proxy domains'), findsNothing);
-    await tester.tap(find.text(label));
-    await tester.pumpAndSettle();
-    expect(container.read(networkSettingProvider).systemProxy, isFalse);
-    await tester.tap(find.text(label));
-    await tester.pumpAndSettle();
-    expect(container.read(networkSettingProvider).systemProxy, isTrue);
-    expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
+        .update((state) => state.copyWith(mode: Mode.global));
+    container.read(iosTunnelStatusProvider.notifier).update('connected');
+    await tester.pump();
+    container.read(groupsProvider.notifier).value = const [
+      Group(
+        name: 'GLOBAL',
+        type: GroupType.Selector,
+        all: [Proxy(name: 'Fastest', type: 'URLTest')],
+      ),
+      Group(name: 'Fastest', type: GroupType.URLTest),
+    ];
+    await tester.pump();
+    verify(
+      () => gateway.selectProxy(groupName: 'GLOBAL', proxyName: 'Fastest'),
+    ).called(1);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
   });
 
   testWidgets('desktop MTU writes an active TUN override', (tester) async {
@@ -1103,17 +1183,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('网络'));
     await tester.pumpAndSettle();
-    expect(find.text('系统代理匹配域名'), findsOneWidget);
-    final vpnSystemProxy = find.descendant(
-      of: find.byType(IosMemberVpnSettings),
-      matching: find.text('系统代理'),
-    );
-    expect(container.read(vpnSettingProvider).systemProxy, isTrue);
-    await tester.tap(vpnSystemProxy);
-    await tester.pumpAndSettle();
-    expect(container.read(vpnSettingProvider).systemProxy, isFalse);
-    await tester.tap(vpnSystemProxy);
-    await tester.pumpAndSettle();
+    expect(find.text('VPN'), findsNothing);
+    expect(find.text('系统代理'), findsNothing);
+    expect(find.text('系统代理匹配域名'), findsNothing);
+    expect(find.text('排除域名'), findsNothing);
     expect(container.read(vpnSettingProvider).systemProxy, isTrue);
     final stackItem = find.byKey(const ValueKey('ios-member-tun-stack'));
     Finder stackValue(String text) =>

@@ -1,5 +1,11 @@
 {
   "@@locale": "ru",
+  "routeMode": "Режим маршрутизации",
+  "ruleMode": "Режим правил",
+  "globalMode": "Глобальный режим",
+  "directMode": "Прямой режим",
+  "excludedDomains": "Исключённые домены",
+  "excludedDomainsDesc": "Исключённые домены обходят системный HTTP-прокси; трафик TUN по-прежнему следует правилам.",
   "adblockRules": "Блокировка рекламы Home DNS",
   "ruleManager": "Управление правилами",
   "manualRules": "Ручные правила",

@@ -7,7 +7,7 @@ import 'package:prism_ui/prism_ui.dart';
 import 'ios_member_adblock_settings.dart';
 import 'ios_member_dns_settings.dart';
 import 'ios_member_setting_controls.dart';
-import 'ios_member_vpn_settings.dart';
+import 'ios_member_network_settings.dart';
 
 class IosMemberAdvancedSettings extends StatelessWidget {
   const IosMemberAdvancedSettings({super.key});

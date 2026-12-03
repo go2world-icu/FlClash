@@ -245,9 +245,33 @@ class _IosMemberAdblockSettingsState
       Localizations.localeOf(context).toString(),
     );
     final sources = _sources;
+    final domains = ref.watch(
+      networkSettingProvider.select((state) => state.bypassDomain),
+    );
     return IosMemberSettingsPage(
       title: strings.ruleManager,
       sections: [
+        generateSection(
+          footer: strings.excludedDomainsDesc,
+          items: [
+            IosMemberSettingRow(
+              title: strings.excludedDomains,
+              value: '${domains.length}',
+              onPressed: () async {
+                final value = await editIosMemberList(
+                  context,
+                  title: strings.excludedDomains,
+                  values: domains,
+                  itemLimit: TextInputLimits.domain,
+                );
+                if (!context.mounted || value == null) return;
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .update((state) => state.copyWith(bypassDomain: value));
+              },
+            ),
+          ],
+        ),
         generateSection(
           title: strings.manualRules,
           items: [

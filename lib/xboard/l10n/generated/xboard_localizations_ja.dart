@@ -9,6 +9,25 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   XBoardLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get routeMode => 'ルーティングモード';
+
+  @override
+  String get ruleMode => 'ルールモード';
+
+  @override
+  String get globalMode => 'グローバルモード';
+
+  @override
+  String get directMode => 'ダイレクトモード';
+
+  @override
+  String get excludedDomains => '除外ドメイン';
+
+  @override
+  String get excludedDomainsDesc =>
+      '除外ドメインはシステム HTTP プロキシを迂回します。TUN の通信には引き続きルールが適用されます。';
+
+  @override
   String get adblockRules => 'Home DNS 広告ブロック';
 
   @override

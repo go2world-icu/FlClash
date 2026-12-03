@@ -9,6 +9,25 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   XBoardLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get routeMode => 'Режим маршрутизации';
+
+  @override
+  String get ruleMode => 'Режим правил';
+
+  @override
+  String get globalMode => 'Глобальный режим';
+
+  @override
+  String get directMode => 'Прямой режим';
+
+  @override
+  String get excludedDomains => 'Исключённые домены';
+
+  @override
+  String get excludedDomainsDesc =>
+      'Исключённые домены обходят системный HTTP-прокси; трафик TUN по-прежнему следует правилам.';
+
+  @override
   String get adblockRules => 'Блокировка рекламы Home DNS';
 
   @override

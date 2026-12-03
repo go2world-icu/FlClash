@@ -9,6 +9,25 @@ class XBoardLocalizationsKo extends XBoardLocalizations {
   XBoardLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get routeMode => '라우팅 모드';
+
+  @override
+  String get ruleMode => '규칙 모드';
+
+  @override
+  String get globalMode => '전역 모드';
+
+  @override
+  String get directMode => '직접 연결 모드';
+
+  @override
+  String get excludedDomains => '제외 도메인';
+
+  @override
+  String get excludedDomainsDesc =>
+      '제외 도메인은 시스템 HTTP 프록시를 우회합니다. TUN 트래픽에는 계속 규칙이 적용됩니다.';
+
+  @override
   String get adblockRules => 'Home DNS 광고 차단';
 
   @override

@@ -9,6 +9,24 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   XBoardLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get routeMode => '路由模式';
+
+  @override
+  String get ruleMode => '规则模式';
+
+  @override
+  String get globalMode => '全局模式';
+
+  @override
+  String get directMode => '直连模式';
+
+  @override
+  String get excludedDomains => '排除域名';
+
+  @override
+  String get excludedDomainsDesc => '排除域名仅绕过系统 HTTP 代理；虚拟网卡流量仍按规则分流。';
+
+  @override
   String get adblockRules => '国内应用广告拦截';
 
   @override

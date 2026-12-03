@@ -162,7 +162,6 @@ class IosManagedConnection {
     final file = await profile.file;
     final configured = _ref.read(patchClashConfigProvider);
     final patch = configured.copyWith(
-      mode: Mode.rule,
       allowLan: false,
       externalController: ExternalControllerStatus.close,
     );

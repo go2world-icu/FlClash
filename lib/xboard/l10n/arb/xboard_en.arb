@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "routeMode": "Route mode",
+  "ruleMode": "Rule mode",
+  "globalMode": "Global mode",
+  "directMode": "Direct mode",
+  "excludedDomains": "Excluded domains",
+  "excludedDomainsDesc": "Excluded domains bypass the system HTTP proxy; TUN routing still follows the rules.",
   "adblockRules": "Home DNS Adblock",
   "ruleManager": "Rule management",
   "manualRules": "Manual rules",

@@ -9,6 +9,25 @@ class XBoardLocalizationsFr extends XBoardLocalizations {
   XBoardLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get routeMode => 'Mode de routage';
+
+  @override
+  String get ruleMode => 'Mode règles';
+
+  @override
+  String get globalMode => 'Mode global';
+
+  @override
+  String get directMode => 'Mode direct';
+
+  @override
+  String get excludedDomains => 'Domaines exclus';
+
+  @override
+  String get excludedDomainsDesc =>
+      'Les domaines exclus contournent le proxy HTTP système ; le trafic TUN suit toujours les règles.';
+
+  @override
   String get adblockRules => 'Blocage des pubs Home DNS';
 
   @override

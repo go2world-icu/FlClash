@@ -12,89 +12,6 @@ import 'package:prism_ui/prism_ui.dart';
 import 'ios_member_setting_controls.dart';
 import 'member_connection.dart';
 
-class IosMemberVpnSettings extends ConsumerWidget {
-  const IosMemberVpnSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
-    final vpn = ref.watch(vpnSettingProvider);
-    final isIos = ref.watch(memberUsesIosTunnelProvider);
-    final desktop = system.isDesktop && !isIos;
-    final systemProxy = desktop
-        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
-        : vpn.systemProxy;
-    final domains = ref.watch(
-      networkSettingProvider.select((state) => state.bypassDomain),
-    );
-    return generateSection(
-      title: 'VPN',
-      items: [
-        IosMemberToggleRow(
-          title: l.systemProxy,
-          value: systemProxy,
-          onChanged: (value) {
-            if (desktop) {
-              ref
-                  .read(networkSettingProvider.notifier)
-                  .update((state) => state.copyWith(systemProxy: value));
-            } else {
-              ref
-                  .read(vpnSettingProvider.notifier)
-                  .update((state) => state.copyWith(systemProxy: value));
-            }
-          },
-        ),
-        if (isIos)
-          IosMemberSettingRow(
-            title: strings.proxyMatchDomains,
-            value: '${vpn.proxyMatchDomains.length}',
-            onPressed: () async {
-              final value = await editIosMemberList(
-                context,
-                title: strings.proxyMatchDomains,
-                values: vpn.proxyMatchDomains,
-                itemLimit: TextInputLimits.domain,
-              );
-              if (!context.mounted || value == null) return;
-              ref
-                  .read(vpnSettingProvider.notifier)
-                  .update((state) => state.copyWith(proxyMatchDomains: value));
-            },
-          ),
-        IosMemberSettingRow(
-          title: l.bypassDomain,
-          value: '${domains.length}',
-          onPressed: () async {
-            final value = await editIosMemberList(
-              context,
-              title: l.bypassDomain,
-              values: domains,
-              itemLimit: TextInputLimits.domain,
-            );
-            if (!context.mounted || value == null) return;
-            ref
-                .read(networkSettingProvider.notifier)
-                .update((state) => state.copyWith(bypassDomain: value));
-          },
-        ),
-        if (!desktop)
-          IosMemberToggleRow(
-            title: 'IPv6',
-            value: vpn.ipv6,
-            onChanged: (value) => ref
-                .read(vpnSettingProvider.notifier)
-                .update((state) => state.copyWith(ipv6: value)),
-          ),
-      ],
-      footer: isIos ? strings.proxyMatchDomainsDesc : null,
-    );
-  }
-}
-
 class IosMemberNetworkSettings extends ConsumerWidget {
   const IosMemberNetworkSettings({super.key});
 
@@ -210,7 +127,6 @@ class IosMemberNetworkSettings extends ConsumerWidget {
     return IosMemberSettingsPage(
       title: l.network,
       sections: [
-        const IosMemberVpnSettings(),
         generateSection(
           title: l.options,
           items: [

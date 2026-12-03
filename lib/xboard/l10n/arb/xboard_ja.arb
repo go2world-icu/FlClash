@@ -1,5 +1,11 @@
 {
   "@@locale": "ja",
+  "routeMode": "ルーティングモード",
+  "ruleMode": "ルールモード",
+  "globalMode": "グローバルモード",
+  "directMode": "ダイレクトモード",
+  "excludedDomains": "除外ドメイン",
+  "excludedDomainsDesc": "除外ドメインはシステム HTTP プロキシを迂回します。TUN の通信には引き続きルールが適用されます。",
   "adblockRules": "Home DNS 広告ブロック",
   "ruleManager": "ルール管理",
   "manualRules": "手動ルール",

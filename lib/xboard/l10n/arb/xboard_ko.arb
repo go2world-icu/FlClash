@@ -1,5 +1,11 @@
 {
   "@@locale": "ko",
+  "routeMode": "라우팅 모드",
+  "ruleMode": "규칙 모드",
+  "globalMode": "전역 모드",
+  "directMode": "직접 연결 모드",
+  "excludedDomains": "제외 도메인",
+  "excludedDomainsDesc": "제외 도메인은 시스템 HTTP 프록시를 우회합니다. TUN 트래픽에는 계속 규칙이 적용됩니다.",
   "adblockRules": "Home DNS 광고 차단",
   "ruleManager": "규칙 관리",
   "manualRules": "수동 규칙",
