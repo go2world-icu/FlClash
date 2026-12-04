@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -58,6 +59,11 @@ def check_release(release, tag):
     return release
 
 
+def automatic_build_number(previous, now=None):
+    hour = (now or datetime.now(timezone.utc)).strftime('%Y%m%d%H')
+    return str(max(int(previous) + 1, int(hour)))
+
+
 def context():
     ref = os.environ['GITHUB_REF']
     event = os.environ['GITHUB_EVENT_NAME']
@@ -76,9 +82,12 @@ def context():
     if not version:
         raise ValueError('Missing pubspec version')
     app_version, _, default_build_number = version[1].partition('+')
-    build_number = os.environ.get('BUILD_NUMBER_INPUT') or default_build_number
+    requested_build_number = os.environ.get('BUILD_NUMBER_INPUT')
+    build_number = requested_build_number or default_build_number
     if not re.fullmatch(r'[0-9]+', build_number):
         raise ValueError('Expected a numeric iOS build number')
+    if publish and not requested_build_number:
+        build_number = automatic_build_number(build_number)
     if publish and event == 'workflow_dispatch':
         tag = 'v' + app_version
         stable_version(tag)

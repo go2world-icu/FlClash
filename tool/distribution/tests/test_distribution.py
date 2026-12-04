@@ -11,6 +11,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -46,6 +47,11 @@ class MemoryStore:
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_automatic_ios_build_number_exceeds_committed_number_and_utc_hour(self):
+        now = datetime(2026, 12, 3, 16, tzinfo=timezone.utc)
+        self.assertEqual(release.automatic_build_number('2026120302', now), '2026120316')
+        self.assertEqual(release.automatic_build_number('2026120401', now), '2026120402')
+
     def test_signed_ios_record_requires_vpn_entitlements_and_matching_app_groups(self):
         for ref, release_tag, fault in (
             (TAG, '', None),
@@ -163,6 +169,8 @@ class ReleaseTests(unittest.TestCase):
                     os.chdir(directory)
                     with patch.dict(os.environ, env, clear=True), patch.object(
                         release.subprocess, 'check_output', return_value=COMMIT
+                    ), patch.object(
+                        release, 'automatic_build_number', return_value='2026110204'
                     ):
                         release.context()
                 finally:
@@ -177,7 +185,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertIn(f'tag={label}\n', output.read_text())
                 self.assertIn(f'RELEASE_TAG={label}\n', env_file.read_text())
                 self.assertIn(
-                    f'IOS_BUILD_NUMBER={build_number or "2026110102"}\n',
+                    f'IOS_BUILD_NUMBER={build_number or ("2026110204" if expected else "2026110102")}\n',
                     env_file.read_text(),
                 )
                 self.assertIn('CA_BUNDLE_SHA256=', env_file.read_text())

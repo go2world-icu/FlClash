@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       build_number:
-        description: '可选 build number；留空使用 pubspec，上传时须大于已有构建号'
+        description: '可选 build number；正式上传留空则按 UTC 小时递增，重跑时可手动指定'
         required: false
         default: ''
 

@@ -46,7 +46,7 @@ export IOS_CERTIFICATE_PASSWORD=...
 
 - pre tag 自动运行、手动运行且 `upload_testflight=false`（默认）只做无签名 Release 验证，保存 Actions artifact。
 - 正式 `vX.Y.Z` tag push 或手动勾选 `upload_testflight` 时执行签名构建并上传 TestFlight。
-- 手动上传选择 `main`，应用版本取 `pubspec.yaml`，不需要新建 tag。可选 `build_number` 对验证和签名构建都生效；留空使用 pubspec 构建号，上传时必须大于 TestFlight 已有构建号。
+- 手动上传选择 `main`，应用版本取 `pubspec.yaml`，不需要新建 tag。可选 `build_number` 对验证和签名构建都生效；正式上传留空时取当前 UTC 小时与 pubspec 构建号加一中的较大值。若同一小时重跑或 TestFlight 已有更高构建号，需显式指定更大的值。
 - iOS 不附加 GitHub Release 文件、不触发镜像同步；TestFlight 只依赖 iOS 构建成功。
 - iOS 构建使用 `xcode-27` 执行器，构建前检查 iPhoneOS SDK 至少为 27。Flutter、Go 和 CA bundle pin 从 `build.yaml` 读取。
 
