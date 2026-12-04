@@ -256,7 +256,7 @@ void main() {
       lessThanOrEqualTo(720),
     );
     expect(find.text('VPN connected'), findsNothing);
-    expect(find.text('Connected'), findsWidgets);
+    expect(find.text('Connected'), findsOneWidget);
     await tester.tap(find.text('Connection health'));
     await tester.pumpAndSettle();
     expect(find.text('VPN tunnel'), findsNothing);
@@ -1118,14 +1118,11 @@ void main() {
     );
     container.read(iosTunnelStatusProvider.notifier).update('connected');
     await tester.pumpAndSettle();
-    for (final text in [
-      '连接已开启',
-      'ToWorld VPN 正在运行',
-      '断开连接',
-      '上行',
-      '下行',
-      '连接时长',
-    ]) {
+    expect(find.text('已连接'), findsOneWidget);
+    expect(find.text('连接'), findsOneWidget);
+    expect(find.text('连接已开启'), findsNothing);
+    expect(find.text('ToWorld VPN 正在运行'), findsNothing);
+    for (final text in ['断开连接', '上行', '下行', '连接时长']) {
       expect(find.text(text), findsOneWidget);
     }
     container.read(iosTunnelStatusProvider.notifier).update('disconnected');

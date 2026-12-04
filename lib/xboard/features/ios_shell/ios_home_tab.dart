@@ -198,8 +198,6 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
       'disconnecting' => strings.disconnecting,
       _ => strings.notConnected,
     };
-    final runningHint = isIos ? strings.vpnRunning : app.connected;
-    final connectedTitle = isIos ? strings.vpnConnected : app.connected;
     final statusHint = safeMode && !canStop
         ? app.safeMode
         : _connectionFailed
@@ -207,7 +205,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         : _switching || starting || stopping
         ? strings.waitingForResponse
         : connected
-        ? runningHint
+        ? null
         : syncPending || initializing
         ? strings.syncing
         : ready
@@ -270,22 +268,22 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  connected
-                      ? connectedTitle
-                      : ready && !starting && !stopping && !_switching
+                  !connected && ready && !starting && !stopping && !_switching
                       ? strings.readyToConnect
                       : app.connection,
                   style: AppTextStyle.title1
                       .of(context, emphasized: true)
                       .copyWith(color: const Color(0xfff4f9ff)),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  statusHint,
-                  style: AppTextStyle.subheadline
-                      .of(context)
-                      .copyWith(color: const Color(0xffd4e4fa)),
-                ),
+                if (statusHint != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    statusHint,
+                    style: AppTextStyle.subheadline
+                        .of(context)
+                        .copyWith(color: const Color(0xffd4e4fa)),
+                  ),
+                ],
                 if (connected) ...[
                   const SizedBox(height: 10),
                   const _IosLiveTraffic(),

@@ -135,8 +135,6 @@ class IosMemberStrings {
   String get testingLines => _text('Testing lines…', '测速中…');
   String get toworldMember => _text('ToWorld member', 'ToWorld 会员');
   String get tunnelUnavailable => _text('VPN tunnel unavailable', 'VPN 隧道尚未就绪');
-  String get vpnConnected => _text('VPN connected', '连接已开启');
-  String get vpnRunning => _text('ToWorld VPN is running.', 'ToWorld VPN 正在运行');
   String get waitingForResponse =>
       _text('Waiting for the VPN to respond…', '正在等待 VPN 响应…');
   String get waitingForVpn => _text('Waiting for the VPN', '等待连接');
