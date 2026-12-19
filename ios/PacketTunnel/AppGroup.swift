@@ -9,6 +9,7 @@ enum AppGroup {
     static let maxXboardDirectAddresses = 64
     static let vpnRunRequestedKey = "vpnRunRequested"
     static let vpnRunIDKey = "vpnRunID"
+    static let concordIosExperimentKey = "concordIosExperiment"
 
     static func validIPAddress(_ address: String) -> Bool {
         var v4 = in_addr()

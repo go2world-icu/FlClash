@@ -18,6 +18,8 @@
 		4104B653B1D1F653946E0568 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2EAFD32F93BCF4412DC4EBE3 /* Foundation.framework */; };
 		6B5789FE4FDB5C93880E8DA5 /* EventBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */; };
 		742B939CF953A0C37C678203 /* Mobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B203D511F8CF9AEDF9C08552 /* Mobile.xcframework */; };
+		A17E2B08F32D408F99C47701 /* ConcordIOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */; };
+		A17E2B08F32D408F99C47703 /* ConcordBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E2B08F32D408F99C47704 /* ConcordBridge.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -112,6 +114,8 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A3EE3E9B09305176D02FE506 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; name = ConcordIOS.xcframework; path = ../libclash/ios/ConcordIOS.xcframework; sourceTree = "<group>"; };
+		A17E2B08F32D408F99C47704 /* ConcordBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConcordBridge.swift; sourceTree = "<group>"; };
 		A9CB66E105B4DA5F0DADE401 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		A9D5E64154348264B24E5455 /* ClashCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClashCore.swift; sourceTree = "<group>"; };
 		AEC6F0C3636CD03E4118403E /* PacketTunnel-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "PacketTunnel-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -128,6 +132,7 @@
 			files = (
 				4104B653B1D1F653946E0568 /* Foundation.framework in Frameworks */,
 				742B939CF953A0C37C678203 /* Mobile.xcframework in Frameworks */,
+				A17E2B08F32D408F99C47701 /* ConcordIOS.xcframework in Frameworks */,
 				ABDA15EB5AE447A54E55004F /* NetworkExtension.framework in Frameworks */,
 				D62AFF4DF1A3B2F612212A75 /* libresolv.tbd in Frameworks */,
 			);
@@ -158,6 +163,7 @@
 			children = (
 				A3EE3E9B09305176D02FE506 /* PacketTunnelProvider.swift */,
 				A9D5E64154348264B24E5455 /* ClashCore.swift */,
+				A17E2B08F32D408F99C47704 /* ConcordBridge.swift */,
 				522998A87B737E0EB48E6BEF /* SharedStateStore.swift */,
 				03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */,
 				0FD60B608F07FE5603FE56F1 /* AppGroup.swift */,
@@ -237,6 +243,7 @@
 				D96539CDFE2575E7DB7D05BB /* Pods_RunnerTests.framework */,
 				DE02B6BFE9FEB0B6FC4155CF /* iOS */,
 				B203D511F8CF9AEDF9C08552 /* Mobile.xcframework */,
+				A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */,
 				343A9A2B294387E110C50232 /* NetworkExtension.framework */,
 				0D2D89CF02D447E3B9CF11AA /* libresolv.tbd */,
 			);
@@ -521,6 +528,7 @@
 			files = (
 				B2A465F9CA59F2AEB12F4E2A /* PacketTunnelProvider.swift in Sources */,
 				C2B204201D4BFA220A244DBE /* ClashCore.swift in Sources */,
+				A17E2B08F32D408F99C47703 /* ConcordBridge.swift in Sources */,
 				811CBFB94E36BCC363DC136E /* SharedStateStore.swift in Sources */,
 				6B5789FE4FDB5C93880E8DA5 /* EventBuffer.swift in Sources */,
 				11CE1F982A643250323E8723 /* AppGroup.swift in Sources */,

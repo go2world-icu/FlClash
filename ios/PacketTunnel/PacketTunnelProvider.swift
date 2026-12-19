@@ -150,8 +150,12 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     private let reloads = CoreReloads()
     private var lifecycle: TunnelLifecycle?
     private var pathMonitor: NWPathMonitor?
+    private let physicalInterfaceLock = NSLock()
+    private var physicalInterfaceName: String?
+    private var appliedSystemDNS = ""
     private var activeStack: String?
     private var startupConfig: (digest: String, setupParams: [String: Any])?
+    private var concordBridge: ConcordBridge?
 
     override func startTunnel(options: [String: NSObject]?) async throws {
         startupConfig = nil
@@ -159,6 +163,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         Self.coreBooted = false
         Self.coreBootError = ""
         Self.tunStarted = false
+        storePhysicalInterface(nil)
         let generation = await settingsWriter.begin()
         coreReplies.open()
         let request = options?[AppGroup.vpnRunIDKey] as? String ??
@@ -169,30 +174,48 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         do {
             try await startTunnelInner(generation: generation, lifecycle: lifecycle)
         } catch {
+            let usedConcord = concordBridge != nil
+            pathMonitor?.cancel()
+            pathMonitor = nil
+            storePhysicalInterface(nil)
+            if let bridge = concordBridge {
+                concordBridge = nil
+                bridge.close()
+                let shutdown = await Task.detached(priority: .utility) {
+                    concord_ios_shutdown()
+                }.value
+                logConcord("start cleanup shutdown=\(shutdown == 0 ? "ok" : "failed")")
+            }
             lifecycle.record("start_failed code=\((error as NSError).code)")
             guard await settingsWriter.end(generation: generation) else { throw error }
             Self.coreBooted = false
             Self.tunStarted = false
             if let failure = error as? CoreIPCFailure { Self.coreBootError = failure.rawValue }
+            if usedConcord { Self.coreBootError = String(describing: error) }
             reloads.setAccepting(false)
             coreReplies.close()
-            pathMonitor?.cancel()
-            pathMonitor = nil
-            ClashCore.stopMemoryDiagnostics("tunnel_start_failed")
+            if !usedConcord { ClashCore.stopMemoryDiagnostics("tunnel_start_failed") }
             tunnelLog.error("startTunnel FAILED: \(String(describing: error))")
             // Surface into the shared log the app can read on next launch.
-            let file = AppGroup.homeDirectory.appendingPathComponent("ne_stderr.log")
-            try? FileManager.default.createDirectory(
-                at: AppGroup.homeDirectory, withIntermediateDirectories: true)
-            if let handle = fopen(file.path, "a") {
-                fputs("[Swift startTunnel failed] \(String(describing: error))\n", handle)
-                fclose(handle)
+            if let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: AppGroup.identifier) {
+                let directory = container.appendingPathComponent(AppGroup.homeDirectoryName)
+                try? FileManager.default.createDirectory(
+                    at: directory, withIntermediateDirectories: true)
+                if let handle = fopen(directory.appendingPathComponent("ne_stderr.log").path, "a") {
+                    fputs("[Swift startTunnel failed] \(String(describing: error))\n", handle)
+                    fclose(handle)
+                }
             }
             throw error
         }
     }
 
     private func startTunnelInner(generation: UInt64, lifecycle: TunnelLifecycle) async throws {
+        if UserDefaults(suiteName: AppGroup.identifier)?.bool(forKey: AppGroup.concordIosExperimentKey) == true {
+            try await startConcordTunnel(generation: generation, lifecycle: lifecycle)
+            return
+        }
         // Go panics and mihomo logs go to stderr, which is invisible in a NE
         // process — redirect both into the App Group so the app can read them.
         redirectStandardStreams()
@@ -361,6 +384,89 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         Int(os_proc_available_memory() / 1024 / 1024)
     }
 
+    private func startConcordTunnel(generation: UInt64, lifecycle: TunnelLifecycle) async throws {
+        guard FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: AppGroup.identifier) != nil
+        else { throw ConcordBridgeError.response("App Group container unavailable") }
+        redirectStandardStreams()
+        try FileManager.default.createDirectory(
+            at: AppGroup.homeDirectory, withIntermediateDirectories: true)
+        try await waitForPhysicalNetwork(lifecycle: lifecycle)
+        let state = SharedStateStore.load()
+        let setupParams = (try? JSONSerialization.jsonObject(
+            with: Data(state.setupParamsJSON.utf8))) as? [String: Any]
+        let configPath = AppGroup.homeDirectory.appendingPathComponent("config.yaml").path
+        let configDigest = setupParams?["base"] == nil && setupParams?["options"] != nil
+            ? Self.configDigest(at: configPath) : nil
+        let bridge = ConcordBridge()
+        concordBridge = bridge
+        try bridge.open()
+        logConcord("session opened")
+        guard let interface = storedPhysicalInterface() else {
+            throw ConcordBridgeError.response("No physical interface available")
+        }
+        let interfaceResult = interface.withCString { concord_ios_set_interface($0) }
+        guard interfaceResult == 0 else {
+            throw ConcordBridgeError.response("Core rejected physical interface \(interface)")
+        }
+        logConcord("physical interface=\(interface)")
+        if !refreshSystemDNS(log: true) {
+            logConcord("system DNS unavailable")
+        }
+        let hello = try await bridge.request("core.hello", params: [
+            "protocol": ["min": 1, "max": 1],
+            "client": ["name": "FlClash iOS", "version": "0"],
+        ])
+        let server = hello["server"] as? [String: Any]
+        logConcord(
+            "hello protocol=\(hello["protocol"] ?? "?") implementation=\(server?["implementation"] ?? "?")"
+        )
+        _ = try await bridge.request("core.init", params: [
+            "home": AppGroup.homeDirectory.path,
+        ])
+        logConcord("core initialized")
+        let applied = try await bridge.request("config.apply", timeout: 30)
+        let warnings = applied["warnings"] as? [Any]
+        logConcord("config applied warnings=\(warnings?.count ?? 0)")
+        _ = try await bridge.request("engine.start")
+        Self.coreBooted = true
+        logConcord("engine started")
+
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
+        settings.mtu = NSNumber(value: 1500)
+        let ipv4 = NEIPv4Settings(addresses: [Self.address], subnetMasks: ["255.255.255.252"])
+        ipv4.includedRoutes = [.default()]
+        settings.ipv4Settings = ipv4
+        let dns = NEDNSSettings(servers: [Self.dns])
+        dns.matchDomains = [""]
+        dns.matchDomainsNoSearch = true
+        settings.dnsSettings = dns
+        try await settingsWriter.apply(base: settings, addresses: [], generation: generation,
+                                       using: setTunnelNetworkSettings)
+        logConcord("network settings applied")
+        guard let descriptor = tunnelFileDescriptor else {
+            throw ConcordBridgeError.response("Unable to locate utun fd")
+        }
+        let owned = dup(descriptor)
+        guard owned >= 0 else { throw ConcordBridgeError.response("Unable to duplicate utun fd") }
+        let handle = bridge.adopt(owned)
+        guard handle != 0 else { throw ConcordBridgeError.response("Core rejected utun fd") }
+        _ = try await bridge.request("tun.start", params: [
+            "source": ["kind": "inherited", "handle": handle],
+            "mtu": 1500,
+            "address": [Self.addressPrefix],
+            "dns": [Self.dns],
+        ])
+        Self.tunStarted = true
+        activeStack = "concord"
+        if let configDigest, let setupParams,
+           configDigest == Self.configDigest(at: configPath) {
+            startupConfig = (configDigest, setupParams)
+        }
+        lifecycle.record("ready stack=concord")
+        logConcord("tunnel ready descriptor=\(descriptor) handle=\(handle)")
+    }
+
     private static func configDigest(at path: String) -> String? {
         try? digestFile(at: path)
     }
@@ -390,13 +496,29 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         setvbuf(stderr, nil, _IONBF, 0)
     }
 
+    private func logConcord(_ message: String) {
+        tunnelLog.notice("[Concord] \(message, privacy: .public)")
+        fputs("[Concord] \(message)\n", stderr)
+    }
+
     override func stopTunnel(with reason: NEProviderStopReason) async {
+        let usedConcord = concordBridge != nil
+        pathMonitor?.cancel()
+        pathMonitor = nil
+        storePhysicalInterface(nil)
+        if let bridge = concordBridge {
+            concordBridge = nil
+            bridge.close()
+            logConcord("bridge closed")
+            let shutdown = await Task.detached(priority: .utility) {
+                concord_ios_shutdown()
+            }.value
+            logConcord("shutdown=\(shutdown == 0 ? "ok" : "failed")")
+        }
         let lifecycle = self.lifecycle
         self.lifecycle = nil
         reloads.setAccepting(false)
         coreReplies.close()
-        pathMonitor?.cancel()
-        pathMonitor = nil
         _ = await settingsWriter.end()
         startupConfig = nil
         activeStack = nil
@@ -405,11 +527,13 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         lifecycle?.record("stop reason=\(reason.rawValue)")
         tunnelLog.notice("stopTunnel: \(String(describing: reason))")
         fputs("[Swift stopTunnel] \(String(describing: reason))\n", stderr)
-        ClashCore.stopMemoryDiagnostics("tunnel_stop_\(reason.rawValue)")
+        if !usedConcord { ClashCore.stopMemoryDiagnostics("tunnel_stop_\(reason.rawValue)") }
         memoryPressureSource?.cancel()
         memoryPressureSource = nil
-        ClashCore.stopTun()
-        ClashCore.setEventListener(nil)
+        if !usedConcord {
+            ClashCore.stopTun()
+            ClashCore.setEventListener(nil)
+        }
         EventBuffer.shared.clear()
     }
 
@@ -449,6 +573,9 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 state["startupSetupParams"] = startupConfig.setupParams
             }
             state["tunStack"] = activeStack
+            if concordBridge != nil {
+                state["backend"] = "concord"
+            }
             return try? JSONSerialization.data(withJSONObject: state)
         case "config.setup.status":
             guard let token = (request["reloadOperation"] as? String).flatMap(UUID.init(uuidString:))
@@ -476,6 +603,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         default:
             break
         }
+
+        if concordBridge != nil { return call.error(.coreUnavailable) }
 
         guard Self.coreBooted else {
             call.trace("provider_rejected", lifecycle: lifecycle, failure: .coreUnavailable)
@@ -629,7 +758,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         pathMonitor?.cancel()
         pathMonitor = monitor
         let paths = AsyncStream<Bool> { continuation in
-            monitor.pathUpdateHandler = { path in
+            monitor.pathUpdateHandler = { [weak self] path in
                 let physical: String
                 if path.usesInterfaceType(.wifi) {
                     physical = "wifi"
@@ -641,6 +770,9 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                     physical = "none"
                 }
                 lifecycle.record("path satisfied=\(path.status == .satisfied) interface=\(physical)")
+                if path.status == .satisfied, let interface = Self.preferredPhysicalInterface(path) {
+                    self?.updatePhysicalInterface(interface, lifecycle: lifecycle)
+                }
                 if path.status == .satisfied && physical != "none" {
                     continuation.yield(true)
                     continuation.finish()
@@ -664,6 +796,88 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         guard ready else {
             throw NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
         }
+    }
+
+    private static func preferredPhysicalInterface(_ path: Network.NWPath) -> String? {
+        let interfaces = path.availableInterfaces.filter { !$0.name.hasPrefix("utun") }
+        let types: [Network.NWInterface.InterfaceType] = [.wifi, .cellular, .wiredEthernet]
+        for type in types where path.usesInterfaceType(type) {
+            if let interface = interfaces.first(where: { $0.type == type }) {
+                return interface.name
+            }
+        }
+        return interfaces.first(where: { types.contains($0.type) })?.name
+    }
+
+    private func storePhysicalInterface(_ name: String?) {
+        physicalInterfaceLock.lock()
+        physicalInterfaceName = name
+        if name == nil {
+            appliedSystemDNS = ""
+        }
+        physicalInterfaceLock.unlock()
+    }
+
+    private func storedPhysicalInterface() -> String? {
+        physicalInterfaceLock.lock()
+        defer { physicalInterfaceLock.unlock() }
+        return physicalInterfaceName
+    }
+
+    private func updatePhysicalInterface(_ name: String, lifecycle: TunnelLifecycle?) {
+        physicalInterfaceLock.lock()
+        let changed = physicalInterfaceName != name
+        physicalInterfaceName = name
+        physicalInterfaceLock.unlock()
+        if changed {
+            lifecycle?.record("physical_interface name=\(name)")
+        }
+        guard concord_ios_ready() else { return }
+        let result = name.withCString { concord_ios_set_interface($0) }
+        if result != 0 {
+            logConcord("physical interface rejected name=\(name)")
+        } else if changed {
+            logConcord("physical interface=\(name)")
+        }
+        if result == 0 {
+            _ = refreshSystemDNS(log: changed)
+        }
+    }
+
+    private static func physicalSystemDNS() -> String? {
+        var buffer = [CChar](repeating: 0, count: 512)
+        guard concord_system_dns(&buffer, buffer.count) > 0 else { return nil }
+        let servers = String(cString: buffer)
+            .split(separator: ",")
+            .map(String.init)
+            .filter { $0 != Self.dns && $0 != Self.dns6 }
+        return servers.isEmpty ? nil : servers.joined(separator: ",")
+    }
+
+    @discardableResult
+    private func refreshSystemDNS(log: Bool) -> Bool {
+        guard let servers = Self.physicalSystemDNS() else { return false }
+        physicalInterfaceLock.lock()
+        let unchanged = appliedSystemDNS == servers
+        if !unchanged {
+            appliedSystemDNS = servers
+        }
+        physicalInterfaceLock.unlock()
+        if unchanged { return true }
+        let result = servers.withCString { concord_ios_set_dns_servers($0) }
+        guard result == 0 else {
+            physicalInterfaceLock.lock()
+            if appliedSystemDNS == servers {
+                appliedSystemDNS = ""
+            }
+            physicalInterfaceLock.unlock()
+            logConcord("system DNS rejected")
+            return false
+        }
+        if log {
+            logConcord("system DNS servers=\(servers.split(separator: ",").count)")
+        }
+        return true
     }
 
     private static func subnetMask(prefix: Int) -> String {

@@ -38,6 +38,7 @@ flutter_args=(build ios --release --no-codesign)
 flutter_args+=(--dart-define-from-file=env.json ${build_args[@]+"${build_args[@]}"})
 if "$dry_run"; then
   printf 'Core: dart run bin/build_ios.dart --root %q\n' "$repo_root"
+  printf 'Concord: bash concord/tools/ios/build.sh\n'
   printf 'APP_ENV=%s flutter' "$app_env"
   printf ' %q' "${flutter_args[@]}"
   printf '\n'
@@ -60,5 +61,6 @@ PY
   dart pub get
   dart run bin/build_ios.dart --root "$repo_root"
 )
+bash concord/tools/ios/build.sh
 flutter "${flutter_args[@]}"
 python3 tool/distribution/release_tools.py record-ios --mode "$mode" ${record_args[@]+"${record_args[@]}"}

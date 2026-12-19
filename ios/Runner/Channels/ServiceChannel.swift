@@ -1,3 +1,4 @@
+import Darwin
 import Flutter
 import Foundation
 import NetworkExtension
@@ -49,6 +50,7 @@ class ServiceChannel: NSObject {
     private var ipcGeneration = 0
     private var ipcConnected = false
     private var runIntentRevision = 0
+    private var selfTestStarted = false
     private var onDemandSaveInFlight = false
     private var onDemandCompletions: [(Bool) -> Void] = []
     private var enableManagerRequested = false
@@ -98,7 +100,15 @@ class ServiceChannel: NSObject {
         os_log("ServiceChannel.%{public}@ called", call.method)
         switch call.method {
         case "init":
-            initManager(result: result)
+            initManager { [weak self] error in
+                let succeeded = (error as? String)?.isEmpty == true
+                result(error)
+                if succeeded {
+                    DispatchQueue.main.async {
+                        self?.applyConcordTestIntent()
+                    }
+                }
+            }
         case "syncState", "saveState":
             let json = call.arguments as? String ?? "{}"
             let error = persistSharedState(json)
@@ -137,6 +147,23 @@ class ServiceChannel: NSObject {
     }
 
     // MARK: - Manager lifecycle
+
+    private func applyConcordTestIntent() {
+        let environment = ProcessInfo.processInfo.environment
+        if environment["CONCORD_IOS_START"] == "1" {
+            start { [weak self] started in
+                guard (started as? Bool) == true,
+                      let delay = TimeInterval(environment["CONCORD_IOS_STOP_AFTER"] ?? ""),
+                      delay > 0
+                else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    self?.stop { _ in }
+                }
+            }
+        } else if environment["CONCORD_IOS_STOP"] == "1" {
+            stop { _ in }
+        }
+    }
 
     private func initManager(result: @escaping FlutterResult) {
         NETunnelProviderManager.loadAllFromPreferences { [weak self] managers, error in
@@ -243,6 +270,18 @@ class ServiceChannel: NSObject {
         } else if ipcConnected {
             disconnectIPC()
         }
+        if session.status == .connected {
+            if !selfTestStarted,
+               ProcessInfo.processInfo.environment["CONCORD_IOS_SELFTEST"] == "1"
+            {
+                selfTestStarted = true
+                DispatchQueue.global().asyncAfter(deadline: .now() + 1) { [weak self] in
+                    self?.runConcordSelfTest()
+                }
+            }
+        } else if session.status == .disconnected || session.status == .invalid {
+            selfTestStarted = false
+        }
         updateEventPump(connected: session.status == .connected)
         // Surface the NE-side failure reason into Dart (crash channel).
         if session.status == .disconnected, #available(iOS 16.0, *) {
@@ -270,6 +309,97 @@ class ServiceChannel: NSObject {
     }
 
     // MARK: - RPC bridge
+
+    private func runConcordSelfTest() {
+        logConcordSelfTest("BEGIN")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 15
+        configuration.waitsForConnectivity = false
+        let session = URLSession(configuration: configuration)
+        guard let url = URL(string: "https://www.baidu.com/") else { return }
+        session.dataTask(with: url) { [weak self] data, response, error in
+            if let error {
+                self?.logConcordSelfTest("HTTP_FAIL \(error.localizedDescription)")
+            } else if let response = response as? HTTPURLResponse {
+                self?.logConcordSelfTest(
+                    "HTTP_OK status=\(response.statusCode) bytes=\(data?.count ?? 0)")
+            } else {
+                self?.logConcordSelfTest("HTTP_FAIL no_response")
+            }
+            session.finishTasksAndInvalidate()
+        }.resume()
+        runConcordUDPDNSProbe()
+    }
+
+    private func runConcordUDPDNSProbe() {
+        let query = Data([
+            0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0,
+            3, 119, 119, 119, 5, 98, 97, 105, 100, 117, 3, 99, 111, 109, 0,
+            0, 1, 0, 1,
+        ])
+        let connection = NWConnection(
+            host: NWEndpoint.Host("223.5.5.5"), port: NWEndpoint.Port(rawValue: 53)!, using: .udp)
+        let queue = DispatchQueue(label: "toworld.concord.selftest.udp")
+        var finished = false
+        let finish: (String) -> Void = { [weak self] message in
+            queue.async {
+                guard !finished else { return }
+                finished = true
+                connection.cancel()
+                self?.logConcordSelfTest(message)
+            }
+        }
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                connection.send(
+                    content: query,
+                    completion: .contentProcessed { error in
+                        if let error {
+                            finish("UDP_DNS_FAIL send=\(error.localizedDescription)")
+                        }
+                    })
+            case .failed(let error):
+                finish("UDP_DNS_FAIL state=\(error.localizedDescription)")
+            default:
+                break
+            }
+        }
+        connection.receiveMessage { data, _, _, error in
+            if let error {
+                finish("UDP_DNS_FAIL receive=\(error.localizedDescription)")
+                return
+            }
+            guard let data, data.count >= 12 else {
+                finish("UDP_DNS_FAIL short=\(data?.count ?? 0)")
+                return
+            }
+            let bytes = [UInt8](data.prefix(12))
+            let id = UInt16(bytes[0]) << 8 | UInt16(bytes[1])
+            let answers = UInt16(bytes[6]) << 8 | UInt16(bytes[7])
+            finish("UDP_DNS_OK id=\(id) answers=\(answers) response=\(bytes[2] & 0x80 != 0)")
+        }
+        queue.asyncAfter(deadline: .now() + 10) {
+            finish("UDP_DNS_FAIL timeout")
+        }
+        connection.start(queue: queue)
+    }
+
+    private func logConcordSelfTest(_ message: String) {
+        os_log("[ConcordSelfTest] %{public}@", message)
+        let line = "[ConcordSelfTest] \(message)\n"
+        guard let data = line.data(using: .utf8) else { return }
+        try? FileManager.default.createDirectory(
+            at: AppGroup.homeDirectory, withIntermediateDirectories: true)
+        let path = AppGroup.homeDirectory.appendingPathComponent("ne_stderr.log").path
+        let descriptor = open(path, O_WRONLY | O_CREAT | O_APPEND, S_IRUSR | S_IWUSR)
+        guard descriptor >= 0 else { return }
+        data.withUnsafeBytes { bytes in
+            _ = Darwin.write(descriptor, bytes.baseAddress, bytes.count)
+        }
+        Darwin.close(descriptor)
+    }
 
     private func setXboardDirectAddresses(
         _ addresses: [String]?, result: @escaping FlutterResult
@@ -590,6 +720,9 @@ class ServiceChannel: NSObject {
                     return
                 }
                 do {
+                    UserDefaults(suiteName: AppGroup.identifier)?.set(
+                        ProcessInfo.processInfo.environment["CONCORD_IOS_EXPERIMENT"] == "1",
+                        forKey: AppGroup.concordIosExperimentKey)
                     let options = lifecycle.request.map { [AppGroup.vpnRunIDKey: $0 as NSString] }
                     lifecycle.record("start_dispatched")
                     try session.startVPNTunnel(options: options)
