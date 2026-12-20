@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -46,6 +47,7 @@ import 'package:prism_ui/common_button.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:riverpod/misc.dart' show ProviderListenable;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/app_paths.dart';
@@ -70,12 +72,48 @@ const _plan = DomainSubscription(
   downloadedBytes: 2 * 1024 * 1024 * 1024,
 );
 
-class _Core extends Mock implements CoreHandlerInterface {}
+class _CoreApi extends Mock implements CoreApi {}
+
+class _Core extends Mock implements CoreBackend {
+  @override
+  final CoreApi api = _CoreApi();
+}
 
 class _Gateway extends Mock implements FlClashGateway {}
 
+class _PendingGateway extends FlClashGateway {
+  _PendingGateway(this.result) : super(_unexpectedProviderRead);
+
+  final Future<void> result;
+  final calls = <({List<Proxy> proxies, String? testUrl})>[];
+
+  @override
+  Future<void> testProxies(List<Proxy> proxies, [String? testUrl]) {
+    calls.add((proxies: proxies, testUrl: testUrl));
+    return result;
+  }
+}
+
+T _unexpectedProviderRead<T>(ProviderListenable<T> provider) =>
+    throw StateError('Unexpected provider read: $provider');
+
 class _ImportNotifier extends ProfileImportNotifier {
   void fail() => state = const ImportState(status: ImportStatus.failed);
+}
+
+class _RefreshUserAuthNotifier extends FakeUserAuthNotifier {
+  _RefreshUserAuthNotifier({this.result = true, this.error}) : super(_member);
+
+  final bool result;
+  final Error? error;
+  int calls = 0;
+
+  @override
+  Future<bool> refreshSubscriptionInfo() async {
+    calls += 1;
+    if (error case final error?) throw error;
+    return result;
+  }
 }
 
 class _MemberInviteNotifier extends FakeInviteNotifier {
@@ -164,7 +202,9 @@ void main() {
     'other platforms check the shared Core without an iOS channel',
     () async {
       final core = _Core();
-      when(() => core.isInit).thenAnswer((_) async => true);
+      when(
+        () => core.api.engineStatus(),
+      ).thenAnswer((_) async => const EngineStatus(state: EngineState.running));
       final container = ProviderContainer(
         overrides: [
           memberUsesIosTunnelProvider.overrideWithValue(false),
@@ -179,7 +219,7 @@ void main() {
       final health = await container.read(memberCoreHealthProvider.future);
       expect(health.channelReady, isTrue);
       expect(health.coreReady, isTrue);
-      verify(() => core.isInit).called(1);
+      verify(() => core.api.engineStatus()).called(1);
     },
   );
 
@@ -236,6 +276,7 @@ void main() {
     await pumpXboard(
       tester,
       const XBoardIosShell(),
+      size: const Size(390, 844),
       overrides: [
         ...xboardBaseOverrides(iosTunnel: false),
         xboardUserProvider.overrideWith(() => FakeUserAuthNotifier(_member)),
@@ -261,23 +302,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('VPN tunnel'), findsNothing);
     expect(find.text('Connection'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('other platforms edit the shared TUN stack', (tester) async {
-    await pumpXboard(
-      tester,
-      const IosMemberNetworkSettings(),
-      overrides: xboardBaseOverrides(iosTunnel: false),
-    );
-    final context = tester.element(find.byType(IosMemberNetworkSettings));
-    final container = ProviderScope.containerOf(context);
-    final stackLabel = AppLocalizations.of(context).stackMode;
-    await tester.tap(find.text(stackLabel));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('System').last);
-    await tester.pumpAndSettle();
-    expect(container.read(patchClashConfigProvider).tun.stack, TunStack.system);
     expect(tester.takeException(), isNull);
   });
 
@@ -627,6 +651,7 @@ void main() {
     await pumpXboard(
       tester,
       const XBoardIosShell(),
+      size: const Size(390, 844),
       overrides: [
         ...xboardBaseOverrides(),
         xboardUserProvider.overrideWith(() => FakeUserAuthNotifier(_member)),
@@ -640,7 +665,6 @@ void main() {
         initProvider.overrideWithBuild((_, _) => true),
       ],
     );
-    tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(find.text('Member Plan'), findsOneWidget);
     expect(find.text('8.00 GB'), findsOneWidget);
@@ -716,6 +740,108 @@ void main() {
     expect(tester.widget<TextButton>(refresh).onPressed, isNotNull);
   });
 
+  testWidgets('member refresh reports success after syncing', (tester) async {
+    final user = _RefreshUserAuthNotifier();
+    const profile = Profile(id: 12, autoUpdateDuration: Duration.zero);
+    await pumpXboard(
+      tester,
+      const XBoardIosShell(),
+      overrides: [
+        ...xboardBaseOverrides(),
+        xboardUserProvider.overrideWith(() => user),
+        subscriptionInfoProvider.overrideWithBuild((_, _) => _plan),
+        iosManagedProfileProvider.overrideWith((_) => profile),
+        currentProfileProvider.overrideWithValue(profile),
+        initProvider.overrideWithBuild((_, _) => true),
+        noticeProvider.overrideWith(
+          () => FakeNoticeNotifier(const NoticeState()),
+        ),
+        profileImportProvider.overrideWith(_ImportNotifier.new),
+      ],
+    );
+
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Refresh membership and configuration'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(user.calls, 1);
+    expect(
+      find.text('Membership and configuration refreshed.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('member refresh reports a failed sync', (tester) async {
+    final user = _RefreshUserAuthNotifier(result: false);
+    const profile = Profile(id: 12, autoUpdateDuration: Duration.zero);
+    await pumpXboard(
+      tester,
+      const XBoardIosShell(),
+      overrides: [
+        ...xboardBaseOverrides(),
+        xboardUserProvider.overrideWith(() => user),
+        subscriptionInfoProvider.overrideWithBuild((_, _) => _plan),
+        iosManagedProfileProvider.overrideWith((_) => profile),
+        currentProfileProvider.overrideWithValue(profile),
+        initProvider.overrideWithBuild((_, _) => true),
+        noticeProvider.overrideWith(
+          () => FakeNoticeNotifier(const NoticeState()),
+        ),
+        profileImportProvider.overrideWith(_ImportNotifier.new),
+      ],
+    );
+
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Refresh membership and configuration'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(user.calls, 1);
+    expect(
+      find.text(
+        'Could not sync the membership configuration. Try refreshing again.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('member refresh reports an unexpected failure', (tester) async {
+    final user = _RefreshUserAuthNotifier(
+      error: StateError('membership unavailable'),
+    );
+    const profile = Profile(id: 12, autoUpdateDuration: Duration.zero);
+    await pumpXboard(
+      tester,
+      const XBoardIosShell(),
+      overrides: [
+        ...xboardBaseOverrides(),
+        xboardUserProvider.overrideWith(() => user),
+        subscriptionInfoProvider.overrideWithBuild((_, _) => _plan),
+        iosManagedProfileProvider.overrideWith((_) => profile),
+        currentProfileProvider.overrideWithValue(profile),
+        initProvider.overrideWithBuild((_, _) => true),
+        noticeProvider.overrideWith(
+          () => FakeNoticeNotifier(const NoticeState()),
+        ),
+        profileImportProvider.overrideWith(_ImportNotifier.new),
+      ],
+    );
+
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Refresh membership and configuration'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(user.calls, 1);
+    expect(
+      find.text(
+        'Could not sync the membership configuration. Try refreshing again.',
+      ),
+      findsWidgets,
+    );
+  });
+
   testWidgets(
     'managed sign-in asks the member to read the privacy information',
     (tester) async {
@@ -781,8 +907,6 @@ void main() {
         inviteProvider.overrideWith(_MemberInviteNotifier.new),
       ],
     );
-    tester.view.physicalSize = const Size(390, 844);
-    await tester.pumpAndSettle();
     final connectionBackground = tester
         .widgetList<DecoratedBox>(
           find.ancestor(
@@ -794,7 +918,9 @@ void main() {
         .whereType<ShapeDecoration>()
         .firstWhere((decoration) => decoration.gradient != null)
         .gradient;
-    await tester.tap(find.text('Renew on website'));
+    final renewButton = find.text('Renew on website');
+    await tester.ensureVisible(renewButton);
+    await tester.tap(renewButton);
     await tester.pumpAndSettle();
     expect(calls.single.method, 'launch');
     expect(calls.single.arguments['url'], website.toString());
@@ -849,17 +975,17 @@ void main() {
   ) async {
     final core = _Core();
     var reachesExtension = false;
-    const request = OutboundIpParams(
-      proxyName: 'Hong Kong 01',
-      urls: ['https://toworld.uk/cdn-cgi/trace'],
-      timeout: 6000,
-    );
-    registerFallbackValue(request);
-    when(() => core.outboundIp(any())).thenAnswer(
-      (_) async => const OutboundIpResult(
+    when(
+      () => core.api.outboundIp('Hong Kong 01', const [
+        iosManagedProbeUrl,
+      ], timeout: outboundIpTimeoutDuration.inMilliseconds),
+    ).thenAnswer(
+      (_) async => const OutboundIp(
         url: 'https://toworld.uk/cdn-cgi/trace',
         body: 'ip=203.0.113.24\nloc=HK\n',
         delay: 42,
+        chains: [],
+        stamp: RouteStampDto(epoch: 0, version: 0),
       ),
     );
     const node = Proxy(name: 'Hong Kong 01', type: 'Shadowsocks');
@@ -950,7 +1076,11 @@ void main() {
     await tester.tap(find.text('Check connection'));
     await tester.pumpAndSettle();
     expect(find.text('VPN extension did not respond'), findsWidgets);
-    verifyNever(() => core.outboundIp(any()));
+    verifyNever(
+      () => core.api.outboundIp('Hong Kong 01', const [
+        iosManagedProbeUrl,
+      ], timeout: outboundIpTimeoutDuration.inMilliseconds),
+    );
     reachesExtension = true;
     await tester.scrollUntilVisible(find.text('Check again'), 100);
     await tester.tap(find.text('Check again'));
@@ -959,10 +1089,11 @@ void main() {
     expect(find.text('Connection healthy'), findsOneWidget);
     expect(find.text('203.0.113.24'), findsOneWidget);
     expect(find.text('42 ms'), findsOneWidget);
-    final calls = verify(() => core.outboundIp(captureAny())).captured;
-    final called = calls.single as OutboundIpParams;
-    expect(called.urls, request.urls);
-    expect(called.proxyName, request.proxyName);
+    verify(
+      () => core.api.outboundIp('Hong Kong 01', const [
+        iosManagedProbeUrl,
+      ], timeout: outboundIpTimeoutDuration.inMilliseconds),
+    ).called(1);
     container.read(iosTunnelStatusProvider.notifier).update('disconnected');
     await tester.pumpAndSettle();
     expect(find.text('203.0.113.24'), findsNothing);
@@ -975,105 +1106,63 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets(
-    'managed lines report speed tests and can close during a retest',
-    (tester) async {
-      final core = _Core();
-      final pending = <String, Completer<Delay>>{};
-      registerFallbackValue(
-        const TestDelayParams(proxyName: '', testUrl: '', timeout: 0),
-      );
-      when(() => core.testDelay(any())).thenAnswer((invocation) {
-        final params = invocation.positionalArguments.single as TestDelayParams;
-        expect(params.testUrl, iosManagedProbeUrl);
-        return (pending[params.proxyName] = Completer<Delay>()).future;
-      });
-      const nodes = [
-        Proxy(name: 'Hong Kong 01', type: 'Shadowsocks'),
-        Proxy(name: 'Singapore 01', type: 'Shadowsocks'),
-      ];
-      const group = Group(
-        name: 'ToWorld',
-        type: GroupType.Selector,
-        all: nodes,
-        now: 'Hong Kong 01',
-      );
-      const profile = Profile(id: 42, autoUpdateDuration: Duration.zero);
-      await pumpXboard(
-        tester,
-        Builder(
-          builder: (context) => Center(
-            child: prism.TextButton(
-              onPressed: () => Navigator.of(context).push<void>(
-                PageRouteBuilder<void>(
-                  pageBuilder: (_, _, _) => const IosLinePage(),
-                ),
+  testWidgets('managed line test can finish after its page closes', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    final gateway = _PendingGateway(pending.future);
+    const nodes = [
+      Proxy(name: 'Hong Kong 01', type: 'Shadowsocks'),
+      Proxy(name: 'Singapore 01', type: 'Shadowsocks'),
+    ];
+    const group = Group(
+      name: 'ToWorld',
+      type: GroupType.Selector,
+      all: nodes,
+      now: 'Hong Kong 01',
+    );
+    const profile = Profile(id: 42, autoUpdateDuration: Duration.zero);
+    await pumpXboard(
+      tester,
+      Builder(
+        builder: (context) => Center(
+          child: prism.TextButton(
+            onPressed: () => Navigator.of(context).push<void>(
+              PageRouteBuilder<void>(
+                pageBuilder: (_, _, _) => const IosLinePage(),
               ),
-              child: const Text('Open lines'),
             ),
+            child: const Text('Open lines'),
           ),
         ),
-        overrides: [
-          currentProfileProvider.overrideWithValue(profile),
-          groupsProvider.overrideWithValue([group]),
-          iosManagedProfileProvider.overrideWith((_) => profile),
-          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          memberUsesIosTunnelProvider.overrideWithValue(true),
-        ],
-      );
-      tester.view.physicalSize = const Size(390, 844);
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('Open lines')),
-      );
-      container.read(iosTunnelStatusProvider.notifier).update('connected');
-      await tester.tap(find.text('Open lines'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Test line response times'));
-      await tester.pump();
-      expect(find.text('Testing line latency…'), findsOneWidget);
-      expect(pending.keys, unorderedEquals(nodes.map((proxy) => proxy.name)));
-      await tester.tap(
-        find.widgetWithText(prism.TextButton, 'Testing lines…'),
-        warnIfMissed: false,
-      );
-      await tester.pump();
-      verify(() => core.testDelay(any())).called(nodes.length);
-      for (final (index, proxy) in nodes.indexed) {
-        pending
-            .remove(proxy.name)!
-            .complete(
-              Delay(
-                name: proxy.name,
-                url: iosManagedProbeUrl,
-                value: 42 + index,
-              ),
-            );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await tester.pumpAndSettle();
-      expect(find.text('42 ms'), findsOneWidget);
-      expect(find.text('43 ms'), findsOneWidget);
-      expect(find.text('Testing completed.'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Delay test').first);
-      await tester.pump();
-      expect(pending.keys, ['Hong Kong 01']);
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-      pending
-          .remove('Hong Kong 01')!
-          .complete(
-            const Delay(
-              name: 'Hong Kong 01',
-              url: iosManagedProbeUrl,
-              value: 45,
-            ),
-          );
-      await tester.pumpAndSettle();
-      expect(find.byType(IosLinePage), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+      overrides: [
+        currentProfileProvider.overrideWithValue(profile),
+        groupsProvider.overrideWithValue([group]),
+        iosManagedProfileProvider.overrideWith((_) => profile),
+        flClashGatewayProvider.overrideWithValue(gateway),
+        memberUsesIosTunnelProvider.overrideWithValue(true),
+      ],
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Open lines')),
+    );
+    container.read(iosTunnelStatusProvider.notifier).update('connected');
+    await tester.tap(find.text('Open lines'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test line response times'));
+    await tester.pump();
+    expect(gateway.calls, hasLength(1));
+    expect(gateway.calls.single.proxies, nodes);
+    expect(gateway.calls.single.testUrl, iosManagedProbeUrl);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(IosLinePage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Chinese member copy matches the approved prototype', (
     tester,
@@ -1185,19 +1274,7 @@ void main() {
     expect(find.text('系统代理匹配域名'), findsNothing);
     expect(find.text('排除域名'), findsNothing);
     expect(container.read(vpnSettingProvider).systemProxy, isTrue);
-    final stackItem = find.byKey(const ValueKey('ios-member-tun-stack'));
-    Finder stackValue(String text) =>
-        find.descendant(of: stackItem, matching: find.text(text));
-    expect(stackValue('gVisor'), findsOneWidget);
-    await tester.ensureVisible(stackItem);
-    await tester.tap(stackValue('gVisor'));
-    await tester.pumpAndSettle();
-    expect(find.text('system'), findsNothing);
-    expect(find.text('mixed'), findsNothing);
-    await tester.tap(find.text('MIPS'));
-    await tester.pumpAndSettle();
-    expect(stackValue('MIPS'), findsOneWidget);
-    expect(container.read(vpnSettingProvider).iosTunStack, TunStack.mips);
+    expect(find.byKey(const ValueKey('ios-member-tun-stack')), findsNothing);
     navigator.pop();
     await tester.pumpAndSettle();
     navigator.pop();

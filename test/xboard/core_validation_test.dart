@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/core/controller.dart';
-import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/xboard/utils/xboard_core_validation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +13,14 @@ import 'package:path/path.dart' as p;
 
 import '../helpers/app_paths.dart';
 
-class _MockCoreInterface extends Mock implements CoreHandlerInterface {}
+class _MockCoreApi extends Mock implements CoreApi {}
+
+class _MockCoreBackend extends Mock implements CoreBackend {
+  _MockCoreBackend(this.api);
+
+  @override
+  final CoreApi api;
+}
 
 const _clashConfig = '''
 mixed-port: 7890
@@ -36,28 +43,27 @@ proxy-groups:
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _MockCoreInterface coreInterface;
+  late _MockCoreApi api;
   late CoreController core;
   late Directory root;
-  late Directory home;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('xboard_validation_');
     addTearDown(() => root.delete(recursive: true));
-    home = await useAppPaths(root);
-    coreInterface = _MockCoreInterface();
-    core = CoreController.scoped(coreInterface);
+    await useAppPaths(root);
+    api = _MockCoreApi();
+    core = CoreController.scoped(_MockCoreBackend(api));
   });
 
   group('iOS 共享校验文件', () {
     test('数据在共享目录中保持完整，成功后清理', () async {
       const content = '$_clashConfig# 订阅配置\r\n';
       late String sharedPath;
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         sharedPath = call.positionalArguments.single as String;
-        expect(p.isWithin(home.path, sharedPath), isTrue);
+        expect(p.isWithin(root.path, sharedPath), isTrue);
         expect(await File(sharedPath).readAsString(), content);
-        return null;
+        return const ConfigReadOutput();
       });
 
       expect(
@@ -76,12 +82,12 @@ void main() {
       final source = File(p.join(root.path, 'download.yaml'));
       await source.writeAsString(_clashConfig);
       late String sharedPath;
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         sharedPath = call.positionalArguments.single as String;
         expect(sharedPath, isNot(source.path));
-        expect(p.isWithin(home.path, sharedPath), isTrue);
+        expect(p.isWithin(root.path, sharedPath), isTrue);
         expect(await File(sharedPath).readAsString(), _clashConfig);
-        return null;
+        return const ConfigReadOutput();
       });
 
       expect(
@@ -100,9 +106,12 @@ void main() {
 
     test('Core 拒绝时原样返回错误并清理共享副本', () async {
       late String sharedPath;
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         sharedPath = call.positionalArguments.single as String;
-        return 'unsupported proxy type';
+        throw const CoreMethodException(
+          code: 'rejected',
+          message: 'unsupported proxy type',
+        );
       });
 
       expect(
@@ -122,7 +131,7 @@ void main() {
       await source.writeAsString(_clashConfig);
       final error = StateError('Core unavailable');
       late String sharedPath;
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         sharedPath = call.positionalArguments.single as String;
         throw error;
       });
@@ -146,14 +155,14 @@ void main() {
       final contents = <String>[];
       final entered = Completer<void>();
       final release = Completer<void>();
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         final path = call.positionalArguments.single as String;
         paths.add(path);
         contents.add(await File(path).readAsString());
         if (contents.length == 2) entered.complete();
         await release.future;
         expect(await File(path).exists(), isTrue);
-        return null;
+        return const ConfigReadOutput();
       });
 
       final validations = [
@@ -191,22 +200,20 @@ void main() {
         '-----END AGE ENCRYPTED FILE-----',
       );
       late String sharedPath;
-      when(() => coreInterface.decryptConfig(any(), any())).thenAnswer((
-        call,
-      ) async {
+      when(() => api.decryptConfig(any(), any())).thenAnswer((call) async {
         sharedPath = call.positionalArguments.first as String;
-        expect(p.isWithin(home.path, sharedPath), isTrue);
+        expect(p.isWithin(root.path, sharedPath), isTrue);
         expect(sharedPath, isNot(source.path));
         expect(
           await File(sharedPath).readAsString(),
           await source.readAsString(),
         );
-        return _clashConfig;
+        return const TextOutput(text: _clashConfig);
       });
-      when(() => coreInterface.validateConfig(any())).thenAnswer((call) async {
+      when(() => api.readConfig(any())).thenAnswer((call) async {
         expect(call.positionalArguments.single, sharedPath);
         expect(await File(sharedPath).readAsString(), _clashConfig);
-        return null;
+        return const ConfigReadOutput();
       });
 
       expect(
@@ -227,8 +234,8 @@ void main() {
   group('core 可达时', () {
     setUp(() {
       when(
-        () => coreInterface.validateConfig(any()),
-      ).thenAnswer((_) async => null);
+        () => api.readConfig(any()),
+      ).thenAnswer((_) async => const ConfigReadOutput());
     });
 
     test('校验交给 core，本地检查不插手', () async {
@@ -240,13 +247,16 @@ void main() {
       );
 
       expect(message, isEmpty);
-      verify(() => coreInterface.validateConfig(any())).called(1);
+      verify(() => api.readConfig(any())).called(1);
     });
 
     test('core 的拒绝原样返回', () async {
-      when(
-        () => coreInterface.validateConfig(any()),
-      ).thenAnswer((_) async => 'unsupport proxy type');
+      when(() => api.readConfig(any())).thenThrow(
+        const CoreMethodException(
+          code: 'rejected',
+          message: 'unsupport proxy type',
+        ),
+      );
 
       final message = await xboardValidateConfigDataWith(
         _clashConfig,
@@ -284,7 +294,7 @@ void main() {
         throwsA(isA<MessageException>()),
       );
       expect(await file.readAsString(), _clashConfig);
-      verifyNever(() => coreInterface.validateConfig(any()));
+      verifyNever(() => api.readConfig(any()));
     });
 
     test('不碰 core，合格的内容放行', () async {
@@ -298,8 +308,8 @@ void main() {
       );
 
       expect(message, isNull);
-      verifyNever(() => coreInterface.validateConfig(any()));
-      verifyNever(() => coreInterface.convertProxies(any()));
+      verifyNever(() => api.readConfig(any()));
+      verifyNever(() => api.convertSubscription(any()));
     });
 
     test('不合格的内容照样拒绝，而不是一律放行', () async {
@@ -313,16 +323,16 @@ void main() {
       );
 
       expect(message, isNotEmpty);
-      verifyNever(() => coreInterface.validateConfig(any()));
+      verifyNever(() => api.readConfig(any()));
     });
 
     test('带 age 密钥时仍然走 core：解密只有它做得了', () async {
       when(
-        () => coreInterface.decryptConfig(any(), any()),
-      ).thenAnswer((_) async => _clashConfig);
+        () => api.decryptConfig(any(), any()),
+      ).thenAnswer((_) async => const TextOutput(text: _clashConfig));
       when(
-        () => coreInterface.validateConfig(any()),
-      ).thenAnswer((_) async => null);
+        () => api.readConfig(any()),
+      ).thenAnswer((_) async => const ConfigReadOutput());
       final file = File(p.join(root.path, 'encrypted.yaml'));
       await file.writeAsString(
         '-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24\n'
@@ -336,9 +346,7 @@ void main() {
         reachable: () async => false,
       );
 
-      verify(
-        () => coreInterface.decryptConfig(any(), 'AGE-SECRET-KEY-1'),
-      ).called(1);
+      verify(() => api.decryptConfig(any(), 'AGE-SECRET-KEY-1')).called(1);
     });
   });
 

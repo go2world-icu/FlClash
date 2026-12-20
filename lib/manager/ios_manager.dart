@@ -1,12 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/ios_lifecycle.dart';
+import 'package:fl_clash/core/lib.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/android_manager.dart';
-import 'package:fl_clash/manager/tile_manager.dart';
-import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -17,9 +16,8 @@ import 'package:path/path.dart';
 /// The manager stack `lib/application.dart` builds on mobile. iOS has neither a
 /// VpnService nor a tile, so it takes the tunnel-backed manager — the upstream
 /// file names this one function rather than branching on the platform itself.
-Widget mobileManagerStack(Widget child) => system.isIOS
-    ? IosManager(child: child)
-    : AndroidManager(child: TileManager(child: child));
+Widget mobileManagerStack(Widget child) =>
+    system.isIOS ? IosManager(child: child) : AndroidManager(child: child);
 
 class IosManager extends ConsumerStatefulWidget {
   final Widget child;
@@ -36,18 +34,13 @@ class _IosContainerState extends ConsumerState<IosManager>
   void initState() {
     super.initState();
     ref.listenManual(sharedStateProvider, (prev, next) {
-      if (prev != next) {
-        if (prev?.needSyncSharedState != next.needSyncSharedState) {
-          service?.syncState(next.needSyncSharedState);
-        }
-      }
-    });
+      if (prev != next) service?.syncState(next);
+    }, fireImmediately: true);
     service?.addListener(this);
     _dumpTunnelLog();
   }
 
-  /// Print the PacketTunnel extension's captured stderr (Go panics, mihomo
-  /// logs) from the last tunnel launch into the flutter console.
+  /// Print the PacketTunnel extension's captured stderr into the flutter console.
   Future<void> _dumpTunnelLog() async {
     try {
       final homeDir = await appPath.homeDirPath;
@@ -62,41 +55,33 @@ class _IosContainerState extends ConsumerState<IosManager>
   }
 
   @override
-  Future<void> dispose() async {
+  void dispose() {
     service?.removeListener(this);
     super.dispose();
   }
 
   @override
-  void onServiceEvent(CoreEvent event) {
-    coreEventManager.sendEvent(event);
-    super.onServiceEvent(event);
-  }
-
-  @override
   void onServiceCrash(String message) {
-    coreEventManager.sendEvent(
-      CoreEvent(type: CoreEventType.crash, data: message),
-    );
+    commonPrint.log('VPN service crash: $message', logLevel: LogLevel.error);
     super.onServiceCrash(message);
   }
 
   @override
   void onServiceStatus(String status, int runTime) {
     ref.read(iosTunnelStatusProvider.notifier).update(status);
+    ref.read(runClockProvider.notifier).setRunning(status == 'connected');
+    if (status == 'connected') {
+      unawaited(ref.read(coreActionProvider.notifier).startCore());
+    } else if (status == 'disconnected' || status == 'invalid') {
+      if (coreLib case final lib?) unawaited(lib.detach());
+      ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    }
     commonPrint.log('vpn status: $status runTime: $runTime');
     // Reconcile UI state with NEVPNStatus — the tunnel can be toggled
     // outside the app (Settings, Shortcuts, on-demand rules, NE crash).
-    if (status == 'connected') {
-      // The Go core inside the NEProvider is now reachable — release any
-      // CoreHandlerInterface call that was waiting on coreLib's connected flag.
-      coreLib!.markConnected();
-    }
-    final setupAction = ref.read(setupActionProvider.notifier);
     if (status == 'connected' || status == 'disconnected') {
       _dumpNeStderrLog();
     }
-    setupAction.reconcileIosStatus(status, runTime);
     super.onServiceStatus(status, runTime);
   }
 

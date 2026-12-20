@@ -125,7 +125,6 @@ class IosManagedConnection {
         user.isAuthenticated &&
         !user.isLoading &&
         user.email == email &&
-        (!_ref.read(memberUsesIosTunnelProvider) || _ref.read(initProvider)) &&
         !_ref.read(safeModeProvider) &&
         !_ref.read(profileImportProvider).isImporting &&
         _ref.read(currentProfileProvider)?.id == profile.id &&

@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rust_api/rust_api.dart';
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'application.dart';
@@ -21,11 +21,13 @@ import 'common/window.dart';
 import 'manager/held_escape_guard.dart';
 import 'providers/http.dart';
 import 'state.dart';
+import 'xboard/startup.dart';
 
 void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      await initializeDateFormatting();
       if (Platform.isWindows || Platform.isLinux) {
         SharedPreferencesStorePlatform.instance = AtomicFilePreferencesStore(
           appPath.sharedPreferencesPath,
@@ -40,7 +42,7 @@ void main() {
         });
       };
       try {
-        await RustLib.init();
+        await xboardStartup();
         final version = await system.init(() => app!.getDeviceInfo());
         final container = await bootstrap.init(version);
         await FlClashHttpOverrides.trustCoreRoots();

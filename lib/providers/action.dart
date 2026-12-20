@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+
 import 'package:clock/clock.dart' show clock;
 import 'package:dio/dio.dart' show CancelToken, DioException;
 import 'package:fl_clash/core/desktop/privilege.dart';
@@ -23,6 +24,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/actions/setup_runtime.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -43,6 +45,7 @@ part 'actions/setup_apply.dart';
 part 'actions/setup_tun.dart';
 part 'actions/setup_restart.dart';
 part 'actions/setup_run.dart';
+part 'actions/setup_ios.dart';
 part 'actions/run_clock.dart';
 part 'actions/core_general.dart';
 part 'actions/backup.dart';

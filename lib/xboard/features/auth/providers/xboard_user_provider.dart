@@ -483,9 +483,9 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
     }
   }
 
-  Future<void> refreshSubscriptionInfo() async {
+  Future<bool> refreshSubscriptionInfo() async {
     if (!state.isAuthenticated) {
-      return;
+      return false;
     }
     final epoch = _sessionEpoch;
     state = state.copyWith(
@@ -501,65 +501,72 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
 
       try {
         final userModel = await ref.read(getUserInfoProvider.future);
-        if (epoch != _sessionEpoch) return;
+        if (epoch != _sessionEpoch) return false;
         final fetchedUser = _mapUser(userModel);
         await _storageService.saveDomainUser(fetchedUser);
-        if (epoch != _sessionEpoch) return;
+        if (epoch != _sessionEpoch) return false;
         userInfo = fetchedUser;
         ref.read(userInfoProvider.notifier).state = fetchedUser;
       } catch (e) {
         _logger.info('获取用户详细信息失败: $e');
       }
 
-      if (epoch != _sessionEpoch) return;
+      if (epoch != _sessionEpoch) return false;
       try {
         final subscriptionModel = await ref.read(
           getSubscriptionProvider.future,
         );
-        if (epoch != _sessionEpoch) return;
+        if (epoch != _sessionEpoch) return false;
         final fetchedSubscription = _mapSubscription(subscriptionModel);
         await _storageService.saveDomainSubscription(fetchedSubscription);
-        if (epoch != _sessionEpoch) return;
+        if (epoch != _sessionEpoch) return false;
         subscriptionData = fetchedSubscription;
         ref.read(subscriptionInfoProvider.notifier).state = fetchedSubscription;
       } catch (e) {
         _logger.info('获取订阅信息失败: $e');
       }
 
-      if (epoch != _sessionEpoch) return;
+      if (epoch != _sessionEpoch) return false;
       final refreshFailed = userInfo == null || subscriptionData == null;
+      state = state.copyWith(
+        userInfo: userInfo,
+        subscriptionInfo: subscriptionData,
+        membershipRefreshFailed: refreshFailed,
+      );
+      if (!refreshFailed) _logger.info('订阅信息已刷新');
+
+      var configRefreshed = true;
+      if (subscriptionData?.subscribeUrl.isNotEmpty == true) {
+        _logger.info('[手动刷新] 开始导入订阅配置');
+        _logger.info('[手动刷新] 使用强制刷新模式，跳过重复检测');
+        configRefreshed = await ref
+            .read(profileImportProvider.notifier)
+            .importSubscription(
+              subscriptionData!.subscribeUrl,
+              forceRefresh: true,
+              ownerEmail: state.email,
+            );
+        if (epoch != _sessionEpoch) return false;
+      } else {
+        _logger.info('[手动刷新] 订阅链接为空，跳过导入');
+      }
+      if (!ref.mounted) return false;
       state = state.copyWith(
         userInfo: userInfo,
         subscriptionInfo: subscriptionData,
         isLoading: false,
         membershipRefreshFailed: refreshFailed,
       );
-      if (!refreshFailed) _logger.info('订阅信息已刷新');
-
-      // 触发订阅导入流程
-      if (subscriptionData?.subscribeUrl.isNotEmpty == true) {
-        _logger.info('[手动刷新] 开始导入订阅配置');
-        _logger.info('[手动刷新] 使用强制刷新模式，跳过重复检测');
-        unawaited(
-          ref
-              .read(profileImportProvider.notifier)
-              .importSubscription(
-                subscriptionData!.subscribeUrl,
-                forceRefresh: true,
-                ownerEmail: state.email,
-              ),
-        );
-      } else {
-        _logger.info('[手动刷新] 订阅链接为空，跳过导入');
-      }
+      return !refreshFailed && configRefreshed;
     } catch (e) {
       _logger.info('刷新订阅信息出错: $e');
-      if (epoch != _sessionEpoch) return;
+      if (epoch != _sessionEpoch || !ref.mounted) return false;
       state = state.copyWith(
         isLoading: false,
         errorMessage: e.toString(),
         membershipRefreshFailed: true,
       );
+      return false;
     }
   }
 
@@ -586,26 +593,68 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
 
   Future<void> logout() async {
     _sessionEpoch++;
-    ref.read(profileImportProvider.notifier).cancelImport();
+    final email = state.email;
     _logger.info('用户登出');
+    try {
+      ref.read(profileImportProvider.notifier).cancelImport();
+    } catch (e, stackTrace) {
+      _logger.warning('取消订阅导入失败', e, stackTrace);
+    }
 
     // 先关代理再删配置：隧道还在跑的时候删掉 profile / App Group 配置，
     // 会留下一个没有配置可用的运行中隧道。
     await _stopProxy();
 
-    await XBoardSDK.instance.logout();
+    final sdk = XBoardSDK.instance;
+    if (sdk.isInitialized) {
+      try {
+        await sdk.logout();
+      } catch (e, stackTrace) {
+        _logger.warning('SDK 登出失败，继续清理本地登录态', e, stackTrace);
+      }
+    }
+    try {
+      await XBoardSDK.clearStoredToken();
+    } catch (e, stackTrace) {
+      _logger.warning('清除本地登录令牌失败', e, stackTrace);
+    }
     try {
       await XBoardConfig.clearPersistedRemoteConfiguration();
-    } catch (e) {
-      _logger.warning('清除远程面板配置失败', e);
+    } catch (e, stackTrace) {
+      _logger.warning('清除远程面板配置失败', e, stackTrace);
     }
-    XBoardSDK.instance.dispose();
-    XBoardConfig.reset();
-    ref.invalidate(xboardSdkProvider);
-    final email = state.email;
-    await _storageService.clearAuthData();
-    if (!await _storageService.getRememberPassword()) {
-      await _storageService.clearSavedCredentials();
+    try {
+      sdk.dispose();
+    } catch (e, stackTrace) {
+      _logger.warning('释放 SDK 失败', e, stackTrace);
+    }
+    try {
+      XBoardConfig.reset();
+    } catch (e, stackTrace) {
+      _logger.warning('重置面板配置失败', e, stackTrace);
+    }
+    try {
+      ref.invalidate(xboardSdkProvider);
+    } catch (e, stackTrace) {
+      _logger.warning('重置 SDK Provider 失败', e, stackTrace);
+    }
+    try {
+      final result = await _storageService.clearAuthData();
+      if (result.dataOrNull != true) {
+        _logger.warning('清理账号缓存未全部成功', result.exceptionOrNull);
+      }
+    } catch (e, stackTrace) {
+      _logger.warning('清理账号缓存失败', e, stackTrace);
+    }
+    try {
+      if (!await _storageService.getRememberPassword()) {
+        final result = await _storageService.clearSavedCredentials();
+        if (result.dataOrNull != true) {
+          _logger.warning('清理保存的登录凭据未全部成功', result.exceptionOrNull);
+        }
+      }
+    } catch (e, stackTrace) {
+      _logger.warning('清理保存的登录凭据失败', e, stackTrace);
     }
 
     // 清理 xboard 导入的订阅配置 + App Group 残留文件

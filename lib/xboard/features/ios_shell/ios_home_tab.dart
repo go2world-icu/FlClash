@@ -99,21 +99,52 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
 
   Future<void> _refresh() async {
     if (_refreshing) return;
+    final strings = context.iosMemberStrings;
     setState(() {
       _refreshing = true;
       _refreshFailed = false;
     });
+    var refreshed = false;
+    String? failure;
     try {
       final initialization = ref.read(initializationProvider);
       if (!initialization.isReady) {
         await ref.read(initializationProvider.notifier).refresh();
         if (!mounted) return;
       }
-      await ref.read(xboardUserProvider.notifier).refreshSubscriptionInfo();
-    } catch (_) {
+      refreshed = await ref
+          .read(xboardUserProvider.notifier)
+          .refreshSubscriptionInfo();
+      if (!refreshed && mounted) {
+        final user = ref.read(xboardUserProvider);
+        final importer = ref.read(profileImportProvider);
+        failure = user.membershipRefreshFailed
+            ? strings.accountSyncFailed
+            : importer.lastResult?.errorMessage ??
+                  importer.message ??
+                  strings.membershipSyncFailed;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Membership refresh failed: $error',
+        logLevel: LogLevel.error,
+      );
       if (mounted) setState(() => _refreshFailed = true);
+      failure = strings.membershipSyncFailed;
     } finally {
       if (mounted) setState(() => _refreshing = false);
+    }
+    if (!mounted) return;
+    if (refreshed) {
+      dialogs.showBanner(
+        strings.membershipRefreshed,
+        level: BannerLevel.success,
+      );
+    } else {
+      dialogs.showBanner(
+        failure ?? strings.membershipSyncFailed,
+        level: BannerLevel.error,
+      );
     }
   }
 
@@ -168,7 +199,6 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     final starting = native == 'connecting' || native == 'reasserting';
     final stopping = native == 'disconnecting';
     final canStop = connected || starting || isRunning;
-    final initializing = isIos && !ref.watch(initProvider);
     final (importing, importFailed) = ref.watch(
       profileImportProvider.select(
         (state) => (state.isImporting, state.status == ImportStatus.failed),
@@ -206,7 +236,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         ? strings.waitingForResponse
         : connected
         ? null
-        : syncPending || initializing
+        : syncPending
         ? strings.syncing
         : ready
         ? strings.syncedAndReady
@@ -297,11 +327,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
                   onPressed:
                       _switching ||
                           stopping ||
-                          (!canStop &&
-                              (!ready ||
-                                  syncPending ||
-                                  initializing ||
-                                  safeMode))
+                          (!canStop && (!ready || syncPending || safeMode))
                       ? null
                       : () => _setRunning(!canStop),
                   icon: GlyphIcon(

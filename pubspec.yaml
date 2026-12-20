@@ -22,6 +22,7 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
   shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
   shared_preferences_platform_interface: ^2.4.2
   json_annotation: ^4.12.0
   file_picker: ^13.3.3
@@ -59,6 +60,15 @@ dependencies:
     path: plugins/prism_ui
   setup:
     path: plugins/setup
+  board_sdk:
+    path: lib/sdk/board_sdk
+  http: ^1.1.0
+  flutter_markdown: ^0.7.4+1
+  flutter_widget_from_html_core: ^0.17.1
+  uuid: ^4.4.0
+  web_socket_channel: ^3.0.3
+  socks5_proxy: ^2.1.2
+  qr: ^4.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -81,6 +91,7 @@ dev_dependencies:
 flutter:
   generate: true
   assets:
+    - assets/config/
     - assets/data/
     - assets/fonts/
     - assets/images/

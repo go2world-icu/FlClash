@@ -86,6 +86,16 @@ class _ApplyRecordingSetupAction extends SetupAction {
   }
 }
 
+class _ProfileChangeSetupAction extends SetupAction {
+  int fullSetups = 0;
+
+  @override
+  Future<bool> fullSetup() async {
+    fullSetups++;
+    return true;
+  }
+}
+
 class _RecordingProxiesAction extends ProxiesAction {
   final delays = <Delay>[];
   int groupUpdates = 0;
@@ -182,6 +192,7 @@ Future<ProviderContainer> _pumpCoreManager(
   WidgetTester tester,
   CoreController core, {
   List<Override> overrides = const [],
+  bool? isIOS,
 }) async {
   final container = ProviderContainer(
     overrides: [coreHandlerProvider.overrideWithValue(core), ...overrides],
@@ -196,7 +207,7 @@ Future<ProviderContainer> _pumpCoreManager(
           globalState.measure = Measure.of(context, 1);
           return BannerHost(stacked: false, topInset: 0, child: child!);
         },
-        home: const CoreManager(child: SizedBox()),
+        home: CoreManager(child: const SizedBox(), isIOS: isIOS),
       ),
     ),
   );
@@ -2441,6 +2452,36 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('iOS profile selection waits for the tunnel setup', (
+    tester,
+  ) async {
+    final harness = _harness();
+    final setup = _ProfileChangeSetupAction();
+    final previous = Profile.normal(label: 'previous');
+    final next = Profile.normal(label: 'next');
+    final container = await _pumpCoreManager(
+      tester,
+      harness.mocks.controller,
+      isIOS: true,
+      overrides: [
+        initProvider.overrideWithBuild((_, _) => true),
+        profilesProvider.overrideWith(() => TestProfiles([previous, next])),
+        currentProfileIdProvider.overrideWithBuild((_, _) => previous.id),
+        setupStateProvider.overrideWith((_, _) => _nullProfileSetupState),
+        setupActionProvider.overrideWith(() => setup),
+      ],
+    );
+
+    container.read(currentProfileIdProvider.notifier).value = next.id;
+    await tester.pump();
+    await tester.pump();
+
+    expect(container.read(currentProfileIdProvider), next.id);
+    expect(setup.fullSetups, 0);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   group('profile switch failure', () {
     // A dashboard's `mixed-port: 0` over the settings these tests keep.

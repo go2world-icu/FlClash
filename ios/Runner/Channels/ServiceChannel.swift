@@ -9,21 +9,8 @@ import os.log
 
 /// NE-backed implementation of the `com.follow.clash/service` channel.
 ///
-/// Mirrors the android `ServicePlugin` semantics consumed by
-/// `lib/plugins/service.dart`:
-/// - `init` loads/creates the NETunnelProviderManager
-/// - `invokeAction` forwards Action JSON over `sendProviderMessage`
-/// - `start`/`stop` toggle the tunnel
-/// - `syncState`/`saveState` persist SharedState JSON into the App Group
-/// - inbound `event` delivers core events (pumped from the NE ring buffer),
-///   `crash` reports fatal errors, `status` reports NEVPNStatus transitions
-///
-/// It serves two channels. Upstream split the core calls onto their own
-/// `com.follow.clash/core` channel (on a background queue) so the android UI
-/// does not stall behind them; iOS has to answer on both names or every core
-/// call throws `MissingPluginException` — `proxies`, `getIsInit`, the event
-/// pump — while `ping` and `getCoreState` keep working, which is what makes
-/// that failure hard to place.
+/// Service calls own VPN state and shared configuration. The Core channel
+/// forwards JSON-RPC frames to PacketTunnel's Concord session.
 class ServiceChannel: NSObject {
     static let name = "com.follow.clash/service"
     static let coreName = "com.follow.clash/core"
@@ -41,19 +28,16 @@ class ServiceChannel: NSObject {
     private let coreChannel: FlutterMethodChannel
     private var manager: NETunnelProviderManager?
     private var statusObserver: NSObjectProtocol?
-    private var eventTimer: Timer?
-    private var eventSeq = 0
-    private var eventStream = ""
-    private var eventPumpGeneration = 0
-    private var pumpInFlight = false
     private let pendingCoreReplies = CoreIPCPending<Data>()
     private var ipcGeneration = 0
     private var ipcConnected = false
     private var runIntentRevision = 0
     private var selfTestStarted = false
+    private var lastNotifiedStatus: String?
     private var onDemandSaveInFlight = false
     private var onDemandCompletions: [(Bool) -> Void] = []
     private var enableManagerRequested = false
+    private var concordTestIntentApplied = false
 
     private var session: NETunnelProviderSession? {
         manager?.connection as? NETunnelProviderSession
@@ -93,7 +77,6 @@ class ServiceChannel: NSObject {
         if let observer = statusObserver {
             NotificationCenter.default.removeObserver(observer)
         }
-        eventTimer?.invalidate()
     }
 
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -149,6 +132,8 @@ class ServiceChannel: NSObject {
     // MARK: - Manager lifecycle
 
     private func applyConcordTestIntent() {
+        guard !concordTestIntentApplied else { return }
+        concordTestIntentApplied = true
         let environment = ProcessInfo.processInfo.environment
         if environment["CONCORD_IOS_START"] == "1" {
             start { [weak self] started in
@@ -282,7 +267,8 @@ class ServiceChannel: NSObject {
         } else if session.status == .disconnected || session.status == .invalid {
             selfTestStarted = false
         }
-        updateEventPump(connected: session.status == .connected)
+        guard lastNotifiedStatus != status else { return }
+        lastNotifiedStatus = status
         // Surface the NE-side failure reason into Dart (crash channel).
         if session.status == .disconnected, #available(iOS 16.0, *) {
             session.fetchLastDisconnectError { [weak self] error in
@@ -463,12 +449,16 @@ class ServiceChannel: NSObject {
             switch reply {
             case .success(let data): result(FlutterStandardTypedData(bytes: data))
             case .failure(let error):
-                result(core ? FlutterStandardTypedData(bytes: call.error(error)) : nil)
+                if core {
+                    let response = CoreIPCRequest.encode([
+                        "jsonrpc": "2.0", "id": body["id"] ?? NSNull(),
+                        "error": ["code": -32603, "message": error.rawValue],
+                    ])
+                    result(FlutterStandardTypedData(bytes: response))
+                } else {
+                    result(nil)
+                }
             }
-        }
-        if core && method == "config.setup" {
-            submitReload(call, body: body, reply: deliver)
-            return
         }
         var data = bytes
         if body["id"] == nil {
@@ -518,104 +508,6 @@ class ServiceChannel: NSObject {
         } catch {
             call.trace("runner_send_error", lifecycle: lifecycle, nativeError: error as NSError, persist: true)
             pendingCoreReplies.finish(ticket, .failure(.ipcSendFailed))
-        }
-    }
-
-    private func submitReload(
-        _ call: CoreIPCRequest, body: [String: Any],
-        reply: @escaping (Result<Data, CoreIPCFailure>) -> Void
-    ) {
-        let operation = UUID().uuidString
-        let generation = ipcGeneration
-        let start = ProcessInfo.processInfo.systemUptime
-        let expires = start + call.coreDeadline()
-        let acceptanceTimeout: TimeInterval = 5
-        var request = body
-        request["id"] = call.id
-        request["reloadOperation"] = operation
-        request["reloadAcceptBefore"] = start + acceptanceTimeout
-        sendIPC(call, data: CoreIPCRequest.encode(request), timeout: acceptanceTimeout) { [weak self] response in
-            guard let self, self.ipcGeneration == generation else {
-                reply(.failure(.vpnNotConnected))
-                return
-            }
-            let acceptanceError: CoreIPCFailure?
-            switch response {
-            case .success(let bytes):
-                guard let envelope = CoreIPCRequest.decode(bytes) else {
-                    reply(.failure(.ipcInvalidReply))
-                    return
-                }
-                if envelope["reloadAccepted"] == nil && envelope["error"] is [String: Any] {
-                    reply(.success(bytes))
-                    return
-                }
-                guard envelope["reloadAccepted"] as? String == operation else {
-                    reply(.failure(.ipcInvalidReply))
-                    return
-                }
-                acceptanceError = nil
-            case .failure(let failure):
-                guard failure == .ipcTimeout || failure == .ipcEmptyReply else {
-                    reply(.failure(failure))
-                    return
-                }
-                acceptanceError = failure
-            }
-            self.pollReload(call, operation: operation, generation: generation, expires: expires,
-                            acceptanceError: acceptanceError, reply: reply)
-        }
-    }
-
-    private func pollReload(
-        _ call: CoreIPCRequest, operation: String, generation: Int, expires: TimeInterval,
-        acceptanceError: CoreIPCFailure?, interval: TimeInterval = 0.5,
-        reply: @escaping (Result<Data, CoreIPCFailure>) -> Void
-    ) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + interval) { [weak self] in
-            guard let self, self.ipcGeneration == generation else {
-                reply(.failure(.vpnNotConnected))
-                return
-            }
-            let timeLeft = expires - ProcessInfo.processInfo.systemUptime
-            guard timeLeft > 0 else {
-                call.trace("runner_reload_deadline", lifecycle: self.runnerLifecycle, failure: .reloadPending)
-                reply(.failure(.reloadPending))
-                return
-            }
-            let poll = CoreIPCRequest(method: "config.setup.status", id: call.id)
-            let data = CoreIPCRequest.encode(["method": poll.method, "id": poll.id ?? "-", "reloadOperation": operation])
-            self.sendIPC(poll, data: data, timeout: min(5, timeLeft)) { response in
-                var stillRunning = false
-                switch response {
-                case .success(let bytes):
-                    guard let object = CoreIPCRequest.decode(bytes) else {
-                        reply(.failure(.ipcInvalidReply))
-                        return
-                    }
-                    switch object["reloadState"] as? String {
-                    case "running": stillRunning = true
-                    case "missing":
-                        reply(.failure(acceptanceError ?? .reloadUnknown))
-                        return
-                    case nil where object["id"] as? String == call.id && object["result"] != nil:
-                        call.trace("runner_reload_result", lifecycle: self.runnerLifecycle, persist: true)
-                        reply(.success(bytes))
-                        return
-                    default:
-                        reply(.failure(.ipcInvalidReply))
-                        return
-                    }
-                case .failure(let error):
-                    guard error == .ipcTimeout || error == .ipcEmptyReply || error == .ipcSendFailed else {
-                        reply(.failure(error))
-                        return
-                    }
-                }
-                self.pollReload(call, operation: operation, generation: generation, expires: expires,
-                                acceptanceError: stillRunning ? nil : acceptanceError,
-                                interval: min(2, interval * 2), reply: reply)
-            }
         }
     }
 
@@ -720,9 +612,6 @@ class ServiceChannel: NSObject {
                     return
                 }
                 do {
-                    UserDefaults(suiteName: AppGroup.identifier)?.set(
-                        ProcessInfo.processInfo.environment["CONCORD_IOS_EXPERIMENT"] == "1",
-                        forKey: AppGroup.concordIosExperimentKey)
                     let options = lifecycle.request.map { [AppGroup.vpnRunIDKey: $0 as NSString] }
                     lifecycle.record("start_dispatched")
                     try session.startVPNTunnel(options: options)
@@ -859,50 +748,6 @@ class ServiceChannel: NSObject {
             return ""
         } catch {
             return error.localizedDescription
-        }
-    }
-
-    // MARK: - Event pump
-
-    private func updateEventPump(connected: Bool) {
-        if connected {
-            guard eventTimer == nil else { return }
-            eventSeq = 0
-            eventStream = ""
-            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-                self?.pumpEvents()
-            }
-            RunLoop.main.add(timer, forMode: .common)
-            eventTimer = timer
-        } else {
-            eventTimer?.invalidate()
-            eventTimer = nil
-            eventPumpGeneration += 1
-            pumpInFlight = false
-        }
-    }
-
-    private func pumpEvents() {
-        guard session?.status == .connected, !pumpInFlight else { return }
-        let id = UUID().uuidString
-        let call = CoreIPCRequest(method: "getEvents", id: id)
-        let data = CoreIPCRequest.encode([
-            "method": call.method, "id": id, "data": eventSeq, "stream": eventStream,
-        ])
-        pumpInFlight = true
-        let generation = eventPumpGeneration
-        sendIPC(call, data: data, timeout: 3) { [weak self] response in
-            guard let self, self.eventPumpGeneration == generation else { return }
-            self.pumpInFlight = false
-            guard let bytes = try? response.get(), let root = CoreIPCRequest.decode(bytes),
-                  let seq = root["seq"] as? Int, let events = root["events"] as? [String]
-            else { return }
-            for event in events {
-                self.channel.invokeMethod(
-                    "event", arguments: FlutterStandardTypedData(bytes: Data(event.utf8)))
-            }
-            self.eventSeq = seq
-            self.eventStream = root["stream"] as? String ?? ""
         }
     }
 

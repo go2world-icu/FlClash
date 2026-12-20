@@ -15,11 +15,13 @@ import 'package:path/path.dart';
 /// (see the merge runbook's deliberate divergences). `lib/common/path.dart` —
 /// an upstream file — keeps one call instead of all of this.
 Future<Directory> forkDataDir(
-  Future<Directory> Function() supportDirectory,
-) async {
-  if (system.isIOS) {
-    final containerPath = await app!.getContainerPath();
-    if (containerPath == null) {
+  Future<Directory> Function() supportDirectory, {
+  bool? isIOS,
+  Future<String?> Function()? containerPath,
+}) async {
+  if (isIOS ?? system.isIOS) {
+    final container = await (containerPath ?? app!.getContainerPath)();
+    if (container == null) {
       // App Group entitlement missing/not signed — the NE extension will
       // NOT be able to see profiles written here.
       commonPrint.log(
@@ -28,12 +30,44 @@ Future<Directory> forkDataDir(
       );
       return _appSubdirectory(await supportDirectory());
     }
-    final dir = Directory(join(containerPath, appName));
+    final dir = Directory(join(container, appName));
     await dir.create(recursive: true);
+    await _ensureWritableDirectory(
+      Directory(join(dir.path, profilesDirectoryName)),
+    );
+    await _ensureWritableDirectory(Directory(join(dir.path, 'xboard')));
     commonPrint.log('homeDir: ${dir.path}');
     return dir;
   }
   return _appSubdirectory(await supportDirectory());
+}
+
+Future<void> _ensureWritableDirectory(Directory directory) async {
+  if (!await directory.exists()) {
+    if (FileSystemEntity.typeSync(directory.path) ==
+        FileSystemEntityType.file) {
+      await File(directory.path).delete();
+    }
+    await directory.create(recursive: true);
+    return;
+  }
+  final probe = File(join(directory.path, '.write-probe-$pid'));
+  try {
+    await probe.writeAsString('', flush: true);
+    await probe.delete();
+    return;
+  } on FileSystemException {
+    await probe.delete().then((_) {}, onError: (_) {});
+  }
+  if (!await directory.list(followLinks: false).isEmpty) {
+    commonPrint.log(
+      'Unwritable directory is not empty: ${directory.path}',
+      logLevel: LogLevel.warning,
+    );
+    return;
+  }
+  await directory.delete();
+  await directory.create(recursive: true);
 }
 
 Future<Directory> forkTempDir(

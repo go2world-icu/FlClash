@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/ios_lifecycle.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -15,13 +14,6 @@ import 'member_connection.dart';
 class IosMemberNetworkSettings extends ConsumerWidget {
   const IosMemberNetworkSettings({super.key});
 
-  static String _stackLabel(TunStack stack) => switch (stack) {
-    TunStack.mips => 'MIPS',
-    TunStack.gvisor => 'gVisor',
-    TunStack.system => 'System',
-    TunStack.mixed => 'Mixed',
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
@@ -36,18 +28,6 @@ class IosMemberNetworkSettings extends ConsumerWidget {
     );
     final overrides = patch.tunOverride;
     final overrideKeys = patch.tunOverrideKeys;
-    final stack = isIos
-        ? ref.watch(
-            vpnSettingProvider.select((state) => state.effectiveIosTunStack),
-          )
-        : tun.stack;
-    final activeStack = isIos
-        ? ref.watch(
-            iosCoreBootProvider.select(
-              (state) => state.asData?.value?.tunStack,
-            ),
-          )
-        : null;
     final bypassPrivate = ref.watch(
       networkSettingProvider.select((state) => state.bypassPrivateRoute),
     );
@@ -128,39 +108,6 @@ class IosMemberNetworkSettings extends ConsumerWidget {
       title: l.network,
       sections: [
         generateSection(
-          title: l.options,
-          items: [
-            IosMemberSettingRow(
-              key: const ValueKey('ios-member-tun-stack'),
-              title: l.stackMode,
-              value: _stackLabel(stack),
-              onPressed: () async {
-                final result = await pickIosMemberSetting(
-                  context,
-                  title: l.stackMode,
-                  options: isIos
-                      ? const [TunStack.gvisor, TunStack.mips]
-                      : TunStack.values,
-                  label: _stackLabel,
-                );
-                if (!context.mounted || result == null) return;
-                if (isIos) {
-                  ref
-                      .read(vpnSettingProvider.notifier)
-                      .update((state) => state.copyWith(iosTunStack: result));
-                } else {
-                  updateTun((tun) => tun.copyWith(stack: result));
-                }
-              },
-            ),
-            if (activeStack == 'gvisor' || activeStack == 'mips')
-              DecorationListItem(
-                title: Text(strings.activeTunStack),
-                trailing: Text(activeStack == 'mips' ? 'MIPS' : 'gVisor'),
-              ),
-          ],
-        ),
-        generateSection(
           title: l.tun,
           items: [
             IosMemberSettingRow(
@@ -199,7 +146,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                 }
               },
             ),
-            if (stack == TunStack.mips)
+            if (!isIos)
               IosMemberSettingRow(
                 title: l.congestionController,
                 value:

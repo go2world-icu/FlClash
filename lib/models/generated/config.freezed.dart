@@ -2438,7 +2438,7 @@ as double?,
 /// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; List<String> get proxyMatchDomains;@JsonKey(unknownEnumValue: TunStack.gvisor) TunStack get iosTunStack; bool get ipv6; bool get allowBypass; bool get dnsHijacking; AccessControlProps get accessControlProps;
+ bool get enable; bool get systemProxy; List<String> get proxyMatchDomains; bool get ipv6; bool get allowBypass; bool get dnsHijacking; AccessControlProps get accessControlProps;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2452,20 +2452,20 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as VpnProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.proxyMatchDomains, _this.proxyMatchDomains)&&(identical(other.iosTunStack, _this.iosTunStack) || other.iosTunStack == _this.iosTunStack)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.proxyMatchDomains, _this.proxyMatchDomains)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnProps;
-  return Object.hash(runtimeType,_this.enable,_this.systemProxy,const DeepCollectionEquality().hash(_this.proxyMatchDomains),_this.iosTunStack,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.accessControlProps);
+  return Object.hash(runtimeType,_this.enable,_this.systemProxy,const DeepCollectionEquality().hash(_this.proxyMatchDomains),_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.accessControlProps);
 }
 
 @override
 String toString() {
   final _this = this as VpnProps;
-  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, proxyMatchDomains: ${_this.proxyMatchDomains}, iosTunStack: ${_this.iosTunStack}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, accessControlProps: ${_this.accessControlProps})';
+  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, proxyMatchDomains: ${_this.proxyMatchDomains}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, accessControlProps: ${_this.accessControlProps})';
 }
 
 
@@ -2476,7 +2476,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, List<String> proxyMatchDomains,@JsonKey(unknownEnumValue: TunStack.gvisor) TunStack iosTunStack, bool ipv6, bool allowBypass, bool dnsHijacking, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, List<String> proxyMatchDomains, bool ipv6, bool allowBypass, bool dnsHijacking, AccessControlProps accessControlProps
 });
 
 
@@ -2493,13 +2493,12 @@ class _$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? proxyMatchDomains = null,Object? iosTunStack = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? accessControlProps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? proxyMatchDomains = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? accessControlProps = null,}) {
   return _then(VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,proxyMatchDomains: null == proxyMatchDomains ? _self.proxyMatchDomains : proxyMatchDomains // ignore: cast_nullable_to_non_nullable
-as List<String>,iosTunStack: null == iosTunStack ? _self.iosTunStack : iosTunStack // ignore: cast_nullable_to_non_nullable
-as TunStack,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
+as List<String>,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
 as bool,allowBypass: null == allowBypass ? _self.allowBypass : allowBypass // ignore: cast_nullable_to_non_nullable
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
@@ -2597,10 +2596,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains, @JsonKey(unknownEnumValue: TunStack.gvisor)  TunStack iosTunStack,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.iosTunStack,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
   return orElse();
 
 }
@@ -2618,10 +2617,10 @@ return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ios
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains, @JsonKey(unknownEnumValue: TunStack.gvisor)  TunStack iosTunStack,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
-return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.iosTunStack,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2638,10 +2637,10 @@ return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ios
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains, @JsonKey(unknownEnumValue: TunStack.gvisor)  TunStack iosTunStack,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  List<String> proxyMatchDomains,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.iosTunStack,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.accessControlProps);case _:
   return null;
 
 }
@@ -2653,7 +2652,7 @@ return $default(_that.enable,_that.systemProxy,_that.proxyMatchDomains,_that.ios
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true,  List<String> proxyMatchDomains = const [], @JsonKey(unknownEnumValue: TunStack.gvisor) this.iosTunStack = TunStack.gvisor, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.accessControlProps = defaultAccessControlProps}): _proxyMatchDomains = proxyMatchDomains;
+  const _VpnProps({this.enable = true, this.systemProxy = true,  List<String> proxyMatchDomains = const [], this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.accessControlProps = defaultAccessControlProps}): _proxyMatchDomains = proxyMatchDomains;
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -2665,7 +2664,6 @@ class _VpnProps implements VpnProps {
   return EqualUnmodifiableListView(_proxyMatchDomains);
 }
 
-@override@JsonKey(unknownEnumValue: TunStack.gvisor) final  TunStack iosTunStack;
 @override@JsonKey() final  bool ipv6;
 @override@JsonKey() final  bool allowBypass;
 @override@JsonKey() final  bool dnsHijacking;
@@ -2684,18 +2682,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.proxyMatchDomains, _proxyMatchDomains)&&(identical(other.iosTunStack, iosTunStack) || other.iosTunStack == iosTunStack)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.proxyMatchDomains, _proxyMatchDomains)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,systemProxy,const DeepCollectionEquality().hash(_proxyMatchDomains),iosTunStack,ipv6,allowBypass,dnsHijacking,accessControlProps);
+    return Object.hash(runtimeType,enable,systemProxy,const DeepCollectionEquality().hash(_proxyMatchDomains),ipv6,allowBypass,dnsHijacking,accessControlProps);
 }
 
 @override
 String toString() {
-    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, proxyMatchDomains: $proxyMatchDomains, iosTunStack: $iosTunStack, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, accessControlProps: $accessControlProps)';
+    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, proxyMatchDomains: $proxyMatchDomains, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, accessControlProps: $accessControlProps)';
 }
 
 
@@ -2706,7 +2704,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, List<String> proxyMatchDomains,@JsonKey(unknownEnumValue: TunStack.gvisor) TunStack iosTunStack, bool ipv6, bool allowBypass, bool dnsHijacking, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, List<String> proxyMatchDomains, bool ipv6, bool allowBypass, bool dnsHijacking, AccessControlProps accessControlProps
 });
 
 
@@ -2723,13 +2721,12 @@ class __$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? proxyMatchDomains = null,Object? iosTunStack = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? accessControlProps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? proxyMatchDomains = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? accessControlProps = null,}) {
   return _then(_VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,proxyMatchDomains: null == proxyMatchDomains ? _self._proxyMatchDomains : proxyMatchDomains // ignore: cast_nullable_to_non_nullable
-as List<String>,iosTunStack: null == iosTunStack ? _self.iosTunStack : iosTunStack // ignore: cast_nullable_to_non_nullable
-as TunStack,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
+as List<String>,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
 as bool,allowBypass: null == allowBypass ? _self.allowBypass : allowBypass // ignore: cast_nullable_to_non_nullable
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable

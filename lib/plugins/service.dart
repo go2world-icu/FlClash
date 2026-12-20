@@ -3,11 +3,14 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/channels/ffi_channel.dart';
+import 'package:fl_clash/core/api/channels/ios_channel.dart';
 import 'package:fl_clash/core/api/frame_channel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'ios_service.dart';
 
 /// Actual options and start time published together by the native service.
 typedef ServiceRun = ({VpnOptions options, DateTime startedAt});
@@ -73,7 +76,9 @@ class Service {
 
   @visibleForTesting
   static SessionFrameChannel Function({void Function(int session)? onSession})
-  framesFactory = FfiFrameChannel.new;
+  framesFactory = defaultTargetPlatform == TargetPlatform.iOS
+      ? IosFrameChannel.new
+      : FfiFrameChannel.new;
 
   /// The frames of the Core's JSON-RPC session.
   late final SessionFrameChannel frames = framesFactory(
@@ -174,6 +179,7 @@ class Service {
           _dispatch('usage report', (listener) => listener.onUsageKept());
           break;
         default:
+          if (dispatchIosServiceCall(call, List.of(_listeners))) return null;
           throw MissingPluginException();
       }
     });
@@ -297,4 +303,4 @@ class Service {
   }
 }
 
-Service? get service => system.isAndroid ? Service() : null;
+Service? get service => system.isMobile ? Service() : null;

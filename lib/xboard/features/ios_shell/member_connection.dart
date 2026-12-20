@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/ios_lifecycle.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +36,8 @@ final memberCoreHealthProvider = FutureProvider<MemberCoreHealth>((ref) async {
   try {
     return (
       channelReady: true,
-      coreReady: await ref.read(coreHandlerProvider).isInit,
+      coreReady: (await ref.read(coreHandlerProvider).api.engineStatus()).state ==
+          EngineState.running,
     );
   } catch (_) {
     return (channelReady: false, coreReady: false);

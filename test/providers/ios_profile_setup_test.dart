@@ -1,19 +1,15 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
-import 'package:fl_clash/core/controller.dart';
-import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
@@ -21,8 +17,6 @@ import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/test_profiles.dart';
-
-class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -62,7 +56,6 @@ proxy-groups:
 rules:
   - MATCH,Proxy
 ''');
-    final core = _MockCoreHandlerInterface();
     final scoped = ProviderContainer(
       overrides: [
         profilesProvider.overrideWith(() => TestProfiles([profile])),
@@ -77,7 +70,6 @@ rules:
             ),
           ),
         ),
-        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       ],
     );
     addTearDown(scoped.dispose);
@@ -92,6 +84,5 @@ rules:
     expect(config['proxy-groups'].single['name'], 'Proxy');
     expect(config['rules'], ['DOMAIN,added.test,Proxy', 'MATCH,Proxy']);
     expect(prepared.params.base, isNull);
-    verifyZeroInteractions(core);
   });
 }

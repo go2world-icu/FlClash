@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/plugins/service.dart';
@@ -11,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 class _Listener with ServiceListener, IosServiceListener {
   final statuses = <(String, int)>[];
   final crashes = <String>[];
-  final events = <CoreEvent>[];
 
   @override
   void onServiceStatus(String status, int runTime) =>
@@ -19,9 +17,6 @@ class _Listener with ServiceListener, IosServiceListener {
 
   @override
   void onServiceCrash(String message) => crashes.add(message);
-
-  @override
-  void onServiceEvent(CoreEvent event) => events.add(event);
 }
 
 class _ThrowingListener with ServiceListener, IosServiceListener {
@@ -36,7 +31,6 @@ class _ThrowingListener with ServiceListener, IosServiceListener {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('$packageName/service');
-  const coreChannel = MethodChannel('$packageName/core');
   const codec = StandardMethodCodec();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -50,63 +44,17 @@ void main() {
 
   tearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
-    messenger.setMockMethodCallHandler(coreChannel, null);
   });
 
-  test('iOS Core rejects empty, malformed, and mismatched replies', () async {
-    const call = CoreMethodCall(method: CoreMethod.message, id: 'current');
-    Future<CoreMethodResponse> resolve(String body) {
-      messenger.setMockMethodCallHandler(coreChannel, (request) async {
-        expect(request.method, 'invokeMethod');
-        expect(jsonDecode(request.arguments as String), call.toJson());
-        return Uint8List.fromList(utf8.encode(body));
-      });
-      return invokeIosCoreMethod(call);
-    }
-
-    for (final (body, code) in [
-      ('', 'ipc_empty_reply'),
-      ('[', 'ipc_invalid_reply'),
-      ('{"id":"current"}', 'ipc_invalid_reply'),
-      ('{"id":"old","result":null}', 'ipc_invalid_reply'),
-    ]) {
-      await expectLater(
-        resolve(body),
-        throwsA(
-          isA<CoreMethodException>()
-              .having((error) => error.code, 'code', code)
-              .having(isUnansweredCoreError, 'unanswered', isTrue),
-        ),
-      );
-    }
-    expect((await resolve('{"id":"current","result":"ok"}')).result, 'ok');
-    final large = 'x' * (50 * 1024);
-    expect((await resolve('{"id":"current","result":"$large"}')).result, large);
-  });
-
-  test('iOS status and shared Core events use the same handler', () async {
+  test('iOS status and crash reach service listeners', () async {
     final listener = _Listener();
     Service().addListener(listener);
     addTearDown(() => Service().removeListener(listener));
 
     await emit('status', jsonEncode({'status': 'connected', 'runTime': 123}));
-    await emit(
-      'event',
-      Uint8List.fromList(
-        utf8.encode(
-          jsonEncode(
-            const CoreMethodCall(
-              method: CoreMethod.message,
-              arguments: {'type': 'log', 'data': 'core log'},
-            ).toJson(),
-          ),
-        ),
-      ),
-    );
     await emit('crash', 'tunnel failed');
 
     expect(listener.statuses, [('connected', 123)]);
-    expect(listener.events.single.data, 'core log');
     expect(listener.crashes, ['tunnel failed']);
   });
 
@@ -171,18 +119,32 @@ void main() {
 
   test('headless state uses the existing shared-state JSON contract', () async {
     const state = SharedState(
+      setupParams: SetupParams(
+        selectedMap: {},
+        options: CoreOptions(testUrl: ''),
+      ),
       stopTip: 'stopTip',
       startTip: 'startTip',
-      localNetworkTip: 'localNetworkTip',
       currentProfileName: 'profile',
       stopText: 'stop',
       onlyStatisticsProxy: true,
     );
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'saveState');
-      expect(jsonDecode(call.arguments as String), state.toJson());
+      expect(jsonDecode(call.arguments as String), jsonDecode(jsonEncode(state)));
       return '';
     });
     expect(await Service().saveState(state), isEmpty);
+  });
+
+  test('iOS start and stop call the VPN service', () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    expect(await Service().startTunnel(), isTrue);
+    expect(await Service().stopTunnel(), isTrue);
+    expect(calls, ['start', 'stop']);
   });
 }

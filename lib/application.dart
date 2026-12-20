@@ -7,10 +7,13 @@ import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
+import 'package:fl_clash/manager/ios_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/xboard/bridge.dart';
+import 'package:fl_clash/xboard/config_check.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -44,7 +47,7 @@ Widget buildManagerStack({
             child: HotKeyManager(child: ProxyManager(child: state)),
           ),
         )
-      : AndroidManager(child: state);
+      : mobileManagerStack(state);
   return AppEnvManager(
     child: LocaleManager(child: ThemeManager(child: platformState)),
   );
@@ -70,6 +73,7 @@ class ApplicationState extends ConsumerState<Application> {
     super.initState();
     SystemNavigator.setFrameworkHandlesBack(true);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
+      preloadXBoard(ref);
       if (globalState.navigatorKey.currentContext != null) {
         await bootstrap.attach();
       } else {
@@ -162,6 +166,8 @@ class ApplicationState extends ConsumerState<Application> {
           localizationsDelegates: const [
             appLocalizationsDelegate,
             AppUiLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
           ],
           builder: (context, child) {
@@ -204,7 +210,7 @@ class ApplicationState extends ConsumerState<Application> {
                 child: prismApp,
               );
       },
-      child: const HomePage(),
+      child: usesIosMemberPanel ? buildXBoardHome() : const HomePage(),
     );
   }
 

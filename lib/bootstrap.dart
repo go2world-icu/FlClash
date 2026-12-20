@@ -6,11 +6,13 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/migration.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/navigation.dart';
@@ -181,9 +183,15 @@ class Bootstrap {
       );
     }
     logPort = globalState.addLog;
-    await _container.read(coreActionProvider.notifier).startCore();
+    if (system.isIOS) {
+      await CoreController.initGeo();
+      final problem = await service?.init() ?? '';
+      if (problem.isNotEmpty) throw StateError(problem);
+    } else {
+      await _container.read(coreActionProvider.notifier).startCore();
+    }
     try {
-      if (!_bootDecision.isDegraded) {
+      if (!_bootDecision.isDegraded && !system.isIOS) {
         await _container.read(setupActionProvider.notifier).initStatus();
       }
     } finally {

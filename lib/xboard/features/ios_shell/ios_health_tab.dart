@@ -73,12 +73,10 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       if (tunnelReady && line != null && mounted && revision == _revision) {
         final reply = await ref
             .read(coreHandlerProvider)
-            .outboundIp(
-              OutboundIpParams(
-                proxyName: line,
-                urls: const [iosManagedProbeUrl],
-                timeout: outboundIpTimeoutDuration.inMilliseconds,
-              ),
+            .api.outboundIp(
+              line,
+              const [iosManagedProbeUrl],
+              timeout: outboundIpTimeoutDuration.inMilliseconds,
             );
         if (reply.error == null && reply.url == iosManagedProbeUrl) {
           final candidate = IpInfo.fromCloudflareTrace(reply.body);

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/features/profile/profile.dart';
@@ -305,19 +306,20 @@ class XBoardProfileImportService {
         'coreStatus=$coreStatus, groupsCount=${groupsBefore.length}',
       );
 
-      // 3. 使用 silence 模式直接应用配置（新路由系统中 homeScaffoldKey 不可用）
-      // needSetupProvider 的监听器会触发 handleChangeProfile，但因为 commonScaffoldState
-      // 未 mounted 会失败，所以我们在这里手动用 silence 模式触发
-      _logger.info('📋 使用 silence 模式应用配置...');
       try {
-        await _ref.read(flClashGatewayProvider).applyProfile();
-        _logger.info('✅ 配置应用成功');
-        // [DIAGNOSTIC] applyProfile 成功后再检查 groups
-        final groupsAfter = _ref.read(groupsProvider);
-        _logger.info(
-          '🔍 [DIAGNOSTIC] applyProfile后: groupsCount=${groupsAfter.length}, '
-          'groups=${groupsAfter.map((g) => g.name).toList()}',
-        );
+        if (!system.isIOS || coreStatus == CoreStatus.connected) {
+          _logger.info('📋 使用 silence 模式应用配置...');
+          await _ref.read(flClashGatewayProvider).applyProfile();
+          _logger.info('✅ 配置应用成功');
+          // [DIAGNOSTIC] applyProfile 成功后再检查 groups
+          final groupsAfter = _ref.read(groupsProvider);
+          _logger.info(
+            '🔍 [DIAGNOSTIC] applyProfile后: groupsCount=${groupsAfter.length}, '
+            'groups=${groupsAfter.map((g) => g.name).toList()}',
+          );
+        } else {
+          _logger.info('iOS 隧道未连接，配置已保存，将在连接时应用');
+        }
       } catch (e, stackTrace) {
         _logger.error('❌ 配置应用失败', e, stackTrace);
         // 不抛出异常，因为配置已经保存了

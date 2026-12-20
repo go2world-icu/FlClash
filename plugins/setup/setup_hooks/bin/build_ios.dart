@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:setup_hooks/setup_hooks.dart';
 
 /// Builds every iOS Core slice and bundles them into
 /// `libclash/ios/Mobile.xcframework`.
@@ -42,12 +41,5 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  for (final target in Target.forPlatform('ios')) {
-    stdout.writeln('Building iOS core: $target');
-    await buildPlatform(BuildRequest(rootDir: repoRoot, target: target));
-  }
-
-  stdout.writeln(
-    'Built ${p.join(repoRoot, 'libclash', 'ios', 'Mobile.xcframework')}',
-  );
+  stdout.writeln('iOS core is built by concord/tools/ios/build.sh');
 }

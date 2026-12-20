@@ -123,9 +123,11 @@ class CoreLib extends CoreBackend {
         elapsed('vpnOptions');
       }
       try {
-        syncError = await _service.syncState(
-          globalState.container.read(sharedStateProvider),
-        );
+        syncError = system.isIOS
+            ? ''
+            : await _service.syncState(
+                globalState.container.read(sharedStateProvider),
+              );
       } finally {
         elapsed('syncState');
       }
@@ -136,6 +138,10 @@ class CoreLib extends CoreBackend {
     if (syncError.isNotEmpty) {
       _disconnect();
       throw StateError(syncError);
+    }
+    if (system.isIOS && revision != _lifecycleRevision) {
+      _disconnect();
+      return _superseded(revision);
     }
     if (_closed) {
       return _superseded(revision);
@@ -179,6 +185,8 @@ class CoreLib extends CoreBackend {
     );
   }
 
+  Future<CoreLifecycleResult> detach() => _enqueue(_stop);
+
   @override
   Future<CoreLifecycleResult> close() {
     return _closeOperation ??= _close();
@@ -196,4 +204,4 @@ class CoreLib extends CoreBackend {
   Service get androidService => _service;
 }
 
-CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
+CoreLib? get coreLib => system.isMobile ? CoreLib() : null;

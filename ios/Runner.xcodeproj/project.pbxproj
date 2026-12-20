@@ -17,7 +17,6 @@
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		4104B653B1D1F653946E0568 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2EAFD32F93BCF4412DC4EBE3 /* Foundation.framework */; };
 		6B5789FE4FDB5C93880E8DA5 /* EventBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */; };
-		742B939CF953A0C37C678203 /* Mobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B203D511F8CF9AEDF9C08552 /* Mobile.xcframework */; };
 		A17E2B08F32D408F99C47701 /* ConcordIOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */; };
 		A17E2B08F32D408F99C47703 /* ConcordBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17E2B08F32D408F99C47704 /* ConcordBridge.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -29,7 +28,6 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		ABDA15EB5AE447A54E55004F /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 343A9A2B294387E110C50232 /* NetworkExtension.framework */; };
 		B2A465F9CA59F2AEB12F4E2A /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3EE3E9B09305176D02FE506 /* PacketTunnelProvider.swift */; };
-		C2B204201D4BFA220A244DBE /* ClashCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D5E64154348264B24E5455 /* ClashCore.swift */; };
 		D62AFF4DF1A3B2F612212A75 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0D2D89CF02D447E3B9CF11AA /* libresolv.tbd */; };
 		E5B87563A1FF9A2621B753D6 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D96539CDFE2575E7DB7D05BB /* Pods_RunnerTests.framework */; };
 		F59C8CEECCFB0A996F187F57 /* PacketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7C2E9762BFF97E1A62AD2C00 /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -117,9 +115,7 @@
 		A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; name = ConcordIOS.xcframework; path = ../libclash/ios/ConcordIOS.xcframework; sourceTree = "<group>"; };
 		A17E2B08F32D408F99C47704 /* ConcordBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConcordBridge.swift; sourceTree = "<group>"; };
 		A9CB66E105B4DA5F0DADE401 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
-		A9D5E64154348264B24E5455 /* ClashCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClashCore.swift; sourceTree = "<group>"; };
 		AEC6F0C3636CD03E4118403E /* PacketTunnel-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "PacketTunnel-Bridging-Header.h"; sourceTree = "<group>"; };
-		B203D511F8CF9AEDF9C08552 /* Mobile.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; name = Mobile.xcframework; path = ../libclash/ios/Mobile.xcframework; sourceTree = "<group>"; };
 		D96539CDFE2575E7DB7D05BB /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC10000000000000000000A1 /* ServiceChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceChannel.swift; sourceTree = "<group>"; };
 		FC10000000000000000000A2 /* AppChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChannel.swift; sourceTree = "<group>"; };
@@ -131,7 +127,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				4104B653B1D1F653946E0568 /* Foundation.framework in Frameworks */,
-				742B939CF953A0C37C678203 /* Mobile.xcframework in Frameworks */,
 				A17E2B08F32D408F99C47701 /* ConcordIOS.xcframework in Frameworks */,
 				ABDA15EB5AE447A54E55004F /* NetworkExtension.framework in Frameworks */,
 				D62AFF4DF1A3B2F612212A75 /* libresolv.tbd in Frameworks */,
@@ -162,7 +157,6 @@
 			isa = PBXGroup;
 			children = (
 				A3EE3E9B09305176D02FE506 /* PacketTunnelProvider.swift */,
-				A9D5E64154348264B24E5455 /* ClashCore.swift */,
 				A17E2B08F32D408F99C47704 /* ConcordBridge.swift */,
 				522998A87B737E0EB48E6BEF /* SharedStateStore.swift */,
 				03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */,
@@ -242,7 +236,6 @@
 				93D6F9BA47225066C3A2D27F /* Pods_Runner.framework */,
 				D96539CDFE2575E7DB7D05BB /* Pods_RunnerTests.framework */,
 				DE02B6BFE9FEB0B6FC4155CF /* iOS */,
-				B203D511F8CF9AEDF9C08552 /* Mobile.xcframework */,
 				A17E2B08F32D408F99C47702 /* ConcordIOS.xcframework */,
 				343A9A2B294387E110C50232 /* NetworkExtension.framework */,
 				0D2D89CF02D447E3B9CF11AA /* libresolv.tbd */,
@@ -306,7 +299,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 0F1946A8E3194EABFD4188E9 /* Build configuration list for PBXNativeTarget "PacketTunnel" */;
 			buildPhases = (
-				B9B14E1947C26C9F4945FF5A /* Build Go Core */,
+				B9B14E1947C26C9F4945FF5A /* Check Concord Core */,
 				7012B3AD0DCD2D02757A8DA9 /* Sources */,
 				06FF72CF994B8674106D1481 /* Frameworks */,
 				0F1359762A6F624CFFDFDC35 /* Resources */,
@@ -493,7 +486,7 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
 		};
-		B9B14E1947C26C9F4945FF5A /* Build Go Core */ = {
+		B9B14E1947C26C9F4945FF5A /* Check Concord Core */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -502,14 +495,14 @@
 			);
 			inputPaths = (
 			);
-			name = "Build Go Core";
+			name = "Check Concord Core";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "if [ -d \"${SRCROOT}/../libclash/ios/Mobile.xcframework\" ]; then exit 0; fi\necho \"error: libclash/ios/Mobile.xcframework is missing - build with flutter build ios so the setup build hook produces it\" >&2\nexit 1";
+			shellScript = "if [ -d \"${SRCROOT}/../libclash/ios/ConcordIOS.xcframework\" ]; then exit 0; fi\necho \"error: libclash/ios/ConcordIOS.xcframework is missing - run concord/tools/ios/build.sh\" >&2\nexit 1";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -527,7 +520,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2A465F9CA59F2AEB12F4E2A /* PacketTunnelProvider.swift in Sources */,
-				C2B204201D4BFA220A244DBE /* ClashCore.swift in Sources */,
 				A17E2B08F32D408F99C47703 /* ConcordBridge.swift in Sources */,
 				811CBFB94E36BCC363DC136E /* SharedStateStore.swift in Sources */,
 				6B5789FE4FDB5C93880E8DA5 /* EventBuffer.swift in Sources */,

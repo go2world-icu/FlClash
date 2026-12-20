@@ -106,6 +106,8 @@ class IosMemberStrings {
   String get readyToConnect => _text('Ready to connect', '准备就绪');
   String get refreshMembership =>
       _text('Refresh membership and configuration', '刷新套餐和配置');
+  String get membershipRefreshed =>
+      _text('Membership and configuration refreshed.', '套餐和配置已刷新。');
   String get refreshToSync =>
       _text('Refresh to sync your managed configuration.', '请刷新并同步托管配置。');
   String get remainingData => _text('Remaining data', '剩余流量');

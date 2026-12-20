@@ -3,6 +3,7 @@ part of '../action.dart';
 @Riverpod(keepAlive: true)
 class SetupAction extends _$SetupAction
     with _SetupTunAuthorization, _SetupRestart, _SetupTailnet {
+  Ref get _iosRef => ref;
   @override
   CoreController get _core => ref.read(coreHandlerProvider);
 
@@ -72,7 +73,8 @@ class SetupAction extends _$SetupAction
     _clock.setRunning(running);
   }
 
-  late final _RunDispatch _dispatch = switch (ref.read(safeModeProvider)
+  late final _RunDispatch _dispatch = switch (system.isIOS ||
+          ref.read(safeModeProvider)
       ? null
       : _core.androidService) {
     final service? => _AndroidRun(this, ref, service),
@@ -218,6 +220,9 @@ class SetupAction extends _$SetupAction
   });
 
   Future<bool> setRunning(bool running, {bool initialize = false}) {
+    if (system.isIOS) {
+      return running ? startSelectedIosProfile() : stopIosTunnel();
+    }
     if (running &&
         !initialize &&
         !ref.read(initProvider) &&
@@ -698,8 +703,13 @@ class SetupAction extends _$SetupAction
   Future<BuiltProfile> getProfile({
     required SetupState setupState,
     required ConfigInputs inputs,
+    Map<String, dynamic>? localConfig,
   }) {
-    return _profileBuilder.build(setupState: setupState, inputs: inputs);
+    return _profileBuilder.build(
+      setupState: setupState,
+      inputs: inputs,
+      localConfig: localConfig,
+    );
   }
 
   Future<String> getProfileWithId(int profileId) async {

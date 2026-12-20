@@ -1,121 +1,66 @@
 part of '../action.dart';
 
-Map<String, dynamic> _readIosProfile(String path) {
-  final decoded = loadPlainYaml(File(path).readAsStringSync());
-  if (decoded is! Map<String, dynamic> || decoded.isEmpty) {
-    throw const FormatException('Empty or invalid iOS profile');
-  }
-  return decoded;
-}
-
-String _iosProfileDigest(String yaml) =>
-    sha256.convert(utf8.encode(yaml)).toString();
-
 class PreparedIosProfile {
-  const PreparedIosProfile._(this.yaml, this._receipt);
+  const PreparedIosProfile(this.yaml, this.params);
 
   final String yaml;
-  final _IosProfileReceipt _receipt;
-  SetupParams get params => _receipt.params;
+  final SetupParams params;
 }
 
-typedef _IosProfileReceipt = ({
-  String digest,
-  String md5,
-  ConfigCounts counts,
-  _SetupInputs inputs,
-  SetupParams params,
-});
-
-Future<bool> _waitForIosDisconnect(Ref ref) async {
-  bool isIdle(String status) => status == 'disconnected' || status == 'invalid';
-  if (isIdle(ref.read(iosTunnelStatusProvider))) return true;
-  final idle = Completer<bool>();
-  final subscription = ref.listen(iosTunnelStatusProvider, (_, status) {
-    if (isIdle(status) && !idle.isCompleted) idle.complete(true);
-  });
-  try {
-    return await idle.future.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => false,
+extension IosProfileSetup on SetupAction {
+  Future<bool> startSelectedIosProfile() async {
+    final profile = _iosRef.read(currentProfileProvider);
+    if (profile == null) return false;
+    final file = await profile.file;
+    final built = await prepareIosProfile(
+      profile.id,
+      _iosRef.read(patchClashConfigProvider),
+      file.path,
     );
-  } finally {
-    subscription.close();
+    await appPath.ensureProviderDirs(profile.id);
+    await File(
+      await appPath.configFilePath,
+    ).writeAsStringAtomically(built.yaml);
+    final problem = await service?.saveState(
+      _iosRef.read(sharedStateProvider).copyWith(setupParams: built.params),
+    );
+    if (problem == null || problem.isNotEmpty) return false;
+    return startPreparedIosProfile(built);
   }
-}
 
-extension _IosProfileSetup on SetupAction {
-  Future<PreparedIosProfile> _prepareIosProfile(
-    Ref ref,
+  Future<PreparedIosProfile> prepareIosProfile(
     int profileId,
     PatchClashConfig patch,
     String path,
   ) async {
-    final state = await ref.refresh(setupStateProvider(profileId).future);
-    final config = _effectivePatchConfig(patch);
-    final params = _setupParams;
-    final inputs = (
-      state,
-      config,
-      ref.read(networkSettingProvider),
-      params.copyWith(selectedMap: const {}),
-    );
+    final setupState = await _iosRef.read(setupStateProvider(profileId).future);
+    final inputs = _iosRef
+        .read(configInputsProvider)
+        .copyWith(patchConfig: patch);
+    final document = loadPlainYaml(await File(path).readAsString());
+    if (document is! Map<String, dynamic>) {
+      throw const FormatException('iOS profile must be a YAML map');
+    }
     final built = await getProfile(
-      setupState: state,
-      patchConfig: config,
-      localConfigPath: path,
-    );
-    final digest = await compute(_iosProfileDigest, built.yaml);
-    return PreparedIosProfile._(built.yaml, (
-      digest: digest,
-      md5: built.md5,
-      counts: built.counts,
+      setupState: setupState,
       inputs: inputs,
-      params: params,
-    ));
+      localConfig: document,
+    );
+    if (built.base != null) {
+      throw StateError('iOS profile requires a complete configuration');
+    }
+    return PreparedIosProfile(built.yaml, _iosRef.read(setupParamsProvider));
   }
 
-  Future<void> _reconcileIosStartup(
-    Ref ref,
-    _RunRequest request,
-    _IosProfileReceipt receipt,
-  ) async {
-    var matches = false;
-    try {
-      final startup = await service?.coreState().timeout(
-        coreConnectionWaitDuration,
-      );
-      if (!_isCurrent(request) || _iosStartupReceipt != receipt) return;
-      if (startup != null &&
-          startup.booted &&
-          startup.tunStarted &&
-          startup.startupConfigDigest == receipt.digest &&
-          startup.startupSetupParams == receipt.params) {
-        final id = ref.read(currentProfileIdProvider);
-        final state = await ref.refresh(setupStateProvider(id).future);
-        matches =
-            id == ref.read(currentProfileIdProvider) &&
-            receipt.params == _setupParams &&
-            receipt.inputs == _configInputs(state);
-      }
-    } catch (error) {
-      commonPrint.log(
-        'Unable to confirm iOS startup config: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-    }
-    if (!_isCurrent(request) || _iosStartupReceipt != receipt) return;
-    _iosStartupReceipt = null;
-    if (!matches) {
-      applyProfileDebounce(force: true, silence: true);
-      return;
-    }
-    debouncer.cancel(FunctionTag.applyProfile);
-    _pendingForceApply = false;
-    _appliedInputs = receipt.inputs;
-    globalState.lastConfigMd5 = receipt.md5;
-    globalState.lastConfigCounts = receipt.counts;
-    commonPrint.log('iOS startup config confirmed');
-    await globalState.safeRun(_syncProfileGroups);
+  Future<bool> startPreparedIosProfile(PreparedIosProfile profile) =>
+      startIosTunnel();
+
+  Future<bool> startIosTunnel() async {
+    await CoreController.initGeo();
+    final problem = await service?.init() ?? '';
+    if (problem.isNotEmpty) return false;
+    return await service?.startTunnel() ?? false;
   }
+
+  Future<bool> stopIosTunnel() async => await service?.stopTunnel() ?? false;
 }

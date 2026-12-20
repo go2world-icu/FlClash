@@ -89,6 +89,61 @@ void main() {
     });
   });
 
+  group('iOS shared home directory', () {
+    test('creates shared directories when missing', () async {
+      final container = await Directory(
+        join(root.path, 'fresh-home-app-group'),
+      ).create();
+      final home = Directory(join(container.path, appName));
+      await home.create();
+      await File(join(home.path, profilesDirectoryName)).writeAsString('');
+      final directory = await forkDataDir(
+        () async => throw StateError('unused'),
+        isIOS: true,
+        containerPath: () async => container.path,
+      );
+
+      expect(
+        await Directory(join(directory.path, profilesDirectoryName)).exists(),
+        isTrue,
+      );
+      expect(await Directory(join(directory.path, 'xboard')).exists(), isTrue);
+    });
+
+    test('repairs directories the app cannot write', () async {
+      if (Platform.isWindows) return;
+      final container = await Directory(
+        join(root.path, 'home-app-group'),
+      ).create();
+      final home = Directory(join(container.path, appName));
+      final profiles = Directory(join(home.path, profilesDirectoryName));
+      final xboard = Directory(join(home.path, 'xboard'));
+      await profiles.create(recursive: true);
+      await xboard.create(recursive: true);
+      await Process.run('chmod', ['0555', profiles.path]);
+      await Process.run('chmod', ['0555', xboard.path]);
+      addTearDown(() async {
+        if (await home.exists()) await home.delete(recursive: true);
+      });
+
+      final directory = await forkDataDir(
+        () async => throw StateError('unused'),
+        isIOS: true,
+        containerPath: () async => container.path,
+      );
+
+      expect(directory.path, home.path);
+      final profileProbe = File(
+        join(directory.path, profilesDirectoryName, '.write-probe'),
+      );
+      await profileProbe.writeAsString('ok');
+      await profileProbe.delete();
+      final boardProbe = File(join(directory.path, 'xboard', '.write-probe'));
+      await boardProbe.writeAsString('ok');
+      await boardProbe.delete();
+    });
+  });
+
   test('provider directories match the paths handed to the core', () async {
     const proxiesUrl = 'https://example.com/a.yaml';
     const rulesUrl = 'https://example.com/b.yaml';

@@ -21,8 +21,9 @@ class _SetupProfileBuilder {
   Future<BuiltProfile> build({
     required SetupState setupState,
     required ConfigInputs inputs,
+    Map<String, dynamic>? localConfig,
   }) async {
-    final core = _core();
+    final core = localConfig == null ? _core() : null;
     final profileId = setupState.profileId;
     final defaultUA = globalState.packageInfo.ua;
     final isCustom = setupState.profileType == ProfileType.custom;
@@ -38,8 +39,13 @@ class _SetupProfileBuilder {
       throw StateError('Missing profile script');
     }
     final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = profileId != null && !isCustom && !hasScript && !full
-        ? await core.getProfileBase(profileId)
+    final profileBase =
+        localConfig == null &&
+            profileId != null &&
+            !isCustom &&
+            !hasScript &&
+            !full
+        ? await core!.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
         ? {
@@ -49,10 +55,11 @@ class _SetupProfileBuilder {
               groups: setupState.proxyGroups,
             ),
           }
-        : profileBase?.base.config ??
+        : localConfig ??
+              profileBase?.base.config ??
               (profileId == null
                   ? {}
-                  : await core.readConfig(profileId, requiredContent: full));
+                  : await core!.readConfig(profileId, requiredContent: full));
     final proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
     final rules = isCustom ? setupState.rules : <Rule>[];
     var ignoredInbounds = 0;
@@ -93,7 +100,7 @@ class _SetupProfileBuilder {
         exitTargets: setupState.exitTargets,
         outboundNames: switch ((profileId, profileBase)) {
           (final id?, final base?) when hasCustomExit => await _outboundNamesOf(
-            core,
+            core!,
             id,
             base.base.digest,
           ),

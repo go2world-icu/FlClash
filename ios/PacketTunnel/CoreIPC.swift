@@ -85,7 +85,7 @@ struct CoreIPCRequest {
             return 8
         case "config.update", "proxy.select", "dns.clearCache", "network.changed":
             return 18
-        case "proxy.testDelay":
+        case "delay.test":
             return 27
         case "route.check":
             return 22

@@ -575,20 +575,18 @@ void main() {
       expect(container.read(pendingDelayTestsProvider), isEmpty);
     });
 
-    test('retries a deferred probe without writing a failure result', () async {
+    test('keeps the previous result when the Core defers a probe', () async {
       var attempts = 0;
       final deferred = Completer<void>();
-      when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer((
+      when(() => _delayCall(mocks.api, 'HK-01', _testUrl)).thenAnswer((
         _,
       ) async {
-        if (++attempts == 1) {
-          deferred.complete();
-          throw const CoreMethodException(
-            code: 'delay_memory_paused',
-            message: '',
-          );
-        }
-        return const Delay(name: 'HK-01', url: _testUrl, value: 128);
+        attempts++;
+        deferred.complete();
+        throw const CoreMethodException(
+          code: 'delay_memory_paused',
+          message: '',
+        );
       });
       final container = _delayContainer(buildContainer);
       container
@@ -600,8 +598,8 @@ void main() {
       expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
       await running;
 
-      expect(attempts, 2);
-      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 128);
+      expect(attempts, 1);
+      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
       expect(container.read(pendingDelayTestsProvider), isEmpty);
     });
 

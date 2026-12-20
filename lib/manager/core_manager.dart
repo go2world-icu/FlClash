@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/banner.dart';
@@ -18,7 +19,10 @@ import 'package:prism_ui/banner.dart';
 class CoreManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  const CoreManager({super.key, required this.child});
+  @visibleForTesting
+  final bool? isIOS;
+
+  const CoreManager({super.key, required this.child, this.isIOS});
 
   @override
   ConsumerState<CoreManager> createState() => _CoreContainerState();
@@ -50,7 +54,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     // A rejected profile stays selected on purpose: silently reverting to
     // the previous one hides the error and looks like the switch was lost.
     ref.listenManual(currentProfileIdProvider, (prev, next) {
-      if (prev == next) return;
+      if (prev == next || (widget.isIOS ?? system.isIOS)) return;
       runAfterFrame(() {
         unawaited(ref.read(setupActionProvider.notifier).fullSetup());
       });

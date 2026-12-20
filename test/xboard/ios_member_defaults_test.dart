@@ -11,6 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/preferences.dart';
 
+Future<Config?> _savedConfig() async {
+  final json = await preferences.getConfigMap();
+  return json == null ? null : Config.fromJson(json);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const direct = DnsOverrideKey.directNameserver;
@@ -27,7 +32,7 @@ void main() {
       expect(initial.appSettingProps.monochromeTrayIcon, isTrue);
       expect(configured.appSettingProps.monochromeTrayIcon, isFalse);
       expect(
-        (await preferences.getConfig())?.appSettingProps.monochromeTrayIcon,
+        (await _savedConfig())?.appSettingProps.monochromeTrayIcon,
         isFalse,
       );
     },
@@ -118,10 +123,10 @@ void main() {
       expect(usesSystemDirectDns(configured.patchClashConfig), isTrue);
       expect(configured.networkProps.systemProxy, isTrue);
       expect(
-        usesSystemDirectDns((await preferences.getConfig())!.patchClashConfig),
+        usesSystemDirectDns((await _savedConfig())!.patchClashConfig),
         isTrue,
       );
-      expect((await preferences.getConfig())!.networkProps.systemProxy, isTrue);
+      expect((await _savedConfig())!.networkProps.systemProxy, isTrue);
 
       final manuallyDisabled = configured.copyWith(
         networkProps: configured.networkProps.copyWith(systemProxy: false),

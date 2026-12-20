@@ -167,7 +167,7 @@ Future<List<String>?> editIosMemberList(
             key: form,
             child: TextFormField(
               initialValue: text,
-              decoration: InputDecoration(hintText: l.batchLineInputTip),
+              decoration: const InputDecoration(),
               minLines: 2,
               maxLines: null,
               onChanged: (value) => text = value,

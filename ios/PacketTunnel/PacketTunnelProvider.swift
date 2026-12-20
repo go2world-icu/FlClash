@@ -3,56 +3,6 @@ import Network
 import NetworkExtension
 import os.log
 
-private final class CoreReloads {
-    enum Admission { case start, known, busy, closed }
-
-    private let lock = NSLock()
-    private var active: UUID?
-    private var completed: [(id: UUID, data: Data)] = []
-    private var accepting = false
-
-    func setAccepting(_ value: Bool) {
-        lock.lock()
-        defer { lock.unlock() }
-        accepting = value
-        active = nil
-        completed.removeAll()
-    }
-
-    func accept(_ id: UUID) -> Admission {
-        lock.lock()
-        defer { lock.unlock() }
-        guard accepting else { return .closed }
-        if active == id || completed.contains(where: { $0.id == id }) { return .known }
-        guard active == nil else { return .busy }
-        active = id
-        return .start
-    }
-
-    func finish(_ id: UUID, data: Data) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard active == id else { return false }
-        active = nil
-        completed.append((id, data))
-        if completed.count > 8 { completed.removeFirst() }
-        return true
-    }
-
-    func isActive(_ id: UUID) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return active == id
-    }
-
-    func reply(_ id: UUID) -> Data {
-        lock.lock()
-        defer { lock.unlock() }
-        if let answer = completed.first(where: { $0.id == id }) { return answer.data }
-        return CoreIPCRequest.encode(["reloadState": active == id ? "running" : "missing"])
-    }
-}
-
 private actor TunnelSettingsWriter {
     private enum SettingsError: Error { case tooManyDirectAddresses }
 
@@ -144,10 +94,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     private static var coreBootError = ""
     private static var tunStarted = false
 
-    private var memoryPressureSource: DispatchSourceMemoryPressure?
     private let settingsWriter = TunnelSettingsWriter()
-    private let coreReplies = CoreIPCPending<Data>()
-    private let reloads = CoreReloads()
     private var lifecycle: TunnelLifecycle?
     private var pathMonitor: NWPathMonitor?
     private let physicalInterfaceLock = NSLock()
@@ -165,7 +112,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         Self.tunStarted = false
         storePhysicalInterface(nil)
         let generation = await settingsWriter.begin()
-        coreReplies.open()
         let request = options?[AppGroup.vpnRunIDKey] as? String ??
             UserDefaults(suiteName: AppGroup.identifier)?.string(forKey: AppGroup.vpnRunIDKey)
         let lifecycle = TunnelLifecycle(scope: "tunnel", request: request, session: UUID().uuidString)
@@ -174,7 +120,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         do {
             try await startTunnelInner(generation: generation, lifecycle: lifecycle)
         } catch {
-            let usedConcord = concordBridge != nil
             pathMonitor?.cancel()
             pathMonitor = nil
             storePhysicalInterface(nil)
@@ -191,11 +136,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             Self.coreBooted = false
             Self.tunStarted = false
             if let failure = error as? CoreIPCFailure { Self.coreBootError = failure.rawValue }
-            if usedConcord { Self.coreBootError = String(describing: error) }
-            reloads.setAccepting(false)
-            coreReplies.close()
-            if !usedConcord { ClashCore.stopMemoryDiagnostics("tunnel_start_failed") }
-            tunnelLog.error("startTunnel FAILED: \(String(describing: error))")
+            Self.coreBootError = String(describing: error)
+            tunnelLog.error("startTunnel FAILED: \(String(describing: error), privacy: .public)")
             // Surface into the shared log the app can read on next launch.
             if let container = FileManager.default.containerURL(
                 forSecurityApplicationGroupIdentifier: AppGroup.identifier) {
@@ -212,176 +154,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func startTunnelInner(generation: UInt64, lifecycle: TunnelLifecycle) async throws {
-        if UserDefaults(suiteName: AppGroup.identifier)?.bool(forKey: AppGroup.concordIosExperimentKey) == true {
-            try await startConcordTunnel(generation: generation, lifecycle: lifecycle)
-            return
-        }
-        // Go panics and mihomo logs go to stderr, which is invisible in a NE
-        // process — redirect both into the App Group so the app can read them.
-        redirectStandardStreams()
-        tunnelLog.notice("startTunnel, available memory: \(Self.availableMemoryMB()) MB")
-        guard FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: AppGroup.identifier) != nil
-        else {
-            tunnelLog.error("App Group container unavailable — check entitlements")
-            throw NSError(
-                domain: (Bundle.main.bundleIdentifier ?? "flclash.packet-tunnel"), code: 3,
-                userInfo: [
-                    NSLocalizedDescriptionKey:
-                        "App Group \(AppGroup.identifier) unavailable"
-                ])
-        }
-        let state = SharedStateStore.load()
-        let vpn = state.vpnOptions
-
-        try FileManager.default.createDirectory(
-            at: AppGroup.homeDirectory, withIntermediateDirectories: true)
-        ClashCore.startMemoryDiagnostics(homeDirectory: AppGroup.homeDirectory)
-        let configPath = AppGroup.homeDirectory
-            .appendingPathComponent("config.yaml").path
-        tunnelLog.notice(
-            "homeDir: \(AppGroup.homeDirectory.path, privacy: .public), config.yaml exists: \(FileManager.default.fileExists(atPath: configPath))"
-        )
-
-        // 1. Boot the core headlessly (mirrors android State.setupAndStart).
-        ClashCore.setEventListener { data in
-            EventBuffer.shared.append(data)
-        }
-        let initParams: [String: Any] = [
-            "home-dir": AppGroup.homeDirectory.path,
-            "version": ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
-        ]
-        let initJSON = String(
-            data: try JSONSerialization.data(withJSONObject: initParams),
-            encoding: .utf8)!
-        let setupParams = (try? JSONSerialization.jsonObject(
-            with: Data(state.setupParamsJSON.utf8))) as? [String: Any]
-        let configDigest = setupParams?["base"] == nil && setupParams?["options"] != nil
-            ? Self.configDigest(at: configPath) : nil
-        lifecycle.record("waiting_for_network config=\(configDigest?.prefix(12) ?? "-")")
-        try await waitForPhysicalNetwork(lifecycle: lifecycle)
-        guard await settingsWriter.isCurrent(generation) else { throw CancellationError() }
-        lifecycle.record("physical_network_ready")
-        let startup = CoreIPCRequest(method: "quickSetup", id: lifecycle.session)
-        let response = try await waitForCore(startup, lifecycle: lifecycle, timeout: 60, allowEmpty: true) { callback in
-            ClashCore.quickSetup(initParams: initJSON, setupParams: state.setupParamsJSON, completion: callback)
-        }.get()
-        let message = String(decoding: response, as: UTF8.self)
-        guard await settingsWriter.isCurrent(generation) else { throw CancellationError() }
-        tunnelLog.notice("quickSetup done, available memory: \(Self.availableMemoryMB()) MB")
-        guard message.isEmpty else {
-            tunnelLog.error("quickSetup failed: \(message, privacy: .public)")
-            Self.coreBootError = message
-            throw NSError(
-                domain: (Bundle.main.bundleIdentifier ?? "flclash.packet-tunnel"), code: 1,
-                userInfo: [NSLocalizedDescriptionKey: message])
-        }
-        Self.coreBooted = true
-        ClashCore.recordMemoryEvent("quick_setup_completed")
-
-        // 2. Network settings (mirrors the android VpnService.Builder).
-        tunnelLog.notice("setting up network settings…")
-        let settings = NEPacketTunnelNetworkSettings(
-            tunnelRemoteAddress: "127.0.0.1")
-        settings.mtu = NSNumber(value: vpn.effectiveMTU)
-        let routes = try ClashCore.tunnelRoutes(
-            included: vpn.routeAddress, excluded: vpn.routeExcludeAddress,
-            local4: Self.addressPrefix, local6: Self.address6Prefix)
-
-        let v4 = NEIPv4Settings(
-            addresses: [Self.address], subnetMasks: ["255.255.255.252"])
-        let included4 = Self.ipv4Routes(routes.included ?? [])
-        v4.includedRoutes = included4.isEmpty ? [.default()] : included4
-        let xboardDirectAddresses = UserDefaults(suiteName: AppGroup.identifier)?
-            .stringArray(forKey: AppGroup.xboardDirectAddressesKey)?
-            .filter(AppGroup.validIPAddress) ?? []
-        v4.excludedRoutes = Self.ipv4Routes(routes.excluded ?? [])
-        settings.ipv4Settings = v4
-
-        if vpn.ipv6 {
-            let v6 = NEIPv6Settings(
-                addresses: [Self.address6], networkPrefixLengths: [126])
-            let included6 = Self.ipv6Routes(routes.included ?? [])
-            v6.includedRoutes = included6.isEmpty ? [.default()] : included6
-            v6.excludedRoutes = Self.ipv6Routes(routes.excluded ?? [])
-            settings.ipv6Settings = v6
-        }
-
-        let dnsSettings = NEDNSSettings(
-            servers: vpn.ipv6 ? [Self.dns, Self.dns6] : [Self.dns])
-        // Route every DNS query into the tunnel.
-        dnsSettings.matchDomains = [""]
-        dnsSettings.matchDomainsNoSearch = true
-        settings.dnsSettings = dnsSettings
-
-        if vpn.systemProxy {
-            let proxy = NEProxySettings()
-            proxy.httpEnabled = true
-            proxy.httpsEnabled = true
-            let server = NEProxyServer(address: "127.0.0.1", port: vpn.port)
-            proxy.httpServer = server
-            proxy.httpsServer = server
-            proxy.exceptionList = vpn.bypassDomain.isEmpty
-                ? nil : vpn.bypassDomain
-            proxy.matchDomains = vpn.proxyMatchDomains.isEmpty
-                ? nil : vpn.proxyMatchDomains
-            settings.proxySettings = proxy
-        }
-
-        try await settingsWriter.apply(
-            base: settings, addresses: xboardDirectAddresses, generation: generation,
-            using: setTunnelNetworkSettings)
-        tunnelLog.notice("network settings applied")
-        lifecycle.record("settings_applied ipv6=\(vpn.ipv6) proxy=\(vpn.systemProxy)")
-
-        // 3. Hand the utun fd to the core.
-        guard let fd = tunnelFileDescriptor else {
-            throw NSError(
-                domain: (Bundle.main.bundleIdentifier ?? "flclash.packet-tunnel"), code: 2,
-                userInfo: [
-                    NSLocalizedDescriptionKey: "Unable to locate utun fd"
-                ])
-        }
-        let address = vpn.ipv6
-            ? "\(Self.addressPrefix),\(Self.address6Prefix)"
-            : Self.addressPrefix
-        let dns = vpn.dnsHijacking
-            ? Self.netAny
-            : (vpn.ipv6 ? "\(Self.dns),\(Self.dns6)" : Self.dns)
-        // A Core that refuses the descriptor leaves the tunnel up with nothing
-        // reading it: the switch stays on, no node list ever arrives, and the
-        // only symptom is a screen that looks connected. Fail the start instead,
-        // which is what Android's VpnService does with the same call.
-        guard
-            ClashCore.startTun(
-                fd: fd, stack: vpn.stack, address: address, dns: dns,
-                options: vpn.tunOptions)
-        else {
-            throw NSError(
-                domain: (Bundle.main.bundleIdentifier ?? "flclash.packet-tunnel"),
-                code: 3,
-                userInfo: [
-                    NSLocalizedDescriptionKey:
-                        "The Core rejected the tun file descriptor"
-                ])
-        }
-        Self.tunStarted = true
-        activeStack = vpn.stack
-        reloads.setAccepting(true)
-        if let configDigest, let setupParams,
-           configDigest == Self.configDigest(at: configPath) {
-            startupConfig = (configDigest, setupParams)
-        }
-        ClashCore.recordMemoryEvent("tun_ready")
-        ClashCore.forceGC()
-        observeMemoryPressure()
-        lifecycle.record("ready stack=\(vpn.stack)")
-        tunnelLog.notice(
-            "tunnel started (fd \(fd)), available memory: \(Self.availableMemoryMB()) MB")
-    }
-
-    private static func availableMemoryMB() -> Int {
-        Int(os_proc_available_memory() / 1024 / 1024)
+        try await startConcordTunnel(generation: generation, lifecycle: lifecycle)
     }
 
     private func startConcordTunnel(generation: UInt64, lifecycle: TunnelLifecycle) async throws {
@@ -425,7 +198,20 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             "home": AppGroup.homeDirectory.path,
         ])
         logConcord("core initialized")
-        let applied = try await bridge.request("config.apply", timeout: 30)
+        logConcord(
+            "config path=\(configPath) exists=\(FileManager.default.fileExists(atPath: configPath))"
+        )
+        var apply: [String: Any] = [
+            "selection": setupParams?["selection"] as? [String: String] ?? [:],
+            "options": setupParams?["options"] as? [String: Any] ?? [:],
+        ]
+        if let host = setupParams?["host"] as? [String: Any] { apply["host"] = host }
+        if let base = setupParams?["base"] as? [String: Any],
+           let path = base["path"] as? String {
+            apply["profile"] = ["path": path]
+            apply["overlay"] = base["overlay"] as? [String: Any] ?? [:]
+        }
+        let applied = try await bridge.request("config.apply", params: apply, timeout: 30)
         let warnings = applied["warnings"] as? [Any]
         logConcord("config applied warnings=\(warnings?.count ?? 0)")
         _ = try await bridge.request("engine.start")
@@ -502,7 +288,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     override func stopTunnel(with reason: NEProviderStopReason) async {
-        let usedConcord = concordBridge != nil
         pathMonitor?.cancel()
         pathMonitor = nil
         storePhysicalInterface(nil)
@@ -517,8 +302,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         let lifecycle = self.lifecycle
         self.lifecycle = nil
-        reloads.setAccepting(false)
-        coreReplies.close()
         _ = await settingsWriter.end()
         startupConfig = nil
         activeStack = nil
@@ -527,13 +310,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         lifecycle?.record("stop reason=\(reason.rawValue)")
         tunnelLog.notice("stopTunnel: \(String(describing: reason))")
         fputs("[Swift stopTunnel] \(String(describing: reason))\n", stderr)
-        if !usedConcord { ClashCore.stopMemoryDiagnostics("tunnel_stop_\(reason.rawValue)") }
-        memoryPressureSource?.cancel()
-        memoryPressureSource = nil
-        if !usedConcord {
-            ClashCore.stopTun()
-            ClashCore.setEventListener(nil)
-        }
         EventBuffer.shared.clear()
     }
 
@@ -577,10 +353,6 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 state["backend"] = "concord"
             }
             return try? JSONSerialization.data(withJSONObject: state)
-        case "config.setup.status":
-            guard let token = (request["reloadOperation"] as? String).flatMap(UUID.init(uuidString:))
-            else { return call.error(.invalidRequest) }
-            return reloads.reply(token)
         case "setXboardDirectAddresses":
             guard let addresses = request["data"] as? [String],
                   !addresses.isEmpty,
@@ -604,130 +376,16 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             break
         }
 
-        if concordBridge != nil { return call.error(.coreUnavailable) }
-
-        guard Self.coreBooted else {
-            call.trace("provider_rejected", lifecycle: lifecycle, failure: .coreUnavailable)
-            return call.error(.coreUnavailable)
-        }
-        if method == "config.setup" {
-            guard let operation = request["reloadOperation"] as? String,
-                  let token = UUID(uuidString: operation),
-                  let acceptBefore = request["reloadAcceptBefore"] as? TimeInterval
-            else { return call.error(.invalidRequest) }
-            guard ProcessInfo.processInfo.systemUptime < acceptBefore else {
-                return call.error(.reloadUnknown)
-            }
-            return submitReload(call, request: request, id: token, operation: operation, lifecycle: lifecycle)
-        }
-        let timeout = call.coreDeadline(arguments: request["arguments"])
-        let response = await waitForCore(call, lifecycle: lifecycle, timeout: timeout) { callback in
-            ClashCore.invoke(action: String(decoding: messageData, as: UTF8.self), completion: callback)
-        }
-        switch response {
-        case .success(let data): return data
-        case .failure(let error): return call.error(error)
-        }
-    }
-
-    private func waitForCore(
-        _ call: CoreIPCRequest, lifecycle: TunnelLifecycle?, timeout: TimeInterval, allowEmpty: Bool = false,
-        start: (@escaping (Data?) -> Void) -> Void
-    ) async -> Result<Data, CoreIPCFailure> {
-        let started = ProcessInfo.processInfo.systemUptime
-        return await withCheckedContinuation { continuation in
-            guard let ticket = coreReplies.begin(timeout: timeout, failure: .coreTimeout, reply: { result in
-                let failure: CoreIPCFailure?
-                if case .failure(let error) = result { failure = error } else { failure = nil }
-                call.trace(failure == nil ? "core_callback" : "core_call_failed", lifecycle: lifecycle,
-                           started: started, failure: failure,
-                           persist: call.method == "quickSetup")
-                continuation.resume(returning: result)
-            }) else { return }
-            start { [coreReplies] data in
-                if allowEmpty || (data?.isEmpty == false) {
-                    let bytes = data ?? Data()
-                    if !coreReplies.finish(ticket, .success(bytes)) {
-                        CoreIPCRequest.discardSpill(bytes)
-                    }
-                } else {
-                    coreReplies.finish(ticket, .failure(.coreEmptyReply))
-                }
-            }
-        }
-    }
-
-    private func submitReload(
-        _ call: CoreIPCRequest, request: [String: Any], id: UUID, operation: String, lifecycle: TunnelLifecycle?
-    ) -> Data {
-        switch reloads.accept(id) {
-        case .busy: return call.error(.reloadBusy)
-        case .closed: return call.error(.vpnNotConnected)
-        case .known: break
-        case .start:
-            let files = FileManager.default
-            let snapshot = AppGroup.homeDirectory.appendingPathComponent(".core-config-\(id.uuidString).yaml")
-            let json: String
+        if let bridge = concordBridge {
             do {
-                json = try Self.snapshotReload(request, at: snapshot)
+                return try await bridge.forward(messageData)
             } catch {
-                try? files.removeItem(at: snapshot)
-                call.trace("provider_snapshot_failed", lifecycle: lifecycle, failure: .reloadInput, nativeError: error as NSError)
-                let response = call.error(.reloadInput)
-                _ = reloads.finish(id, data: response)
-                return response
-            }
-            guard reloads.isActive(id) else {
-                try? files.removeItem(at: snapshot)
-                return call.error(.vpnNotConnected)
-            }
-            startupConfig = nil
-            let started = ProcessInfo.processInfo.systemUptime
-            call.trace("core_dispatch", lifecycle: lifecycle, persist: true)
-            ClashCore.recordMemoryEvent("config_setup_begin")
-            ClashCore.invoke(action: json) { [reloads] data in
-                try? files.removeItem(at: snapshot)
-                let bytes = data.flatMap { $0.isEmpty ? nil : $0 }
-                if reloads.finish(id, data: bytes ?? call.error(.coreEmptyReply)) {
-                    ClashCore.recordMemoryEvent("config_setup_answered")
-                    call.trace("core_callback", lifecycle: lifecycle, started: started,
-                               failure: bytes == nil ? .coreEmptyReply : nil, persist: true)
-                }
+                return CoreIPCRequest.encode(["jsonrpc": "2.0", "id": request["id"] ?? NSNull(),
+                    "error": ["code": -32603, "message": String(describing: error)]])
             }
         }
-        return CoreIPCRequest.encode(["reloadAccepted": operation])
-    }
 
-    private static func snapshotReload(_ request: [String: Any], at snapshot: URL) throws -> String {
-        guard var arguments = request["arguments"] as? [String: Any] else { throw CoreIPCFailure.invalidRequest }
-        let source: URL
-        if var base = arguments["base"] as? [String: Any], let path = base["path"] as? String {
-            source = URL(fileURLWithPath: path)
-            base["path"] = snapshot.path
-            arguments["base"] = base
-        } else {
-            source = AppGroup.homeDirectory.appendingPathComponent("config.yaml.pending")
-            arguments["ios-config-snapshot"] = snapshot.path
-        }
-        try FileManager.default.copyItem(at: source, to: snapshot)
-        arguments["ios-live-reload"] = true
-        var prepared = request
-        prepared["arguments"] = arguments
-        return String(decoding: try JSONSerialization.data(withJSONObject: prepared), as: UTF8.self)
-    }
-
-    private func observeMemoryPressure() {
-        let lifecycle = self.lifecycle
-        let source = DispatchSource.makeMemoryPressureSource(
-            eventMask: [.warning, .critical], queue: .global())
-        source.setEventHandler {
-            let buffer = EventBuffer.shared.usage
-            tunnelLog.warning("memory pressure, event buffer: bytes=\(buffer.bytes) batches=\(buffer.batches) dropped=\(buffer.dropped)")
-            lifecycle?.record("memory_pressure headroom_bytes=\(os_proc_available_memory())")
-            ClashCore.recordMemoryEvent("memory_pressure")
-        }
-        source.activate()
-        memoryPressureSource = source
+        return call.error(.coreUnavailable)
     }
 
     fileprivate static func ipv4Routes(_ cidrs: [String]) -> [NEIPv4Route] {

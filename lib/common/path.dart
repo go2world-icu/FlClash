@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/datetime.dart';
+import 'package:fl_clash/common/data_dir.dart';
 import 'package:fl_clash/common/future.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
