@@ -12,12 +12,13 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/xboard/bridge.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rust_api/rust_api.dart' show NetworkState;
+
+import 'pages/pages.dart';
 
 Widget buildManagerStack({
   required bool isDesktop,
@@ -43,7 +44,7 @@ Widget buildManagerStack({
             child: HotKeyManager(child: ProxyManager(child: state)),
           ),
         )
-      : mobileManagerStack(state);
+      : AndroidManager(child: state);
   return AppEnvManager(
     child: LocaleManager(child: ThemeManager(child: platformState)),
   );
@@ -79,22 +80,25 @@ class ApplicationState extends ConsumerState<Application> {
       if (!safeModeBuild) {
         unawaited(app?.initShortcuts());
       }
-      preloadXBoard(ref);
     });
   }
 
   void _initLink() {
     linkManager.initAppLinksListen((url) async {
       unawaited(window?.show());
-      final message = currentAppLocalizations.createProfileFromUrlTip(url);
-      final parts = message.split(url);
+      final parsed = Uri.tryParse(url);
+      final shownUrl = parsed != null && parsed.userInfo.isNotEmpty
+          ? parsed.replace(userInfo: '***').toString()
+          : url;
+      final message = currentAppLocalizations.createProfileFromUrlTip(shownUrl);
+      final parts = message.split(shownUrl);
       final res = await dialogs.showMessage(
         title: currentAppLocalizations.addProfile,
         message: TextSpan(
           children: [
             TextSpan(text: parts.first),
             TextSpan(
-              text: url,
+              text: shownUrl,
               style: TextStyle(
                 color: context.colorScheme.primary,
                 decoration: TextDecoration.underline,
@@ -114,9 +118,7 @@ class ApplicationState extends ConsumerState<Application> {
 
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
       await ref.read(resourcesActionProvider.notifier).autoUpdate();
-      await ref.read(mitmModulesActionProvider.notifier).autoUpdate();
       if (!mounted) {
         return;
       }
@@ -133,7 +135,7 @@ class ApplicationState extends ConsumerState<Application> {
     if (_preHasVpn == hasVpn) {
       ref.read(routeTrackerProvider.notifier).bumpHostEpoch();
       // Android's NetworkObserver tells the Core about a new network itself.
-      if (system.isDesktop || system.isIOS) {
+      if (system.isDesktop) {
         debouncer.call(
           FunctionTag.networkChange,
           ref.read(coreActionProvider.notifier).reportNetworkChange,
@@ -160,9 +162,7 @@ class ApplicationState extends ConsumerState<Application> {
           localizationsDelegates: const [
             appLocalizationsDelegate,
             AppUiLocalizations.delegate,
-            XBoardLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
           ],
           builder: (context, child) {
             return buildManagerStack(
@@ -204,7 +204,7 @@ class ApplicationState extends ConsumerState<Application> {
                 child: prismApp,
               );
       },
-      child: buildXBoardHome(),
+      child: const HomePage(),
     );
   }
 

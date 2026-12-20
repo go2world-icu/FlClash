@@ -6,6 +6,4 @@ publisher_url: https://github.com/go2world-icu/FlClash
 display_name: ToWorld
 executable_name: ToWorld.exe
 output_base_file_name: ToWorld.exe
-# Resolved against the project root: flutter_distributor turns this into an
-# absolute path via Directory.current.
 setup_icon_file: windows\runner\resources\app_icon.ico

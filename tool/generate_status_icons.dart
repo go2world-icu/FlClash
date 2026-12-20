@@ -8,14 +8,14 @@ const pngOutputDir = 'assets/images/tray/unix';
 const icoOutputDir = 'assets/images/tray/windows';
 const macosOutputDir = 'assets/images/tray/macos';
 const statusIconNames = ['status_1', 'status_2', 'status_3', 'status_4'];
-const macosMonochromeIcons = {'status_1': 'tray_glyph', 'status_4': 'status_4'};
+const macosStatusIconSources = {
+  'status_1': '$sourceDir/glyph.svg',
+  'status_4': '$sourceDir/status_4.svg',
+};
 const trayBaseSize = 18;
 const trayScales = [1, 2, 3, 4];
-const appIconSource = 'assets/images/icon.png';
-const appIconOutput = 'windows/runner/resources/app_icon.ico';
 
-Future<void> main(List<String> args) async {
-  final macosOnly = args.contains('--macos-only');
+Future<void> main() async {
   final rsvgConvert = await _findExecutable('rsvg-convert');
   if (rsvgConvert == null) {
     stderr.writeln(
@@ -29,7 +29,7 @@ Future<void> main(List<String> args) async {
   final tempDir = await Directory.systemTemp.createTemp('status_icons_');
   final renderer = _Renderer(rsvgConvert, tempDir);
   try {
-    for (final name in macosOnly ? const <String>[] : statusIconNames) {
+    for (final name in statusIconNames) {
       final source = File('$sourceDir/$name.svg');
       if (!source.existsSync()) {
         stderr.writeln('Missing source SVG: ${source.path}');
@@ -44,8 +44,9 @@ Future<void> main(List<String> args) async {
         sizes: trayIcoSizes,
       );
     }
-    for (final entry in macosMonochromeIcons.entries) {
-      final source = File('$sourceDir/${entry.value}.svg');
+    for (final MapEntry(key: name, value: path)
+        in macosStatusIconSources.entries) {
+      final source = File(path);
       if (!source.existsSync()) {
         stderr.writeln('Missing source SVG: ${source.path}');
         exitCode = 1;
@@ -54,13 +55,9 @@ Future<void> main(List<String> args) async {
       await _writeTrayVariants(
         renderer,
         await renderer.monochrome(source),
-        entry.key,
+        name,
         macosOutputDir,
       );
-    }
-    if (!macosOnly) {
-      final appIcon = await renderer.wrapRaster(File(appIconSource));
-      await _writeIco(renderer, appIcon, File(appIconOutput));
     }
   } finally {
     if (tempDir.existsSync()) {
@@ -90,7 +87,7 @@ Future<void> _writeIco(
   _Renderer renderer,
   File source,
   File output, {
-  List<int> sizes = icoSizes,
+  required List<int> sizes,
 }) async {
   final entries = [
     for (final size in sizes)
@@ -136,28 +133,15 @@ class _Renderer {
     return output.readAsBytes();
   }
 
-  // librsvg only follows image references inside the SVG's own directory, so
-  // the raster is copied next to its wrapper before rendering.
-  Future<File> wrapRaster(File raster) async {
-    final copy = await raster.copy('${tempDir.path}/${_basename(raster)}');
-    final wrapper = File('${tempDir.path}/${_basename(raster)}.svg');
-    await wrapper.writeAsString(
-      '<svg xmlns="http://www.w3.org/2000/svg" '
-      'xmlns:xlink="http://www.w3.org/1999/xlink" '
-      'width="256" height="256" viewBox="0 0 256 256">'
-      '<image xlink:href="${_basename(copy)}" width="256" height="256"/>'
-      '</svg>',
-    );
-    return wrapper;
-  }
-
   Future<File> monochrome(File source) async {
     final copy = File('${tempDir.path}/mono-${_basename(source)}');
     await copy.writeAsString(
-      (await source.readAsString()).replaceAllMapped(
-        RegExp(r'\b(fill|stroke)="(?!none")[^"]*"'),
-        (match) => '${match[1]}="#000000"',
-      ),
+      (await source.readAsString())
+          .replaceFirst(RegExp(r'<g id="lights">[\s\S]*?</g>'), '')
+          .replaceAllMapped(
+            RegExp(r'\b(fill|stroke)="(?!none")[^"]*"'),
+            (match) => '${match[1]}="#000000"',
+          ),
     );
     return copy;
   }

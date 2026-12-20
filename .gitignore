@@ -67,6 +67,7 @@ docs/
 /libclash/
 /android/app/src/main/jniLibs/
 /services/helper/target
+/android/core/jni/target
 /macos/**/Package.resolved
 /macos/build/
 /env.json
@@ -80,12 +81,3 @@ devtools_options.yaml
 .fvmrc
 /coverage/lcov.info
 
-
-# XBoard config (contains sensitive keys)
-assets/config/xboard.config.yaml
-
-# Core build outputs. The missing newline above used to glue this onto the
-# previous line, which made both rules inert and let the two large binaries
-# (~111 MB together) into the repository.
-/core/core
-/core/*.exe

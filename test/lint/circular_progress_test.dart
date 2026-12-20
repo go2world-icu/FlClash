@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'sources.dart';
@@ -8,15 +7,13 @@ import 'sources.dart';
 final _circularProgress = RegExp(r'\bCircularProgressIndicator\b');
 
 void main() {
-  test('lib shows circular loading with ActivityIndicator', () {
+  test('lib and prism_ui show circular loading with ActivityIndicator', () {
     final offenders = <String>[];
 
-    for (final entity in sourceEntities()) {
-      final path = p.posix.joinAll(p.split(p.relative(entity.path)));
+    for (final entity in sourceEntities(uiSourceRoots)) {
       if (entity is! File ||
           !entity.path.endsWith('.dart') ||
-          path.contains('/generated/') ||
-          path.startsWith('lib/xboard/')) {
+          entity.path.contains('/generated/')) {
         continue;
       }
       final lines = entity.readAsLinesSync();

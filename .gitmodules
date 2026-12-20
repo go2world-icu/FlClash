@@ -1,7 +1,3 @@
-[submodule "core/Clash.Meta"]
-	path = core/Clash.Meta
-	url = git@github.com:go2world-icu/Clash.Meta.git
-	branch = toworld-ios
 [submodule "lib/sdk/board_sdk"]
 	path = lib/sdk/board_sdk
 	url = git@github.com:go2world-icu/board_sdk.git
