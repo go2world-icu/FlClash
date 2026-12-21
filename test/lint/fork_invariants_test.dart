@@ -23,18 +23,6 @@ String _read(String path) {
   return file.readAsStringSync();
 }
 
-/// The build tag expression a Go file declares, without the `//go:build`
-/// prefix — or `null` when it has none.
-String? _goBuildTag(String path) {
-  for (final line in _read(path).split('\n').take(3)) {
-    final trimmed = line.trim();
-    if (trimmed.startsWith('//go:build')) {
-      return trimmed.substring('//go:build'.length).trim();
-    }
-  }
-  return null;
-}
-
 void main() {
   group('panel adapters contain upstream command coupling', () {
     test('features send Core and profile commands through the gateway', () {
@@ -131,52 +119,31 @@ void main() {
     });
   });
 
-  group('iOS: the Core build tags', () {
-    // Built for both mobile targets; upstream tags these android-only.
-    const mobile = ['core/lib.go', 'core/tun/tun.go'];
-
-    // Excluded on iOS; upstream excludes only Android.
-    const desktop = ['core/cmd/core/main.go', 'core/server.go', 'core/exit.go'];
-
-    for (final path in mobile) {
-      test('$path is built for iOS too', () {
-        expect(_goBuildTag(path), 'android || ios');
-      });
-    }
-
-    for (final path in desktop) {
-      test('$path is excluded on iOS', () {
-        expect(_goBuildTag(path), '!android && !ios');
-      });
-    }
-
-    test('core/dial_socket.go is excluded on iOS', () {
-      expect(
-        _goBuildTag('core/dial_socket.go'),
-        '!android && !ios && !windows',
-      );
-    });
-  });
-
-  group('iOS: the Core is bound with gomobile', () {
-    test('the binding package has an iOS half', () {
-      expect(_read('core/mobile/mobile_ios.go'), contains('package mobile'));
-      expect(
-        _read('core/mobile/mobile_ios.go'),
-        contains('func Suspend('),
-        reason:
-            'the packet tunnel provider parks the tunnel from sleep()/wake()',
-      );
+  group('iOS: the Core is built from Concord', () {
+    test('the iOS build script builds Concord before Flutter', () {
+      final script = _read('ios/scripts/build_ios.sh');
+      final buildConcord = script.indexOf('bash concord/tools/ios/build.sh');
+      final buildFlutter = script.indexOf('flutter "\${flutter_args[@]}"');
+      expect(buildConcord, greaterThanOrEqualTo(0));
+      expect(buildFlutter, greaterThan(buildConcord));
     });
 
-    test('the bound package is what the iOS slices build', () {
+    test('Runner links the Concord iOS xcframework', () {
+      final project = _read('ios/Runner.xcodeproj/project.pbxproj');
+      expect(project, contains('ConcordIOS.xcframework'));
+      expect(project, contains('../libclash/ios/ConcordIOS.xcframework'));
+      expect(project, contains('concord/tools/ios/build.sh'));
+    });
+
+    test('PacketTunnel bridges to Concord', () {
       expect(
-        _read('plugins/setup/setup_hooks/lib/src/go_builder.dart'),
-        contains("'./mobile'"),
-        reason:
-            'the iOS slices come from `gomobile bind ./mobile`; the '
-            '`./cmd/core` binary is desktop-only',
+        _read('ios/PacketTunnel/PacketTunnel-Bridging-Header.h'),
+        contains('concord/bins/ios/include/concord_ios.h'),
       );
+      final bridge = _read('ios/PacketTunnel/ConcordBridge.swift');
+      expect(bridge, contains('concord_ios_start()'));
+      expect(bridge, contains('concord_ios_open('));
+      expect(bridge, contains('concord_ios_send('));
     });
   });
 
@@ -213,13 +180,18 @@ void main() {
       );
     });
 
-    test('iOS forwards Core events as UTF-8 bytes', () {
+    test('iOS polls Concord Core events through the core channel', () {
+      final channel = _read('lib/core/api/channels/ios_channel.dart');
+      expect(channel, contains("'com.follow.clash/core'"));
+      expect(channel, contains("'method': 'getEvents'"));
+      expect(channel, contains('Uint8List.fromList(utf8.encode(event))'));
       expect(
         _read('ios/Runner/Channels/ServiceChannel.swift'),
-        matches(
-          r'invokeMethod\(\s*"event",\s*arguments:\s*'
-          r'FlutterStandardTypedData\(bytes: Data\(event\.utf8\)\)',
-        ),
+        contains('static let coreName = "com.follow.clash/core"'),
+      );
+      expect(
+        _read('ios/PacketTunnel/PacketTunnelProvider.swift'),
+        contains('case "getEvents":'),
       );
     });
 
@@ -228,10 +200,8 @@ void main() {
     // that re-copies it — or a new channel upstream adds — is invisible until
     // a phone throws `MissingPluginException` on subscribe.
     const channels = {
-      'lib/plugins/service.dart': [
-        r"'$packageName/core'",
-        r"'$packageName/service'",
-      ],
+      'lib/plugins/service.dart': [r"'$packageName/service'"],
+      'lib/core/api/channels/ios_channel.dart': ["'com.follow.clash/core'"],
       'lib/plugins/app.dart': [r"'$packageName/app'"],
     };
 
@@ -262,79 +232,7 @@ void main() {
     }
   });
 
-  group('platform differences live behind a build-tag pair', () {
-    // CI compiles the Android side; nothing compiles the iOS side before a
-    // release tag, so these are otherwise unguarded.
-    const hooks = {
-      'loadConfigForPlatform': ('core/config_ios.go', 'core/config_default.go'),
-      'recreateTunOnReload': ('core/config_ios.go', 'core/config_default.go'),
-      'handleUpdateDns': ('core/dns_ios.go', 'core/dns_android.go'),
-      'applyPlatformTunOptions': (
-        'core/tun/options_ios.go',
-        'core/tun/options_android.go',
-      ),
-      'ShouldBlockConnection': (
-        'core/platform/limit_ios.go',
-        'core/platform/limit.go',
-      ),
-    };
-
-    for (final MapEntry(key: hook, value: (ios, other)) in hooks.entries) {
-      test('$hook is defined on both sides', () {
-        expect(_read(ios), contains(hook));
-        expect(_read(other), contains(hook));
-      });
-    }
-
-    test('config.go names the hook instead of branching on GOOS', () {
-      final source = _read('core/config.go');
-      expect(source, contains('loadConfigForPlatformLimits('));
-      expect(source, isNot(contains('runtime.GOOS == "ios"')));
-    });
-
-    test('setup without a base uses the platform config loader', () {
-      final source = _read('core/config.go');
-      final loader = RegExp(
-        r'func loadSetupConfig\([^\n]+\{([\s\S]*?)\n\}',
-      ).firstMatch(source)?.group(1);
-      expect(loader, isNotNull);
-      expect(
-        loader,
-        contains('return loadConfigForPlatform(path)'),
-        reason: 'iOS must bootstrap before the app writes config.yaml',
-      );
-    });
-
-    test('lifecycle.go names the hook too', () {
-      final source = _read('core/lifecycle.go');
-      expect(source, contains('recreateTunOnReload'));
-      expect(source, isNot(contains('features.Android')));
-    });
-
-    test('tun.go leaves the fd options to the hook', () {
-      final source = _read('core/tun/tun.go');
-      expect(source, contains('applyPlatformTunOptions(&options)'));
-      expect(source, isNot(contains('RecvMsgX')));
-    });
-  });
-
   group('upstream files the fork keeps clean', () {
-    test('the tunnel park lives in its own file', () {
-      expect(
-        _read('core/handle_suspend.go'),
-        contains('func Suspend('),
-        reason:
-            'iOS parks the tunnel from the packet tunnel provider\'s '
-            'sleep()/wake(); keeping it out of any upstream file is what stops '
-            'a merge from dropping it',
-      );
-      expect(
-        _read('core/mobile/mobile_ios.go'),
-        contains('core.Suspend('),
-        reason: 'the packet tunnel reaches it through the gomobile binding',
-      );
-    });
-
     test('NavigationPort carries no fork-facing parameter', () {
       expect(
         _read('lib/common/app_ports.dart'),
@@ -422,10 +320,19 @@ void main() {
         'lib/xboard/bridge.dart',
         'lib/xboard/config_check.dart',
         'lib/manager/ios_manager.dart',
-        'plugins/setup/setup_hooks/bin/build_ios.dart',
+        'ios/scripts/build_ios.sh',
+        'setup.dart',
       ]) {
         expect(File(path).existsSync(), isTrue, reason: '$path is missing');
       }
+    });
+
+    test('setup.dart keeps forwarding the legacy commands', () {
+      final source = _read('setup.dart');
+      expect(source, contains("p.join(root, 'ios/scripts/build_ios.sh')"));
+      expect(source, contains("p.join(root, 'tool/package.dart')"));
+      expect(source, contains("'archive'"));
+      expect(source, contains('ProcessStartMode.inheritStdio'));
     });
   });
 }

@@ -33,11 +33,20 @@ dart run build_runner build --delete-conflicting-outputs
 step 'dart format'
 git diff --name-only -z --diff-filter=ACMRT HEAD -- '*.dart' | xargs -0 dart format
 
+step 'ToWorld icons'
+dart tool/generate_toworld_icons.dart
+
+step 'ToWorld icon guard'
+flutter test \
+  test/lint/toworld_icons_test.dart \
+  test/tool/toworld_icons_test.dart \
+  test/android_tv_launcher_icon_test.dart
+
 step 'fork invariants'
 flutter test test/lint/fork_invariants_test.dart
 
 echo
 echo 'Done. Still manual, see .agents/merge-upstream.md:'
-echo '  - re-apply the branding and the CI delta'
+echo '  - re-apply the text branding and the CI delta'
 echo '  - fix the upstream tests that assert upstream values'
 echo '  - verify the dashboard and dock extension points still render the ToWorld controls'

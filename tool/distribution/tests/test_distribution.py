@@ -607,7 +607,7 @@ class IosScriptTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-            self.assertIn('bin/build_ios.dart', result.stdout)
+            self.assertIn('concord/tools/ios/build.sh', result.stdout)
             self.assertIn(expected, result.stdout)
             self.assertIn('--build-number=2026110203', result.stdout)
         result = subprocess.run(

@@ -12,16 +12,13 @@ import 'package:fl_clash/manager/manager.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/xboard/bridge.dart';
-import 'package:fl_clash/xboard/config_check.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/xboard/bridge.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rust_api/rust_api.dart' show NetworkState;
-
-import 'pages/pages.dart';
 
 Widget buildManagerStack({
   required bool isDesktop,
@@ -166,6 +163,7 @@ class ApplicationState extends ConsumerState<Application> {
           localizationsDelegates: const [
             appLocalizationsDelegate,
             AppUiLocalizations.delegate,
+            XBoardLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -210,7 +208,7 @@ class ApplicationState extends ConsumerState<Application> {
                 child: prismApp,
               );
       },
-      child: usesIosMemberPanel ? buildXBoardHome() : const HomePage(),
+      child: buildXBoardHome(),
     );
   }
 

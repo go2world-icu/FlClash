@@ -38,7 +38,7 @@ Generated provider code lives in `lib/providers/generated/`. `globalState` in `l
 ### Key patterns
 
 - Managers are nested InheritedWidgets configured in `lib/application.dart`.
-- `setup.dart` orchestrates release builds (Go core + Flutter + packaging).
+- `setup.dart` is a compatibility forwarder: `dart setup.dart ios ...` delegates to `ios/scripts/build_ios.sh archive ...`, and other arguments delegate to `tool/package.dart`.
 - xboard module (from fork) is at `lib/xboard/` — follows the same Riverpod/Freezed conventions.
 
 ### Panel Module Boundary

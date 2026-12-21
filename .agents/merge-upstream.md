@@ -5,19 +5,20 @@ upstream-owned files, so a merge resolved by "take theirs" silently drops the wi
 desktop guard on `RustLib.init()` in `lib/main.dart`, and the explicit iOS Core build in the CI.
 
 Measured on the 2026-10 merge: the fork touched 448 files, upstream touched 1196, and **77 were touched by both** —
-that intersection is where every conflict comes from. `test/lint/fork_invariants_test.dart` guards the invariants that
-must survive; it is what turns "someone remembered" into "the build fails".
+that intersection is where every conflict comes from. `test/lint/fork_invariants_test.dart` guards the code
+invariants, and `test/lint/toworld_icons_test.dart` guards the ToWorld icon outputs.
 
 ## Procedure
 
 ```bash
 git merge sync/main            # or whatever the upstream branch is called here
-bash tool/merge_postprocess.sh  # resolved-conflict check, submodules, pub get, l10n, build_runner, format, invariants
+bash tool/merge_postprocess.sh  # conflicts, deps, generation, ToWorld icons, guards, invariants
 ```
 
 `tool/merge_postprocess.sh` runs after all conflicts have been resolved and staged. It rejects an unmerged index before
-submodule or generation work. Resolve generated files by taking either side, then let the script regenerate them.
-ARB resolution takes upstream keys and deletions plus the fork branding; never union old keys back into the table.
+submodule or generation work. Resolve generated files and icon binaries by taking either side, then let the script
+regenerate them. ARB resolution takes upstream keys and deletions plus the fork branding; never union old keys back
+into the table.
 
 Afterwards: `flutter analyze`, `flutter test`, and once the tree is green, the two manual passes in
 "Branding" and "CI delta".
@@ -33,7 +34,7 @@ Resolve them by kind, not file by file — most of the 77 fall into the first th
 | Kind | Files | What to do |
 |---|---|---|
 | **Generated** | `lib/l10n/**`, `lib/providers/generated/**`, `lib/models/generated/**`, `lib/database/generated/**` | Never hand-merge. Take either side and regenerate; the script does it. |
-| **lock / binary / submodule** | `pubspec.lock`, `core/go.sum`, `macos/Podfile.lock`, `core/Clash.Meta`, `assets/images/**` | Take one side, then let `pub get` / regeneration settle it. |
+| **lock / binary / submodule** | `pubspec.lock`, `core/go.sum`, `macos/Podfile.lock`, `core/Clash.Meta`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
 | **Docs, CI, config** | `CHANGELOG.md`, `README*`, `Makefile`, `.gitattributes`, `analysis_options.yaml`, `pubspec.yaml`, `.github/workflows/**` | Union: upstream's structure, plus the fork's entries. |
 | **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart`, `lib/views/**`, `core/*.go` | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
 
@@ -79,12 +80,15 @@ an upstream file needs fork behaviour, put the behaviour in the owner column and
 | `lib/manager/connectivity_manager.dart` | `iosNetworkChanges()` before the Rust watcher | `lib/xboard/ios_connectivity.dart` |
 | `lib/common/path.dart` | `forkDataDir(supportDirectory)`, `forkTempDir(temporaryDirectory)` | `lib/common/data_dir.dart` |
 | `lib/common/request.dart` | `downloadXBoardProfile` before the ordinary file download | `lib/xboard/adapter/profile_download.dart` |
-| `setup.dart` | early iOS CLI dispatch | `ios/scripts/build_ios.sh` |
 | `lib/providers/actions/setup.dart` | `shouldDeferApply(ref, isBoot: …)` | `lib/core/ios_lifecycle.dart` |
 | `core/config.go` | `loadConfigForPlatform(path)`, `loadConfigForPlatformLimits(cfg)` | `core/config_{ios,default}.go` |
 | `core/lifecycle.go` | `recreateTunOnReload` | `core/config_{ios,default}.go` |
 | `core/tun/tun.go` | `applyPlatformTunOptions(&options)` | `core/tun/options_{ios,android}.go` |
 | `core/hub.go` | — | zero diff; `handleSuspend` lives in `core/handle_suspend.go` |
+
+`setup.dart` is fork-owned and kept for old commands even though upstream removed its own copy:
+`dart setup.dart ios ...` delegates to `ios/scripts/build_ios.sh archive ...`; every other argument delegates to
+`tool/package.dart`. Keep it as a thin forwarder; do not grow release orchestration back into it.
 
 Files that are back to upstream byte-for-byte and must stay there: `lib/common/app_ports.dart`, `lib/views/navigation.dart`,
 `lib/providers/state.dart`, `lib/ui/icons/app_glyphs.dart`, `test/icons/glyph_painter_test.dart`,
@@ -130,40 +134,27 @@ copied implementations that need manual review; reducing one by silently growing
 
 ## iOS: the port that has to be redone every merge
 
-Upstream has no iOS at all — no `ios/`, no iOS build tags in `core/`, no iOS in the build tooling. The whole layer is
-the fork's, and it is wired into upstream files. Checklist, outermost to innermost:
+Upstream has no iOS at all — no `ios/`, no iOS target, and no iOS in its build tooling. The whole layer is the
+fork's, and it is wired into upstream files. Checklist, outermost to innermost:
 
-1. **Core build tags.** `core/{lib.go, tun/tun.go}` must be `android || ios`; `core/{cmd/core/main.go, server.go,
-   exit.go}` and `dial_socket.go` must exclude iOS. The invariants test asserts all of these. Upstream v0.9.0 moved
-   `main.go` to `cmd/core/` and dropped the c-archive, so the old `(android || ios) && cgo` spellings are gone.
-2. **iOS is bound with gomobile, like Android.** `core/mobile/mobile_ios.go` is the iOS half of the binding package;
-   `plugins/setup/setup_hooks` builds one `Mobile.framework` per slice with `gomobile bind` and combines them into
-   `libclash/ios/Mobile.xcframework`, which `Runner` and `PacketTunnel` link. That xcframework has to exist before
-   `flutter build ios` reaches Xcode's link step. `ios/scripts/build_ios.sh` invokes `bin/build_ios.dart` before both
-   Flutter modes; the fork's iOS workflow calls this script. The Swift side is `ios/PacketTunnel/ClashCore.swift`, which
-   talks to the generated `Mobile*` API rather than the C function pointers the hand-built archive used.
-3. **A few things upstream shares between the mobile targets only compile on Android.** `handleUpdateDns` calls
-   `dns.UpdateSystemDNS`, which mihomo builds behind an `android` tag; `lib.go`'s protect/resolve hooks call
-   `core/platform`, which is android/linux only. Both are behind a tag pair (`dns_{android,ios}.go`,
-   `platform/limit_ios.go`) with the shared file naming them. Expect more of this: `go build` for iOS is the only
-   thing that finds it, and no local machine here can.
+1. **Concord iOS build.** `ios/scripts/build_ios.sh` runs `bash concord/tools/ios/build.sh` before `flutter build ios`
+   or `flutter build ipa`. `concord/` is a submodule; keep its iOS build script and the
+   `libclash/ios/ConcordIOS.xcframework` output it publishes. Both `Runner` and `PacketTunnel` link that xcframework,
+   so it has to exist before Xcode reaches the link step. `ios/scripts/add_packet_tunnel_target.rb` is the
+   reproducible target definition and follows the same paths.
+2. **PacketTunnel bridge.** `ios/PacketTunnel/PacketTunnel-Bridging-Header.h` imports
+   `concord/bins/ios/include/concord_ios.h`; `ConcordBridge.swift` starts and drives the Concord session, and
+   `PacketTunnelProvider.swift` handles `getEvents`, DNS and interface updates through that bridge.
+3. **Dart Core channel.** `lib/core/api/channels/ios_channel.dart` owns the `com.follow.clash/core` method channel,
+   sends JSON-RPC frames and polls `getEvents`; `ios/Runner/Channels/ServiceChannel.swift` registers the same channel.
+   `test/core/api/ios_channel_test.dart` covers the RPC and event round trip.
 4. **`rust_api` skips iOS.** It builds for every target Flutter builds, but `rquickjs-sys` publishes no iOS bindings.
    The hook returns early on `OS.IOS`, which is only safe because `main.dart` keeps `RustLib.init()` behind
    `system.isDesktop`.
-5. **Handler/glue files** (`core/{config,dns,limit}_ios.go`, `config_default.go`, `core/platform/limit_ios.go`,
-   `core/handle_suspend.go`, `core/mobile/mobile_ios.go`) and `ios/` are fork-owned — a merge never conflicts on them,
-   only on the upstream files they hook into. Keep it that way: when an upstream `core/` file needs an iOS branch, add
-   the branch to the fork-owned side of a tag pair and leave a one-line call behind. `core/config.go`, `core/lifecycle.go`
-   and `core/tun/tun.go` are the three that already are.
-
-   Shared host/Android checks do not compile the iOS side; the fork's iOS workflow does that on tags and manual runs.
-   The invariants test checks both hook definitions before that — and locally, `GOOS=darwin GOARCH=arm64 CGO_ENABLED=0
-   go build -tags "ios <build_config tags>" ./...` type-checks the same file set `GOOS=ios` would, which real
-   `GOOS=ios` cannot because it forces cgo.
-
-Background: the fork's original iOS pipeline (`build-ios-fastlane.yaml`) pinned **Flutter 3.44.4**, before
-`package:hooks` existed. iOS never ran a build hook there, so the whole class of problems only appeared once the fork
-moved to upstream's toolchain.
+5. **Native channels and permissions.** `ios/Runner/Channels/AppChannel.swift` answers `extractAsset`,
+   `requestLocalNetworkPermission`, `watchNetwork` and `clearDownloads`; keep those handlers aligned with
+   `lib/plugins/app.dart` and `lib/xboard/ios_connectivity.dart`. If upstream adds or renames a channel, update the
+   channel list in `test/lint/fork_invariants_test.dart` as well.
 
 ## Branding
 
@@ -186,7 +177,10 @@ files that upstream also edits:
 | `macos/Runner/Info.plist` | location permission string |
 | `ios/Runner/Channels/ServiceChannel.swift` | the name Settings → VPN shows; read from `Bundle.main`'s `CFBundleDisplayName`, not written twice, and `renameIfNeeded` rewrites a configuration saved before a rename — iOS persists it with the profile, so it would otherwise keep the old name for the life of the install |
 | `lib/common/protocol.dart` | Linux desktop-entry `Name=` |
-| `tool/generate_status_icons.dart` | macOS status art sources |
+| `assets_source/toworld/**`, `tool/generate_toworld_icons.dart` | fork-owned ToWorld source SVGs and generator; never edit generated icon outputs by hand |
+| `assets_source/toworld/icon_manifest.json` | pinned SHA-256 digests checked by `test/lint/toworld_icons_test.dart` |
+| macOS `Runner/AppIcon.icon/**`; Android launcher/TV/banner resources; `windows/runner/resources/app_icon.ico`; `assets/images/icon.{png,ico}`; `assets/images/tray/**` | generated ToWorld outputs, rewritten after every merge by `tool/merge_postprocess.sh` |
+| upstream `tool/generate_app_icons.dart`, `tool/generate_status_icons.dart` | upstream generators only; do not run them for ToWorld branding |
 | `.github/homebrew_cask_template.rb` | **leave pointing at upstream's repo** — it downloads real FlClash, not this fork |
 
 **Do not rename**: `FlClashCore(.exe)` / `FlClashHelperService(.exe)` (the Go/Rust artifacts, and the helper

@@ -149,7 +149,29 @@ Localizations in `lib/l10n/` come from the ARB files in `arb/` through Flutter's
 flutter gen-l10n
 ```
 
-App and tray icons are generated, not hand-edited. `assets_source/images/icon/*.svg` is the source of truth;
+### ToWorld icons
+
+On this fork, branded app and tray icons are generated from `assets_source/toworld/` by
+`tool/generate_toworld_icons.dart`; never edit the generated outputs by hand. The generator needs
+`rsvg-convert` (librsvg) and `cwebp` (webp) on `PATH`:
+
+```bash
+dart tool/generate_toworld_icons.dart
+dart tool/generate_toworld_icons.dart --update-manifest  # after an intentional icon change
+```
+
+It writes macOS `AppIcon.icon`, Android launcher/TV/banner/Play Store resources, Windows and Linux app icons, and
+every tray variant. `assets_source/toworld/icon_manifest.json` pins the generated outputs;
+`test/lint/toworld_icons_test.dart` fails if an upstream merge or an accidental generator run overwrites the fork
+branding. `tool/merge_postprocess.sh` runs the generator automatically after every upstream sync.
+
+### Upstream icon reference
+
+The rest of this section documents upstream's `assets_source/images/icon/` sources and
+`tool/generate_app_icons.dart` / `tool/generate_status_icons.dart`. Those generators remain for upstream compatibility
+and must not be used to regenerate ToWorld branding.
+
+Upstream app and tray icons are generated, not hand-edited. `assets_source/images/icon/*.svg` is upstream's source of truth;
 the scripts need `rsvg-convert` (librsvg) and, for the app icon, `cwebp` (webp) on `PATH`:
 
 ```bash

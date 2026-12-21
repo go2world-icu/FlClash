@@ -8,15 +8,8 @@ import 'error.dart';
 
 final _log = Logger('util');
 
-/// Directories a builder populated itself. They have to reach PATH because
-/// gomobile finds gobind with `exec.LookPath` — building the two side by side
-/// is not enough — so a hook that builds its own tools registers them here.
-final _extraToolDirs = <String>{};
-
-void registerToolDirectory(String dir) => _extraToolDirs.add(dir);
-
 /// Recovers the toolchains that Xcode's and Gradle's stripped PATH would hide,
-/// plus whatever the hooks registered.
+/// plus common local install locations.
 String? get _toolSearchPath => _resolveToolSearchPath();
 
 String? _resolveToolSearchPath() {
@@ -24,7 +17,6 @@ String? _resolveToolSearchPath() {
   final entries = (Platform.environment['PATH'] ?? '').split(':');
   final home = Platform.environment['HOME'];
   final candidates = [
-    ..._extraToolDirs,
     '/opt/homebrew/bin',
     '/usr/local/bin',
     if (home != null && home.isNotEmpty) ...[p.join(home, '.cargo', 'bin')],

@@ -25,7 +25,8 @@ target = project.new_target(:app_extension, 'PacketTunnel', :ios, '15.0')
 group = project.main_group.new_group('PacketTunnel', 'PacketTunnel')
 sources = %w[
   PacketTunnelProvider.swift
-  ClashCore.swift
+  ConcordBridge.swift
+  CoreIPC.swift
   SharedStateStore.swift
   EventBuffer.swift
   AppGroup.swift
@@ -35,6 +36,7 @@ sources.each do |name|
   target.add_file_references([file_ref])
 end
 group.new_file('PacketTunnel-Bridging-Header.h')
+group.new_file('ConcordSystemDNS.h')
 group.new_file('Info.plist')
 group.new_file('PacketTunnel.entitlements')
 
@@ -42,17 +44,17 @@ group.new_file('PacketTunnel.entitlements')
 app_group_ref = group.files.find { |f| f.path == 'AppGroup.swift' }
 runner.add_file_references([app_group_ref])
 
-# --- Go core build phase (must precede compilation) -------------------------
-script = target.new_shell_script_build_phase('Build Go Core')
+# --- Concord core build phase (must precede compilation) --------------------
+script = target.new_shell_script_build_phase('Build Concord Core')
 script.shell_path = '/bin/bash'
-script.shell_script = 'if [ -d "${SRCROOT}/../libclash/ios/Libclash.xcframework" ]; then exit 0; fi' \
-                      "\necho \"error: libclash/ios/Libclash.xcframework is missing - build with flutter build ios so the setup build hook produces it\" >&2\nexit 1"
+script.shell_script = 'if [ -d "${SRCROOT}/../libclash/ios/ConcordIOS.xcframework" ]; then exit 0; fi' \
+                      "\necho \"error: libclash/ios/ConcordIOS.xcframework is missing - run concord/tools/ios/build.sh\" >&2\nexit 1"
 script.always_out_of_date = '1'
 target.build_phases.rotate!(target.build_phases.index(script))
 
-# --- Link Libclash.xcframework + system frameworks --------------------------
+# --- Link ConcordIOS.xcframework + system frameworks ------------------------
 frameworks_group = project.frameworks_group
-xcframework_ref = frameworks_group.new_file('../libclash/ios/Libclash.xcframework')
+xcframework_ref = frameworks_group.new_file('../libclash/ios/ConcordIOS.xcframework')
 target.frameworks_build_phase.add_file_reference(xcframework_ref)
 
 ne_ref = frameworks_group.new_file('System/Library/Frameworks/NetworkExtension.framework')

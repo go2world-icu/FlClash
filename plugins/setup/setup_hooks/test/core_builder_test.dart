@@ -90,12 +90,13 @@ void main() {
       );
     });
 
-    test('resolves the iOS slice the SDK names, not just the architecture', () {
-      final request = const CoreBuilder().requestFor(
-        buildInput(os: OS.iOS, architecture: Architecture.arm64),
-      )!;
-
-      expect(request.target, Target.iosArm64);
+    test('leaves iOS to concord/tools/ios/build.sh', () {
+      expect(
+        const CoreBuilder().requestFor(
+          buildInput(os: OS.iOS, architecture: Architecture.arm64),
+        ),
+        isNull,
+      );
     });
 
     test('resolves the repository and target from the hook input', () {
@@ -221,7 +222,7 @@ void main() {
       );
       final output = BuildOutputBuilder();
 
-      // Android's Core is the gomobile AAR the :core Gradle module builds.
+      // Android's Core is the native library the :core Gradle module builds.
       await builder.run(
         input: buildInput(os: OS.android, architecture: Architecture.arm64),
         output: output,

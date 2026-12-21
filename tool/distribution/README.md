@@ -30,12 +30,12 @@ bash ios/scripts/build_ios.sh archive --env stable --export-options-plist Export
 bash ios/scripts/build_ios.sh archive --env stable --build-number 2026110103 --export-options-plist ExportOptions.plist
 ```
 
-Both modes build `Mobile.xcframework` through the existing `setup_hooks` CLI before Xcode
-links it. Certificate/profile installation stays in the signing workflow or the local
+Both modes build `libclash/ios/ConcordIOS.xcframework` through `concord/tools/ios/build.sh`
+before Xcode links it. Certificate/profile installation stays in the signing workflow or the local
 `ios/scripts/ios_release.sh` wrapper. `dart setup.dart ios ...` is a compatibility forwarder;
 CI uses the shell entry to avoid running host Go/Rust build hooks through a root Dart script.
 `--dry-run` shows the commands without building. Toolchain and CA bundle pins come from
-`build.yaml`; verification and signed builds use the same Core builder and cache.
+`build.yaml`; verification and signed builds use the same Concord iOS build and cache.
 
 ## COS configuration
 

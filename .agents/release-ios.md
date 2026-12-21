@@ -13,15 +13,15 @@ bash ios/scripts/build_ios.sh archive --env stable \
   --build-number <递增的构建号>
 ```
 
-两种模式复用现有核心构建器：
+两种模式共用 Concord 的 iOS 构建链路：
 
-1. 在 `plugins/setup/setup_hooks/` 运行 `dart run bin/build_ios.dart`，生成 `libclash/ios/Mobile.xcframework`。
+1. 运行 `bash concord/tools/ios/build.sh`（由 `ios/scripts/build_ios.sh` 自动调用），生成 `libclash/ios/ConcordIOS.xcframework`。
 2. `verify` 运行 `flutter build ios --release --no-codesign`；`archive` 运行 `flutter build ipa --release`。
    - `--build-number` 直接覆盖 `CFBundleVersion`（Info.plist 引用 `$(FLUTTER_BUILD_NUMBER)`，flutter 的 flag 正确处理）。
    - TestFlight 构建号必须**严格递增**，否则上传被拒。
 
 证书、描述文件安装和 TestFlight 上传由 workflow 或本地签名 wrapper 管理。`dart setup.dart ios ...`
-仅保留兼容转发；新调用直接使用 shell，避免根 Dart 包先触发主机 native hooks。iOS 只能在 macOS 上构建。
+仅保留兼容转发，路由到 `ios/scripts/build_ios.sh archive ...`；新调用直接使用 shell，避免根 Dart 包先触发主机 native hooks。iOS 只能在 macOS 上构建。
 
 ## 本地运行（与 CI 一致）
 

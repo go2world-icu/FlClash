@@ -10,7 +10,7 @@ YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
   test('the app keeps its name', () {
-    expect(appName, 'FlClash');
+    expect(appName, 'ToWorld');
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
     expect(
       installer['display_name'],
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('Windows names the installer, folders and data directory', () {
-    const productDirectory = 'clash';
+    const legacyDataDirectory = 'clash';
     const binary = appName;
     expect(
       _read('windows/CMakeLists.txt'),
@@ -52,7 +52,7 @@ void main() {
     );
     final runner = _read('windows/runner/Runner.rc');
     expect(runner, contains('"FileDescription", "$appName"'));
-    expect(runner, contains('"ProductName", "$productDirectory"'));
+    expect(runner, contains('"ProductName", "$appName"'));
     expect(runner, contains('"OriginalFilename", "$binary.exe"'));
     expect(runner, contains('"InternalName", "clash"'));
     expect(
@@ -70,7 +70,7 @@ void main() {
       _read('windows/packaging/exe/inno_setup.iss'),
       contains(
         r'{userappdata}\com.follow\'
-        '$productDirectory',
+        '$legacyDataDirectory',
       ),
     );
   });
