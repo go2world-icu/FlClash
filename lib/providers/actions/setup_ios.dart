@@ -36,7 +36,7 @@ extension IosProfileSetup on SetupAction {
     final setupState = await _iosRef.read(setupStateProvider(profileId).future);
     final inputs = _iosRef
         .read(configInputsProvider)
-        .copyWith(patchConfig: patch);
+        .copyWith(patchConfig: patch, tailscale: const Tailscale());
     final document = loadPlainYaml(await File(path).readAsString());
     if (document is! Map<String, dynamic>) {
       throw const FormatException('iOS profile must be a YAML map');

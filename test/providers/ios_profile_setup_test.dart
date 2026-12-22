@@ -60,6 +60,10 @@ rules:
       overrides: [
         profilesProvider.overrideWith(() => TestProfiles([profile])),
         currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+        tailscaleSettingProvider.overrideWithBuild(
+          (_, _) =>
+              const Tailscale(enable: true, hostname: 'ios-should-ignore'),
+        ),
         setupStateProvider.overrideWith(
           (_, id) => nullProfileSetupState.copyWith(
             profileId: id,
@@ -83,6 +87,7 @@ rules:
     expect(config['dns']['nameserver'], isNot(contains('9.9.9.9')));
     expect(config['proxy-groups'].single['name'], 'Proxy');
     expect(config['rules'], ['DOMAIN,added.test,Proxy', 'MATCH,Proxy']);
+    expect(config['mesh'], isNull);
     expect(prepared.params.base, isNull);
   });
 }

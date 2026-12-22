@@ -170,6 +170,7 @@ class ServiceChannel: NSObject {
             let proto = NETunnelProviderProtocol()
             proto.providerBundleIdentifier = Self.providerBundleIdentifier
             proto.serverAddress = Self.displayName
+            proto.includeAllNetworks = !AppGroup.vpnAllowBypass()
             manager.protocolConfiguration = proto
             manager.localizedDescription = Self.displayName
             manager.isEnabled = true
@@ -675,13 +676,20 @@ class ServiceChannel: NSObject {
         }
         let rules = buildOnDemandRules()
         let currentRules = manager.onDemandRules ?? []
+        let includeAllNetworks = !AppGroup.vpnAllowBypass()
+        var protocolChanged = false
+        if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol,
+           proto.includeAllNetworks != includeAllNetworks {
+            proto.includeAllNetworks = includeAllNetworks
+            protocolChanged = true
+        }
         let unchanged = (!enableManagerRequested || manager.isEnabled) &&
             manager.isOnDemandEnabled == !rules.isEmpty &&
             currentRules.count == rules.count &&
             zip(currentRules, rules).allSatisfy { pair in
                 ObjectIdentifier(type(of: pair.0)) == ObjectIdentifier(type(of: pair.1)) &&
                     pair.0.ssidMatch == pair.1.ssidMatch
-            }
+            } && !protocolChanged
         if unchanged {
             enableManagerRequested = false
             finishOnDemandUpdates(saved: true)

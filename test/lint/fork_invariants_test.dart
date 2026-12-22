@@ -180,10 +180,11 @@ void main() {
       );
     });
 
-    test('iOS polls Concord Core events through the core channel', () {
+    test('iOS long-polls Concord Core events through the core channel', () {
       final channel = _read('lib/core/api/channels/ios_channel.dart');
       expect(channel, contains("'com.follow.clash/core'"));
       expect(channel, contains("'method': 'getEvents'"));
+      expect(channel, contains('_pollWaitMs = 10000'));
       expect(channel, contains('Uint8List.fromList(utf8.encode(event))'));
       expect(
         _read('ios/Runner/Channels/ServiceChannel.swift'),
@@ -191,8 +192,64 @@ void main() {
       );
       expect(
         _read('ios/PacketTunnel/PacketTunnelProvider.swift'),
-        contains('case "getEvents":'),
+        contains('await buffer.waitForEvents('),
       );
+    });
+
+    test('iOS tunnel consumes VpnOptions and handles its lifecycle', () {
+      final tunnel = _read('ios/PacketTunnel/PacketTunnelProvider.swift');
+      expect(tunnel, contains('let options = state.vpnOptions'));
+      expect(tunnel, contains('options.effectiveMTU'));
+      expect(tunnel, contains('resolvedRouteStrings'));
+      expect(tunnel, contains('options.ipv6'));
+      expect(tunnel, contains('options.dnsHijacking'));
+      expect(tunnel, contains('options.congestionController'));
+      expect(tunnel, contains('override func sleep(completionHandler:'));
+      expect(tunnel, contains('override func wake()'));
+      expect(tunnel, contains('makeMemoryPressureSource'));
+      expect(tunnel, contains('core.setPressure'));
+      expect(tunnel, contains('core.releaseMemory'));
+      expect(tunnel, contains('getdtablesize()'));
+      expect(tunnel, contains('isUtunDescriptor'));
+      expect(
+        _read('ios/PacketTunnel/SharedStateStore.swift'),
+        contains('case routeAddress = "routes"'),
+      );
+      expect(
+        _read('ios/Runner/Channels/ServiceChannel.swift'),
+        contains('includeAllNetworks'),
+      );
+    });
+
+    test('iOS keeps Tailscale out of runtime profiles and settings', () {
+      expect(_read('lib/providers/tailnet.dart'), contains('!system.isIOS'));
+      expect(
+        _read('lib/views/config/advanced.dart'),
+        contains('if (!system.isIOS) const TailscaleEntry()'),
+      );
+      expect(
+        _read('lib/providers/state/system.dart'),
+        matches(RegExp(r'system\.isIOS\s*\?\s*const Tailscale\(\)')),
+      );
+      expect(
+        _read('lib/providers/actions/setup_ios.dart'),
+        contains('tailscale: const Tailscale()'),
+      );
+      expect(
+        File('lib/core/ios_vpn_options.dart').existsSync(),
+        isFalse,
+        reason: 'iOS consumes the same VpnOptions as the other platforms.',
+      );
+    });
+
+    test('Concord iOS builds device and simulator slices', () {
+      final build = _read('concord/tools/ios/build.sh');
+      expect(build, contains('aarch64-apple-ios-sim'));
+      expect(build, contains('x86_64-apple-ios'));
+      expect(build, contains('xcodebuild -create-xcframework'));
+      final toolchain = _read('concord/rust-toolchain.toml');
+      expect(toolchain, contains('"aarch64-apple-ios-sim"'));
+      expect(toolchain, contains('"x86_64-apple-ios"'));
     });
 
     // Upstream split core calls onto their own channel in 2201c199 and named

@@ -56,6 +56,21 @@ enum AppGroup {
     static var sharedStateURL: URL {
         homeDirectory.appendingPathComponent("shared.json")
     }
+
+    /// Whether apps may bypass the VPN. iOS expresses the inverse as
+    /// `includeAllNetworks` on the tunnel protocol.
+    static func vpnAllowBypass() -> Bool {
+        guard
+            let data = try? Data(contentsOf: sharedStateURL),
+            let root = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+            let vpn = root["vpnOptions"] as? [String: Any],
+            let allowBypass = vpn["allowBypass"] as? Bool
+        else {
+            return true
+        }
+        return allowBypass
+    }
 }
 
 struct TunnelLifecycle {

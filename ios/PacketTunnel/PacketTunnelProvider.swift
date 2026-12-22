@@ -103,6 +103,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     private var activeStack: String?
     private var startupConfig: (digest: String, setupParams: [String: Any])?
     private var concordBridge: ConcordBridge?
+    private var memoryPressureSource: DispatchSourceMemoryPressure?
 
     override func startTunnel(options: [String: NSObject]?) async throws {
         startupConfig = nil
@@ -122,6 +123,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         } catch {
             pathMonitor?.cancel()
             pathMonitor = nil
+            stopMemoryPressureMonitor()
             storePhysicalInterface(nil)
             if let bridge = concordBridge {
                 concordBridge = nil
@@ -166,6 +168,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             at: AppGroup.homeDirectory, withIntermediateDirectories: true)
         try await waitForPhysicalNetwork(lifecycle: lifecycle)
         let state = SharedStateStore.load()
+        let options = state.vpnOptions
         let setupParams = (try? JSONSerialization.jsonObject(
             with: Data(state.setupParamsJSON.utf8))) as? [String: Any]
         let configPath = AppGroup.homeDirectory.appendingPathComponent("config.yaml").path
@@ -174,6 +177,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         let bridge = ConcordBridge()
         concordBridge = bridge
         try bridge.open()
+        startMemoryPressureMonitor()
         logConcord("session opened")
         guard let interface = storedPhysicalInterface() else {
             throw ConcordBridgeError.response("No physical interface available")
@@ -218,15 +222,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         Self.coreBooted = true
         logConcord("engine started")
 
-        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
-        settings.mtu = NSNumber(value: 1500)
-        let ipv4 = NEIPv4Settings(addresses: [Self.address], subnetMasks: ["255.255.255.252"])
-        ipv4.includedRoutes = [.default()]
-        settings.ipv4Settings = ipv4
-        let dns = NEDNSSettings(servers: [Self.dns])
-        dns.matchDomains = [""]
-        dns.matchDomainsNoSearch = true
-        settings.dnsSettings = dns
+        let settings = Self.networkSettings(for: options)
         try await settingsWriter.apply(base: settings, addresses: [], generation: generation,
                                        using: setTunnelNetworkSettings)
         logConcord("network settings applied")
@@ -237,12 +233,20 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         guard owned >= 0 else { throw ConcordBridgeError.response("Unable to duplicate utun fd") }
         let handle = bridge.adopt(owned)
         guard handle != 0 else { throw ConcordBridgeError.response("Core rejected utun fd") }
-        _ = try await bridge.request("tun.start", params: [
+        var tunParams: [String: Any] = [
             "source": ["kind": "inherited", "handle": handle],
-            "mtu": 1500,
-            "address": [Self.addressPrefix],
-            "dns": [Self.dns],
-        ])
+            "mtu": options.effectiveMTU,
+            "address": options.ipv6
+                ? [Self.addressPrefix, Self.address6Prefix]
+                : [Self.addressPrefix],
+            "dns": options.dnsHijacking
+                ? [Self.netAny]
+                : (options.ipv6 ? [Self.dns, Self.dns6] : [Self.dns]),
+        ]
+        if let congestion = options.congestionController, !congestion.isEmpty {
+            tunParams["congestionController"] = congestion
+        }
+        _ = try await bridge.request("tun.start", params: tunParams)
         Self.tunStarted = true
         activeStack = "concord"
         if let configDigest, let setupParams,
@@ -251,6 +255,91 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         lifecycle.record("ready stack=concord")
         logConcord("tunnel ready descriptor=\(descriptor) handle=\(handle)")
+    }
+
+    private static func networkSettings(for options: VpnOptions) -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
+        settings.mtu = NSNumber(value: options.effectiveMTU)
+
+        let ipv4 = NEIPv4Settings(addresses: [address], subnetMasks: ["255.255.255.252"])
+        ipv4.includedRoutes = ipv4Routes(
+            options.resolvedRouteStrings(ipv6: false))
+        settings.ipv4Settings = ipv4
+
+        if options.ipv6 {
+            let ipv6 = NEIPv6Settings(
+                addresses: [address6],
+                networkPrefixLengths: [NSNumber(value: 126)])
+            ipv6.includedRoutes = ipv6Routes(
+                options.resolvedRouteStrings(ipv6: true))
+            settings.ipv6Settings = ipv6
+        }
+
+        let dns = NEDNSSettings(servers: options.ipv6 ? [Self.dns, Self.dns6] : [Self.dns])
+        dns.matchDomains = [""]
+        dns.matchDomainsNoSearch = true
+        settings.dnsSettings = dns
+        return settings
+    }
+
+    private func startMemoryPressureMonitor() {
+        stopMemoryPressureMonitor()
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.normal, .warning, .critical],
+            queue: DispatchQueue(label: "toworld.tunnel.memory-pressure"))
+        source.setEventHandler { [weak self, weak source] in
+            guard let self, let bridge = self.concordBridge, let source else { return }
+            let event = source.data
+            let level: Int
+            if event.contains(.critical) {
+                level = 3
+            } else if event.contains(.warning) {
+                level = 2
+            } else {
+                level = 0
+            }
+            self.lifecycle?.record("memory_pressure level=\(level)")
+            Task {
+                _ = try? await bridge.request("core.setPressure", params: ["level": level])
+                if level > 0 {
+                    _ = try? await bridge.request("core.releaseMemory")
+                }
+            }
+        }
+        memoryPressureSource = source
+        source.resume()
+    }
+
+    private func stopMemoryPressureMonitor() {
+        memoryPressureSource?.cancel()
+        memoryPressureSource = nil
+    }
+
+    override func sleep(completionHandler: @escaping () -> Void) {
+        lifecycle?.record("sleep")
+        pathMonitor?.cancel()
+        pathMonitor = nil
+        if concordBridge != nil {
+            let result = "".withCString { concord_ios_set_interface($0) }
+            lifecycle?.record("sleep_interface_cleared=\(result == 0)")
+        }
+        completionHandler()
+    }
+
+    override func wake() {
+        lifecycle?.record("wake")
+        let monitor = NWPathMonitor()
+        pathMonitor?.cancel()
+        pathMonitor = monitor
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied,
+                  let interface = Self.preferredPhysicalInterface(path) else { return }
+            self?.updatePhysicalInterface(interface, lifecycle: self?.lifecycle)
+        }
+        monitor.start(queue: DispatchQueue(label: "toworld.tunnel.wake-path"))
+        if let interface = storedPhysicalInterface() {
+            updatePhysicalInterface(interface, lifecycle: lifecycle)
+        }
     }
 
     private static func configDigest(at path: String) -> String? {
@@ -290,6 +379,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     override func stopTunnel(with reason: NEProviderStopReason) async {
         pathMonitor?.cancel()
         pathMonitor = nil
+        stopMemoryPressureMonitor()
         storePhysicalInterface(nil)
         if let bridge = concordBridge {
             concordBridge = nil
@@ -323,14 +413,18 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         let call = CoreIPCRequest(method: method, id: request["id"] as? String)
         call.trace("provider_received", lifecycle: lifecycle, persist: method == "config.setup")
 
-        // Extension-local methods never reach the Go core.
+        // Extension-local methods never reach the Concord session.
         switch method {
         case "getEvents":
             let buffer = EventBuffer.shared
             let stream = request["stream"] as? String
             let after = stream == nil || stream == buffer.streamID
                 ? request["data"] as? Int ?? 0 : 0
-            let (events, seq) = buffer.drain(after: after)
+            let waitMs = min(max(request["waitMs"] as? Int ?? 0, 0), 15_000)
+            let (events, seq) = waitMs > 0
+                ? await buffer.waitForEvents(
+                    after: after, timeout: Double(waitMs) / 1_000)
+                : buffer.drain(after: after)
             let response: [String: Any] = [
                 "events": events, "seq": seq, "stream": buffer.streamID,
             ]
@@ -401,14 +495,9 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private static func routes(_ cidrs: [String], ipv6: Bool) -> [(address: String, prefix: Int)] {
-        cidrs.compactMap { cidr in
-            let parts = cidr.split(separator: "/", omittingEmptySubsequences: false)
-            guard parts.count == 2, parts[0].contains(":") == ipv6,
-                  let prefix = Int(parts[1]), (0...(ipv6 ? 128 : 32)).contains(prefix)
-            else { return nil }
-            let address = String(parts[0])
-            return AppGroup.validIPAddress(address) ? (address, prefix) : nil
-        }
+        cidrs.compactMap { VpnRoute($0) }
+            .filter { $0.ipv6 == ipv6 }
+            .map { ($0.address, $0.prefix) }
     }
 
     private func waitForPhysicalNetwork(lifecycle: TunnelLifecycle) async throws {
@@ -545,22 +634,41 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     /// The utun fd behind packetFlow. Primary path reads the private
-    /// `socket.fileDescriptor` key; fallback scans fds for a utun socket.
+    /// `socket.fileDescriptor` key; fallback scans open fds for a validated
+    /// utun socket because NetworkExtension has no public descriptor API.
     private var tunnelFileDescriptor: Int32? {
-        if let fd = packetFlow.value(forKeyPath: "socket.fileDescriptor")
-            as? Int32
-        {
-            return fd
+        if let value = packetFlow.value(forKeyPath: "socket.fileDescriptor") {
+            let candidate: Int32?
+            if let number = value as? NSNumber {
+                candidate = number.int32Value
+            } else if let fd = value as? Int32 {
+                candidate = fd
+            } else {
+                candidate = nil
+            }
+            if let candidate, Self.isUtunDescriptor(candidate) {
+                return candidate
+            }
         }
-        var buf = [CChar](repeating: 0, count: Int(IFNAMSIZ))
-        for fd: Int32 in 0...1024 {
-            var len = socklen_t(buf.count)
-            if getsockopt(fd, 2 /* SYSPROTO_CONTROL */, 2 /* UTUN_OPT_IFNAME */, &buf, &len) == 0,
-               String(cString: buf).hasPrefix("utun")
-            {
+        let limit = min(max(Int(getdtablesize()), 3), 4096)
+        for descriptor in 3..<limit {
+            let fd = Int32(descriptor)
+            if Self.isUtunDescriptor(fd) {
                 return fd
             }
         }
         return nil
+    }
+
+    private static func isUtunDescriptor(_ fd: Int32) -> Bool {
+        guard fd >= 0 else { return false }
+        var name = [CChar](repeating: 0, count: Int(IFNAMSIZ))
+        var length = socklen_t(name.count)
+        return getsockopt(
+            fd,
+            2 /* SYSPROTO_CONTROL */,
+            2 /* UTUN_OPT_IFNAME */,
+            &name,
+            &length) == 0 && String(cString: name).hasPrefix("utun")
     }
 }

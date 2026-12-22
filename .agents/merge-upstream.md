@@ -139,15 +139,17 @@ fork's, and it is wired into upstream files. Checklist, outermost to innermost:
 
 1. **Concord iOS build.** `ios/scripts/build_ios.sh` runs `bash concord/tools/ios/build.sh` before `flutter build ios`
    or `flutter build ipa`. `concord/` is a submodule; keep its iOS build script and the
-   `libclash/ios/ConcordIOS.xcframework` output it publishes. Both `Runner` and `PacketTunnel` link that xcframework,
-   so it has to exist before Xcode reaches the link step. `ios/scripts/add_packet_tunnel_target.rb` is the
+   `libclash/ios/ConcordIOS.xcframework` output it publishes, with arm64 device and arm64/x86_64 Simulator
+   slices. Both `Runner` and `PacketTunnel` link that xcframework, so it has to exist before Xcode reaches the
+   link step. `ios/scripts/add_packet_tunnel_target.rb` is the
    reproducible target definition and follows the same paths.
 2. **PacketTunnel bridge.** `ios/PacketTunnel/PacketTunnel-Bridging-Header.h` imports
    `concord/bins/ios/include/concord_ios.h`; `ConcordBridge.swift` starts and drives the Concord session, and
-   `PacketTunnelProvider.swift` handles `getEvents`, DNS and interface updates through that bridge.
+   `PacketTunnelProvider.swift` handles VpnOptions, long-poll `getEvents`, sleep/wake, memory pressure, DNS and
+   interface updates through that bridge.
 3. **Dart Core channel.** `lib/core/api/channels/ios_channel.dart` owns the `com.follow.clash/core` method channel,
-   sends JSON-RPC frames and polls `getEvents`; `ios/Runner/Channels/ServiceChannel.swift` registers the same channel.
-   `test/core/api/ios_channel_test.dart` covers the RPC and event round trip.
+   sends JSON-RPC frames and long-polls `getEvents` with `waitMs`; `ios/Runner/Channels/ServiceChannel.swift`
+   registers the same channel. `test/core/api/ios_channel_test.dart` covers the RPC and event round trip.
 4. **`rust_api` skips iOS.** It builds for every target Flutter builds, but `rquickjs-sys` publishes no iOS bindings.
    The hook returns early on `OS.IOS`, which is only safe because `main.dart` keeps `RustLib.init()` behind
    `system.isDesktop`.

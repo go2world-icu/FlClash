@@ -22,7 +22,8 @@ part 'generated/tailnet.g.dart';
 
 @riverpod
 bool tailnetEnabled(Ref ref) {
-  return ref.watch(tailscaleSettingProvider.select((state) => state.enable));
+  return !system.isIOS &&
+      ref.watch(tailscaleSettingProvider.select((state) => state.enable));
 }
 
 /// The outbounds the Core adds for the joined networks.
@@ -61,6 +62,7 @@ Tailscale? get appliedTailnet => switch (globalState.appliedConfig) {
 
 @riverpod
 bool tailnetApplied(Ref ref) {
+  if (!ref.watch(tailnetEnabledProvider)) return false;
   final wanted = ref.watch(
     tailscaleSettingProvider.select((s) => s.withoutExit),
   );
@@ -72,7 +74,8 @@ Stream<MeshStatus?> tailnetStatus(Ref ref) {
   final settings = ref.watch(
     tailscaleSettingProvider.select((s) => s.withoutExit),
   );
-  if (!settings.enable ||
+  if (!ref.watch(tailnetEnabledProvider) ||
+      !settings.enable ||
       !ref.watch(isStartProvider) ||
       ref.watch(coreStatusProvider) != CoreStatus.connected ||
       !ref.watch(tailnetAppliedProvider)) {

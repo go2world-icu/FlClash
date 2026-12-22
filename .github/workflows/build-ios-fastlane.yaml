@@ -62,6 +62,16 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Setup iOS Rust toolchain
+        working-directory: concord
+        run: |
+          toolchain="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          test -n "$toolchain"
+          rustup toolchain install "$toolchain" --profile minimal \
+            --component rustfmt --component clippy
+          rustup target add --toolchain "$toolchain" \
+            aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+
       - name: Verify Xcode and iOS SDK
         run: |
           xcodebuild -version

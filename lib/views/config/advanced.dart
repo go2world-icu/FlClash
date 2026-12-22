@@ -86,7 +86,7 @@ class AdvancedConfigView extends ConsumerWidget {
           generateSection(items: items),
           generateSection(
             title: appLocalizations.meshNetworks,
-            items: const [TailscaleEntry()],
+            items: [if (!system.isIOS) const TailscaleEntry()],
           ),
           generateSection(
             title: appLocalizations.customResources,

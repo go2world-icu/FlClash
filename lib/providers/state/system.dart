@@ -78,7 +78,9 @@ ConfigInputs configInputs(Ref ref) {
     appendSystemDns: network.appendSystemDns,
     bypassPrivateRoute: network.bypassPrivateRoute,
     authentication: network.authentication,
-    tailscale: ref.watch(tailscaleSettingProvider),
+    tailscale: system.isIOS
+        ? const Tailscale()
+        : ref.watch(tailscaleSettingProvider),
   );
 }
 
@@ -316,7 +318,6 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
       ),
     ),
   );
-  if (system.isIOS) return Future.value(routes.routeAddress);
   final bypassPrivateRoute = ref.watch(
     networkSettingProvider.select((state) => state.bypassPrivateRoute),
   );
@@ -336,11 +337,6 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
 
 @Riverpod(keepAlive: true)
 Future<VpnOptions> vpnOptions(Ref ref) async {
-  final iosBypassPrivateRoute = system.isIOS
-      ? ref.watch(
-          networkSettingProvider.select((state) => state.bypassPrivateRoute),
-        )
-      : null;
   final networkSetting = ref.watch(
     networkSettingProvider.select(
       (state) => (
@@ -359,7 +355,7 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
   final routeAddress = ref.watch(vpnRouteAddressProvider.future);
   final modules = ref.watch(mitmModuleNetworkProvider.future);
   final tun = clashConfig.tun;
-  final options = VpnOptions(
+  return VpnOptions(
     enable: vpnSetting.enable && !safeMode,
     // VpnService.setHttpProxy cannot carry credentials, so an authenticated
     // mixed port is left to TUN instead of declared as the system proxy.
@@ -376,13 +372,6 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     routeAddress: await routeAddress,
     mtu: tun.mtu,
     congestionController: tun.congestionController,
-  );
-  if (iosBypassPrivateRoute == null) return options;
-  return buildIosVpnOptions(
-    options,
-    settings: vpnSetting,
-    tun: tun,
-    bypassPrivateRoute: iosBypassPrivateRoute,
   );
 }
 

@@ -79,6 +79,8 @@ struct CoreIPCRequest {
 
     func coreDeadline(arguments: Any? = nil) -> TimeInterval {
         switch method {
+        case "getEvents":
+            return 20
         case "core.initialized", "core.memory", "proxy.list", "proxy.definition",
              "provider.list", "provider.get", "traffic.current", "traffic.total",
              "connection.list", "connection.count", "route.watch":

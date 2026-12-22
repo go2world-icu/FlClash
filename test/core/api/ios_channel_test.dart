@@ -16,6 +16,7 @@ void main() {
       final request = jsonDecode(call.arguments as String) as Map;
       if (request['method'] == 'getEvents') {
         polls++;
+        expect(request['waitMs'], 10000);
         return Uint8List.fromList(
           utf8.encode(
             jsonEncode({
@@ -48,7 +49,11 @@ void main() {
         .toList();
     channel.send(utf8.encode('{"jsonrpc":"2.0","id":7,"method":"sample"}'));
     final frames = await responses.timeout(const Duration(seconds: 2));
-    expect(frames[0]['result'], [1, 2]);
-    expect(frames[1]['method'], 'state.changed');
+    final rpc = frames.firstWhere((frame) => frame['id'] == 7);
+    expect(rpc['result'], [1, 2]);
+    final notification = frames.firstWhere(
+      (frame) => frame['method'] == 'state.changed',
+    );
+    expect(notification['params'], isEmpty);
   });
 }

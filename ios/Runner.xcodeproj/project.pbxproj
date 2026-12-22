@@ -33,6 +33,9 @@
 		F59C8CEECCFB0A996F187F57 /* PacketTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7C2E9762BFF97E1A62AD2C00 /* PacketTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FC10000000000000000000B1 /* ServiceChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC10000000000000000000A1 /* ServiceChannel.swift */; };
 		FC10000000000000000000B2 /* AppChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC10000000000000000000A2 /* AppChannel.swift */; };
+		A4D91E6B2F8C4D7AA1B2C3D4 /* SharedStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522998A87B737E0EB48E6BEF /* SharedStateStore.swift */; };
+		B5E82F7C3A9D4E8BB2C3D4E5 /* EventBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03266A68C59D0C1BEE7F7B15 /* EventBuffer.swift */; };
+		C6F93A8D4B0E4F9CC3D4E5F6 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD60B608F07FE5603FE56F1 /* AppGroup.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -512,6 +515,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				A4D91E6B2F8C4D7AA1B2C3D4 /* SharedStateStore.swift in Sources */,
+				B5E82F7C3A9D4E8BB2C3D4E5 /* EventBuffer.swift in Sources */,
+				C6F93A8D4B0E4F9CC3D4E5F6 /* AppGroup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
