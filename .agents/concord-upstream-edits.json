@@ -1,0 +1,61 @@
+{
+  "upstream": "3eb1c48768551095ed85057169bfd1ab760c0261",
+  "modified": {
+    "Cargo.lock": {
+      "reason": "Generated lockfile for the iOS host crate and vendored nix",
+      "maxChangedLines": null
+    },
+    "Cargo.toml": {
+      "reason": "Workspace member and nix patch anchors for Concord iOS",
+      "maxChangedLines": 6
+    },
+    "crates/engine/src/engine/tun.rs": {
+      "reason": "Calls the new inherited-TUN exclusion helper",
+      "maxChangedLines": 8
+    },
+    "crates/mitm/Cargo.toml": {
+      "reason": "Enables rquickjs bindgen on iOS as Android already does",
+      "maxChangedLines": 4
+    },
+    "crates/tsnet/build.rs": {
+      "reason": "Calls the new build_ios helpers for targets, compilers and linking",
+      "maxChangedLines": 40
+    },
+    "crates/tsnet/src/lib.rs": {
+      "reason": "Registers the iOS static ABI module and selects its loader",
+      "maxChangedLines": 40
+    },
+    "crates/tun/src/device/mod.rs": {
+      "reason": "Treats iOS as a host-owned adopted TUN like Android",
+      "maxChangedLines": 16
+    },
+    "rust-toolchain.toml": {
+      "reason": "Installs the three iOS Rust targets",
+      "maxChangedLines": 6
+    },
+    "vendor/PATCHES.md": {
+      "reason": "Records vendored nix and Tailscale iOS patches",
+      "maxChangedLines": null
+    },
+    "vendor/UPSTREAM.sha256": {
+      "reason": "Generated upstream-file manifest after adding vendored nix",
+      "maxChangedLines": null
+    },
+    "vendor/tailscale/net/netmon/netmon_darwin.go": {
+      "reason": "Excludes the AF_ROUTE monitor on iOS",
+      "maxChangedLines": 8
+    },
+    "vendor/tailscale/net/netmon/netmon_polling.go": {
+      "reason": "Selects the portable monitor on iOS",
+      "maxChangedLines": 8
+    },
+    "vendor/tailscale/net/netmon/polling.go": {
+      "reason": "Builds the polling monitor on iOS",
+      "maxChangedLines": 8
+    },
+    "xtask/src/layers.rs": {
+      "reason": "Registers concord-ios in the layer check",
+      "maxChangedLines": 4
+    }
+  }
+}

@@ -38,11 +38,19 @@ class CoreAction extends _$CoreAction {
       final result = await startLifecycle();
       await _applyLifecycleResult(result);
     } catch (error) {
+      final expectedIosTransition =
+          system.isIOS &&
+          isIosTunnelTransitionFailure(
+            error,
+            tunnelActive: canReportCoreNetworkChange(ref),
+          );
       _markStopped(error);
-      dialogs.showBanner(
-        ref.read(coreStopReasonProvider) ?? '',
-        level: BannerLevel.error,
-      );
+      if (!expectedIosTransition) {
+        dialogs.showBanner(
+          ref.read(coreStopReasonProvider) ?? '',
+          level: BannerLevel.error,
+        );
+      }
     }
   }
 

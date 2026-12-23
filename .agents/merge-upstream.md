@@ -110,6 +110,14 @@ Accepted residuals — small, additive, self-contained, and not worth a seam: `l
 `isMobile`), `lib/common/tray.dart`, `lib/plugins/app.dart`,
 `lib/views/tools.dart`.
 
+### Concord submodule
+
+`concord/` is the upstream Concord repository. Put fork behavior in new files or packages and leave only small
+anchors in upstream files. `.agents/concord-upstream-edits.json` lists every existing Concord file the fork modifies,
+with a reason and a line budget; added files need no entry. `dart --packages=.dart_tool/package_config.json tool/check_concord_upstream_edits.dart` and
+`test/lint/concord_upstream_edits_test.dart` reject unlisted upstream edits, stale entries, deletions and budget
+growth. After syncing the Concord submodule, update the `upstream` commit in that JSON and re-audit the entries.
+
 ## Long-term fork boundaries
 
 - Panel commands go through `lib/xboard/adapter/flclash_gateway.dart`. It uses the existing providers and owns no run
@@ -145,8 +153,9 @@ fork's, and it is wired into upstream files. Checklist, outermost to innermost:
    reproducible target definition and follows the same paths.
 2. **PacketTunnel bridge.** `ios/PacketTunnel/PacketTunnel-Bridging-Header.h` imports
    `concord/bins/ios/include/concord_ios.h`; `ConcordBridge.swift` starts and drives the Concord session, and
-   `PacketTunnelProvider.swift` handles VpnOptions, long-poll `getEvents`, sleep/wake, memory pressure, DNS and
-   interface updates through that bridge.
+   `PacketTunnelProvider.swift` handles VpnOptions, Tailscale, long-poll `getEvents`, sleep/wake, memory pressure,
+   DNS and interface updates through that bridge. The Tailscale Go node is built as a `c-archive` and statically
+   linked into `ConcordIOS` for iOS; keep `CONCORD_TSNET_REQUIRED=1` in the iOS build script.
 3. **Dart Core channel.** `lib/core/api/channels/ios_channel.dart` owns the `com.follow.clash/core` method channel,
    sends JSON-RPC frames and long-polls `getEvents` with `waitMs`; `ios/Runner/Channels/ServiceChannel.swift`
    registers the same channel. `test/core/api/ios_channel_test.dart` covers the RPC and event round trip.

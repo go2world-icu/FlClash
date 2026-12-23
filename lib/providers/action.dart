@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-
 import 'package:clock/clock.dart' show clock;
 import 'package:dio/dio.dart' show CancelToken, DioException;
 import 'package:fl_clash/core/desktop/privilege.dart';
@@ -18,6 +17,7 @@ import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/core/api/core_client.dart' show coreOffloadBytes;
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/ios_tunnel_status.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';

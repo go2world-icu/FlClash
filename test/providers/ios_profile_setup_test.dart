@@ -87,7 +87,9 @@ rules:
     expect(config['dns']['nameserver'], isNot(contains('9.9.9.9')));
     expect(config['proxy-groups'].single['name'], 'Proxy');
     expect(config['rules'], ['DOMAIN,added.test,Proxy', 'MATCH,Proxy']);
-    expect(config['mesh'], isNull);
+    final mesh = config['mesh'] as YamlMap;
+    expect(mesh['tailscale']['enable'], isTrue);
+    expect(mesh['tailscale']['hostname'], 'ios-should-ignore');
     expect(prepared.params.base, isNull);
   });
 }

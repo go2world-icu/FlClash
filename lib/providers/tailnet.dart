@@ -22,8 +22,7 @@ part 'generated/tailnet.g.dart';
 
 @riverpod
 bool tailnetEnabled(Ref ref) {
-  return !system.isIOS &&
-      ref.watch(tailscaleSettingProvider.select((state) => state.enable));
+  return ref.watch(tailscaleSettingProvider.select((state) => state.enable));
 }
 
 /// The outbounds the Core adds for the joined networks.

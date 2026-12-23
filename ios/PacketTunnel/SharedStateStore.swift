@@ -1,5 +1,10 @@
 import Foundation
 
+enum VpnTunnelNetwork {
+    static let ipv4Route = "172.19.0.0/30"
+    static let ipv6Route = "fdfe:dcba:9876::/126"
+}
+
 /// Typed view of the VpnOptions subset the tunnel needs. Field names mirror
 /// the Dart `VpnOptions` freezed model (`lib/models/core.dart`).
 struct VpnOptions: Decodable {
@@ -55,9 +60,14 @@ struct VpnRoute: Equatable {
 extension VpnOptions {
     func resolvedRouteStrings(ipv6: Bool) -> [String] {
         let fallback = [ipv6 ? "::/0" : "0.0.0.0/0"]
-        guard let routeAddress else { return fallback }
-        guard routeAddress.allSatisfy({ VpnRoute($0) != nil }) else { return fallback }
-        return routeAddress.filter { VpnRoute($0)?.ipv6 == ipv6 }
+        let resolved: [String]
+        if let routeAddress, routeAddress.allSatisfy({ VpnRoute($0) != nil }) {
+            resolved = routeAddress.filter { VpnRoute($0)?.ipv6 == ipv6 }
+        } else {
+            resolved = fallback
+        }
+        let tunnelRoute = ipv6 ? VpnTunnelNetwork.ipv6Route : VpnTunnelNetwork.ipv4Route
+        return resolved.contains(tunnelRoute) ? resolved : resolved + [tunnelRoute]
     }
 }
 

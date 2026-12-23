@@ -453,7 +453,11 @@ class ServiceChannel: NSObject {
                 if core {
                     let response = CoreIPCRequest.encode([
                         "jsonrpc": "2.0", "id": body["id"] ?? NSNull(),
-                        "error": ["code": -32603, "message": error.rawValue],
+                        "error": [
+                            "code": -32603,
+                            "message": error.message,
+                            "data": ["kind": error.rawValue],
+                        ],
                     ])
                     result(FlutterStandardTypedData(bytes: response))
                 } else {

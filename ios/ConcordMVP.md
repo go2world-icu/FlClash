@@ -10,9 +10,9 @@ build produces device and Simulator slices.
 2. Start the VPN from the Runner build. The extension reads the selected profile's `selection`,
    `options`, `host`, and `vpnOptions` from `shared.json` and passes them to Concord.
 
-iOS profiles are built with Tailscale disabled. The Tailscale entry is hidden on iOS, `tailnetEnabled`
-is false, and runtime config inputs substitute the disabled default even when a synced backup carries
-an enabled Tailscale setting.
+iOS uses the same Tailscale settings and runtime profile path as Android and desktop. The Tailscale
+node library (`libconcord_tsnet.a`) is built for every iOS slice and linked into `ConcordIOS`, so the
+PacketTunnel does not depend on `dlopen` or a separately staged dynamic library.
 
 ## Runtime
 
@@ -24,9 +24,11 @@ physical resolvers with `res_getservers`, and applies `NEPacketTunnelNetworkSett
 - `mtu` is used on both the network settings and `tun.start`, clamped to `1280...65535`; an unset
   value falls back to `9000`.
 - `routes` becomes IPv4 and, when `ipv6` is enabled, IPv6 included routes. An explicitly empty list
-  installs no routes; a missing or malformed list falls back to the family's default route, matching
-  the Android VPN service. MITM module routes and private-route exclusions are merged in Dart before
-  the options are written to `shared.json`.
+  installs only the tunnel's own /30 (and /126 with IPv6) resolver route; a missing or malformed
+  list falls back to the family's default route, matching the Android VPN service. The internal
+  route is always kept, so bypassing private ranges cannot make the tunnel DNS unreachable. MITM
+  module routes and private-route exclusions are merged in Dart before the options are written to
+  `shared.json`.
 - `ipv6` adds the IPv6 interface address, route family, DNS address, and `tun.start` address.
 - `dnsHijacking` enables the Concord DNS hijack matcher for every destination; otherwise only the
   tunnel's DNS addresses are used. The tunnel DNS settings always point at Concord's local resolver.
@@ -40,6 +42,12 @@ no public utun descriptor API, so `tunnelFileDescriptor` reads the private
 `packetFlow.socket.fileDescriptor` first and falls back to scanning `getdtablesize()` (capped at
 4096) for a descriptor that passes `getsockopt(SYSPROTO_CONTROL, UTUN_OPT_IFNAME)` and reports a
 `utun` name.
+
+When Tailscale is enabled, the node runs behind the same Concord engine and reports its state,
+login, peers, routes, and exit-node controls through the existing `mesh.*` RPCs. The
+`NWPathMonitor` physical interface is forwarded to the Go node with
+`concord_ios_set_interface` / `cts_set_default_interface`, and the Go network monitor uses the
+portable polling implementation on iOS instead of opening an `AF_ROUTE` raw socket.
 
 `sleep` cancels the path monitor and clears the physical interface through
 `concord_ios_set_interface("")`, which tells Concord that the network changed. `wake` restarts the
@@ -129,8 +137,9 @@ The member-panel startup path intentionally forces `autoRun` off on iOS.
   through the iOS service bridge.
 - `config.apply` loads the shared `config.yaml` when no base profile is selected. A base profile is
   passed as `profile` with its `overlay`, as in the host's Concord API.
-- Tailscale has no iOS native backend. Its UI and runtime profile path are isolated on iOS; the
-  Android/desktop Tailscale implementation remains unchanged.
+- Tailscale is statically linked into `ConcordIOS` on iOS. Its Go runtime and tailnet node start
+  with the PacketTunnel and are stopped by `concord_ios_shutdown`; no manual Go heap cleanup is
+  required from Swift.
 - iOS does not implement Android's per-app access control or system HTTP proxy; `allowBypass` only
   maps to `includeAllNetworks`, which cannot exclude selected apps.
 - The utun descriptor lookup still depends on NetworkExtension's private socket key or a validated

@@ -221,19 +221,38 @@ void main() {
       );
     });
 
-    test('iOS keeps Tailscale out of runtime profiles and settings', () {
-      expect(_read('lib/providers/tailnet.dart'), contains('!system.isIOS'));
+    test('iOS exposes Tailscale and builds its node library statically', () {
+      expect(
+        _read('lib/providers/tailnet.dart'),
+        contains('ref.watch(tailscaleSettingProvider'),
+      );
+      expect(
+        _read('lib/providers/tailnet.dart'),
+        isNot(contains('!system.isIOS')),
+      );
       expect(
         _read('lib/views/config/advanced.dart'),
-        contains('if (!system.isIOS) const TailscaleEntry()'),
+        contains('items: const [TailscaleEntry()]'),
       );
       expect(
         _read('lib/providers/state/system.dart'),
-        matches(RegExp(r'system\.isIOS\s*\?\s*const Tailscale\(\)')),
+        contains('tailscale: ref.watch(tailscaleSettingProvider)'),
       );
       expect(
         _read('lib/providers/actions/setup_ios.dart'),
-        contains('tailscale: const Tailscale()'),
+        isNot(contains('tailscale: const Tailscale()')),
+      );
+      expect(
+        _read('concord/tools/ios/build.sh'),
+        contains('CONCORD_TSNET_REQUIRED=1'),
+      );
+      expect(
+        _read('concord/crates/tsnet/src/lib.rs'),
+        contains('target_os = "ios"'),
+      );
+      expect(
+        _read('concord/crates/tsnet/src/ios.rs'),
+        contains('cts_set_default_interface'),
       );
       expect(
         File('lib/core/ios_vpn_options.dart').existsSync(),

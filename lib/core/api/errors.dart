@@ -18,7 +18,10 @@ class CoreMethodException implements Exception {
   factory CoreMethodException.fromError(Map<String, Object?> error) {
     final data = error['data'];
     final fields = data is Map ? Map<String, Object?>.from(data) : null;
-    final kind = fields?['kind'] as String? ?? 'internal';
+    final code = error['code'];
+    final kind =
+        fields?['kind'] as String? ??
+        (code is String && code.isNotEmpty ? code : 'internal');
     final reason = fields?['reason'];
     return CoreMethodException(
       code: reason is String && reason.isNotEmpty ? reason : kind,
@@ -32,6 +35,8 @@ class CoreMethodException implements Exception {
     'transport_error',
     'core_unavailable',
     'session_superseded',
+    'vpn_not_connected',
+    'ipc_send_failed',
   }.contains(code);
 
   String get kind => switch (details) {

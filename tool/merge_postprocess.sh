@@ -45,6 +45,9 @@ flutter test \
 step 'fork invariants'
 flutter test test/lint/fork_invariants_test.dart
 
+step 'Concord upstream edits'
+dart --packages=.dart_tool/package_config.json tool/check_concord_upstream_edits.dart
+
 echo
 echo 'Done. Still manual, see .agents/merge-upstream.md:'
 echo '  - re-apply the text branding and the CI delta'

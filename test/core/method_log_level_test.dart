@@ -65,10 +65,17 @@ void main() {
   });
 
   group('CoreMethodException', () {
-    test('marks only transport codes as an unavailable Core', () {
+    test('marks transport and iOS disconnect codes as an unavailable Core', () {
       expect(
         const CoreMethodException(
           code: 'transport_disconnected',
+          message: '',
+        ).isCoreUnavailable,
+        isTrue,
+      );
+      expect(
+        const CoreMethodException(
+          code: 'vpn_not_connected',
           message: '',
         ).isCoreUnavailable,
         isTrue,
@@ -90,6 +97,28 @@ void main() {
 
       expect(error.code, 'invalid_config');
       expect(error.kind, 'rejected');
+    });
+
+    test('reads an iOS unavailable Core code from the error envelope', () {
+      final error = CoreMethodException.fromError({
+        'code': 'core_unavailable',
+        'message': 'The Core has not started',
+      });
+
+      expect(error.code, 'core_unavailable');
+      expect(error.isCoreUnavailable, isTrue);
+    });
+
+    test('keeps a Runner JSON-RPC failure kind', () {
+      final error = CoreMethodException.fromError({
+        'code': -32603,
+        'message': 'The iOS VPN session is disconnected',
+        'data': {'kind': 'vpn_not_connected'},
+      });
+
+      expect(error.code, 'vpn_not_connected');
+      expect(error.kind, 'vpn_not_connected');
+      expect(error.isCoreUnavailable, isTrue);
     });
   });
 

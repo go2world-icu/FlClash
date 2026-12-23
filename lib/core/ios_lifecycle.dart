@@ -1,9 +1,12 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/ios_tunnel_status.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+export 'ios_tunnel_status.dart';
 
 /// Whether an apply has to wait because the iOS core is not reachable yet.
 ///
@@ -38,20 +41,3 @@ final iosCoreChannelProvider = FutureProvider<bool>((ref) async {
   if (!system.isIOS) return false;
   return await service?.ping() ?? false;
 });
-
-final iosTunnelStatusProvider = NotifierProvider<IosTunnelStatus, String>(
-  IosTunnelStatus.new,
-);
-
-bool canReportCoreNetworkChange(Ref ref) {
-  if (!system.isIOS) return true;
-  final status = ref.read(iosTunnelStatusProvider);
-  return status == 'connected' || status == 'reasserting';
-}
-
-class IosTunnelStatus extends Notifier<String> {
-  @override
-  String build() => 'disconnected';
-
-  void update(String status) => state = status;
-}
