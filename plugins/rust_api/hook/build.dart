@@ -13,7 +13,7 @@ void main(List<String> args) async {
     // iOS does not use the Rust bridge (main.dart only initialises it on
     // desktop) and rquickjs-sys publishes no iOS bindings, so there is no
     // slice to build for it.
-    if (input.config.code.targetOS == OS.iOS) {
+    if (input.config.buildCodeAssets && input.config.code.targetOS == OS.iOS) {
       stdout.writeln('Skipping the Rust build on iOS');
       return;
     }
