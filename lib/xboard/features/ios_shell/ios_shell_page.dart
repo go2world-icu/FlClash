@@ -189,9 +189,6 @@ class _IosAccountTab extends ConsumerWidget {
             state.hasInviteData ? state.formattedAvailableCommission : null,
       ),
     );
-    final locale = ref.watch(
-      appSettingProvider.select((state) => state.locale),
-    );
     final app = context.appLocalizations;
     final themeMode = ref.watch(
       themeSettingProvider.select((state) => state.themeMode),
@@ -202,11 +199,6 @@ class _IosAccountTab extends ConsumerWidget {
       ThemeMode.system => app.auto,
       ThemeMode.light => app.light,
       ThemeMode.dark => app.dark,
-    };
-    String languageLabel(String? value) => switch (value?.split('_').first) {
-      'zh' => '简体中文',
-      'en' => 'English',
-      _ => app.defaultText,
     };
 
     return ListView(
@@ -271,26 +263,7 @@ class _IosAccountTab extends ConsumerWidget {
                   .update((state) => state.copyWith(themeMode: mode));
             },
           ),
-          IosMemberSettingRow(
-            leading: const GlyphIcon(AppGlyphs.language),
-            title: app.language,
-            value: languageLabel(locale),
-            onPressed: () async {
-              final option = await pickIosMemberSetting(
-                context,
-                title: app.language,
-                options: const ['', 'zh_CN', 'en'],
-                label: languageLabel,
-              );
-              if (!context.mounted || option == null) return;
-              ref
-                  .read(appSettingProvider.notifier)
-                  .update(
-                    (state) =>
-                        state.copyWith(locale: option.isEmpty ? null : option),
-                  );
-            },
-          ),
+          const MemberLanguageRow(),
           IosMemberSettingRow(
             onPressed: () => showIosMemberPrivacy(context),
             leading: const GlyphIcon(XBoardGlyphs.shieldCheck),

@@ -239,7 +239,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Rule management'), findsOneWidget);
-    expect(find.text('Excluded domains'), findsOneWidget);
+    expect(find.text('Excluded domains'), findsNothing);
+    expect(find.text(currentAppLocalizations.quickActions), findsOneWidget);
     expect(find.text('Manual rules'), findsOneWidget);
     expect(find.text('Remote rule sources'), findsOneWidget);
     expect(find.text('Import from URL'), findsOneWidget);
@@ -265,6 +266,17 @@ void main() {
       (await testDatabase.rulesDao.queryGlobalRules().get()).single.rawValue,
       'DOMAIN-SUFFIX,example.com,DIRECT',
     );
+    final l = currentAppLocalizations;
+    await tester.tap(find.text(l.quickActions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.rulePresetBlockQuic));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.confirm));
+    await tester.pumpAndSettle();
+    final rules = await testDatabase.rulesDao.queryGlobalRules().get();
+    expect(rules, hasLength(2));
+    expect(rules.first.rawValue, contains('DST-PORT,443'));
+    expect(rules.last.rawValue, 'DOMAIN-SUFFIX,example.com,DIRECT');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
@@ -347,13 +359,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('network settings omit the VPN and system proxy rows', (
+  testWidgets('iOS network settings omit the VPN and system proxy rows', (
     tester,
   ) async {
     await pumpXboard(
       tester,
       const IosMemberNetworkSettings(),
-      overrides: xboardBaseOverrides(iosTunnel: false),
+      overrides: xboardBaseOverrides(),
     );
     expect(find.text('VPN'), findsNothing);
     expect(find.text('System proxy'), findsNothing);
@@ -455,9 +467,18 @@ void main() {
     );
     final context = tester.element(find.byType(IosMemberNetworkSettings));
     final container = ProviderScope.containerOf(context);
+    final l = AppLocalizations.of(context);
+    expect(find.text(l.systemProxy), findsOneWidget);
+    expect(find.text(l.pacMode), findsOneWidget);
+    await tester.tap(find.text(l.addOverrideEntry));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('MTU'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(prism.TextFormField), '1400');
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('MTU'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(prism.TextField), '1400');
     await tester.tap(find.text(AppLocalizations.of(context).submit));
     await tester.pumpAndSettle();
     final patch = container.read(patchClashConfigProvider);
@@ -1237,6 +1258,13 @@ void main() {
     await tester.tap(find.text('进阶配置'));
     await tester.pumpAndSettle();
     expect(find.byType(IosMemberAdvancedSettings), findsOneWidget);
+    for (final title in ['资源', '核心', 'MITM', '设置']) {
+      expect(find.text(title), findsOneWidget);
+    }
+    await tester.tap(find.text('核心'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hosts'), findsOneWidget);
+    expect(find.text('Tailscale'), findsOneWidget);
     expect(find.text('规则管理'), findsOneWidget);
     await tester.tap(find.text('DNS'));
     await tester.pumpAndSettle();
@@ -1275,6 +1303,8 @@ void main() {
     expect(find.text('排除域名'), findsNothing);
     expect(container.read(vpnSettingProvider).systemProxy, isTrue);
     expect(find.byKey(const ValueKey('ios-member-tun-stack')), findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
     navigator.pop();
     await tester.pumpAndSettle();
     navigator.pop();

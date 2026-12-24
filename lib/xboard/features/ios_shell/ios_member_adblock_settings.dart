@@ -1,6 +1,8 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/form/rule.dart' show RuleForm;
+import 'package:fl_clash/features/form/rule_preset.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -154,11 +156,42 @@ class _IosMemberAdblockSettingsState
     });
   }
 
+  void _addPresets() {
+    showNestedSheet<void>(
+      context,
+      builder: (_) => RulePresetSheet(
+        onAdd: (rules) {
+          if (!mounted || rules.isEmpty) return;
+          _run(
+            () => database.transaction(() async {
+              final saved = await database.rulesDao.queryGlobalRules().get();
+              final orders = indexing.generateNKeysBetween(
+                null,
+                saved.firstOrNull?.order,
+                rules.length,
+              );
+              for (final (index, rule) in rules.indexed) {
+                await database.rulesDao.putRule(
+                  rule.copyWith(order: orders[index]),
+                );
+              }
+            }),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _editManual([Rule? previous]) async {
     final result = await showFormSheet<Rule>(
       context: context,
-      builder: (_) =>
-          IosMemberManualRuleForm(rule: previous, targets: _targets),
+      builder: (_) => previous == null
+          ? IosMemberManualRuleForm(targets: _targets)
+          : RuleForm(
+              rule: previous,
+              exits: customExitsOf(_manual),
+              meshOutbounds: ref.read(meshOutboundsProvider),
+            ),
     );
     if (result == null || !mounted) return;
     await _run(() async {
@@ -245,33 +278,9 @@ class _IosMemberAdblockSettingsState
       Localizations.localeOf(context).toString(),
     );
     final sources = _sources;
-    final domains = ref.watch(
-      networkSettingProvider.select((state) => state.bypassDomain),
-    );
     return IosMemberSettingsPage(
       title: strings.ruleManager,
       sections: [
-        generateSection(
-          footer: strings.excludedDomainsDesc,
-          items: [
-            IosMemberSettingRow(
-              title: strings.excludedDomains,
-              value: '${domains.length}',
-              onPressed: () async {
-                final value = await editIosMemberList(
-                  context,
-                  title: strings.excludedDomains,
-                  values: domains,
-                  itemLimit: TextInputLimits.domain,
-                );
-                if (!context.mounted || value == null) return;
-                ref
-                    .read(networkSettingProvider.notifier)
-                    .update((state) => state.copyWith(bypassDomain: value));
-              },
-            ),
-          ],
-        ),
         generateSection(
           title: strings.manualRules,
           items: [
@@ -279,6 +288,11 @@ class _IosMemberAdblockSettingsState
               leading: const GlyphIcon(AppGlyphs.addCircle),
               title: l.add,
               onPressed: _busy ? () {} : () => _editManual(),
+            ),
+            IosMemberSettingRow(
+              leading: const GlyphIcon(AppGlyphs.rulePresets),
+              title: l.quickActions,
+              onPressed: _busy ? () {} : _addPresets,
             ),
             for (final (index, rule) in _manual.indexed)
               IosMemberSettingRow(

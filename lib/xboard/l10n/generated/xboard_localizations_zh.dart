@@ -260,7 +260,7 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get iosChannel => '通道';
 
   @override
-  String get iosCore => '内核';
+  String get iosCore => '核心';
 
   @override
   String get iosTunnel => '隧道';

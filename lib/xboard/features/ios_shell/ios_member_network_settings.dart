@@ -1,9 +1,8 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/widgets/config_item.dart' show validateCidr;
-import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -17,17 +16,31 @@ class IosMemberNetworkSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
-    final isIos = ref.watch(memberUsesIosTunnelProvider);
-    final desktop = system.isDesktop && !isIos;
-    final patch = ref.watch(patchClashConfigProvider);
+    if (!ref.watch(memberUsesIosTunnelProvider)) {
+      return IosMemberSettingsPage(
+        title: l.network,
+        sections: [
+          if (system.isAndroid) const VpnSections(),
+          if (system.isDesktop) ...[
+            const SystemProxySection(),
+            const NetworkOptionsSection(),
+          ],
+          TunSection(
+            isDesktop: system.isDesktop,
+            isLinux: system.isLinux,
+            isWindows: system.isWindows,
+          ),
+          if (system.isDesktop)
+            generateSection(
+              title: l.outbound,
+              items: outboundItems(isDesktop: true, isLinux: system.isLinux),
+            ),
+        ],
+      );
+    }
     final tun = ref.watch(
       patchClashConfigProvider.select((state) => state.tun),
     );
-    final overrides = patch.tunOverride;
-    final overrideKeys = patch.tunOverrideKeys;
     final bypassPrivate = ref.watch(
       networkSettingProvider.select((state) => state.bypassPrivateRoute),
     );
@@ -38,56 +51,14 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           .update((state) => state.copyWith(tun: update(state.tun)));
     }
 
-    void updateDesktopTun(
-      TunOverrideKey key,
-      ProfileTun Function(ProfileTun) update,
-    ) {
-      ref
-          .read(patchClashConfigProvider.notifier)
-          .update(
-            (state) => state.copyWith(
-              tunOverride: update(state.tunOverride),
-              tunOverrideKeys: {...state.tunOverrideKeys, key},
-            ),
-          );
-    }
-
-    Future<bool> editOverride(TunOverrideKey key, String title) async {
-      if (!desktop || !overrideKeys.contains(key)) return true;
-      final choice = await pickIosMemberSetting(
-        context,
-        title: title,
-        options: const [true, false],
-        label: (value) => value ? l.edit : strings.followProfile,
-      );
-      if (!context.mounted || choice == null) return false;
-      if (!choice) {
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .update(
-              (state) => state.copyWith(
-                tunOverrideKeys: state.tunOverrideKeys.difference({key}),
-              ),
-            );
-      }
-      return choice;
-    }
-
     Widget routeRow({
       required String title,
       required List<String> values,
-      required TunOverrideKey key,
       required Tun Function(Tun, List<String>) updateTunValue,
-      required ProfileTun Function(ProfileTun, List<String>)
-      updateOverrideValue,
     }) => IosMemberSettingRow(
       title: title,
-      value: desktop && !overrideKeys.contains(key)
-          ? strings.followProfile
-          : '${values.length}',
+      value: '${values.length}',
       onPressed: () async {
-        if (!await editOverride(key, title)) return;
-        if (!context.mounted) return;
         final result = await editIosMemberList(
           context,
           title: title,
@@ -96,11 +67,7 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           validateItem: (item) => validateCidr(item, l),
         );
         if (!context.mounted || result == null) return;
-        if (desktop) {
-          updateDesktopTun(key, (tun) => updateOverrideValue(tun, result));
-        } else {
-          updateTun((tun) => updateTunValue(tun, result));
-        }
+        updateTun((tun) => updateTunValue(tun, result));
       },
     );
 
@@ -112,17 +79,13 @@ class IosMemberNetworkSettings extends ConsumerWidget {
           items: [
             IosMemberSettingRow(
               title: 'MTU',
-              value: desktop && !overrideKeys.contains(TunOverrideKey.mtu)
-                  ? strings.followProfile
-                  : '${desktop ? overrides.mtu : tun.mtu}',
+              value: '${tun.mtu}',
               onPressed: () async {
-                if (!await editOverride(TunOverrideKey.mtu, 'MTU')) return;
-                if (!context.mounted) return;
                 final result = await showFloatingDialog<String>(
                   context: context,
                   child: InputDialog(
                     title: 'MTU',
-                    value: '${desktop ? overrides.mtu : tun.mtu}',
+                    value: '${tun.mtu}',
                     resetValue: '$defaultTunMtu',
                     maxLength: TextInputLimits.number,
                     keyboardType: TextInputType.number,
@@ -136,55 +99,9 @@ class IosMemberNetworkSettings extends ConsumerWidget {
                 );
                 if (!context.mounted || result == null) return;
                 final mtu = int.parse(result.trim());
-                if (desktop) {
-                  updateDesktopTun(
-                    TunOverrideKey.mtu,
-                    (tun) => tun.copyWith(mtu: mtu),
-                  );
-                } else {
-                  updateTun((tun) => tun.copyWith(mtu: mtu));
-                }
+                updateTun((tun) => tun.copyWith(mtu: mtu));
               },
             ),
-            if (!isIos)
-              IosMemberSettingRow(
-                title: l.congestionController,
-                value:
-                    desktop &&
-                        !overrideKeys.contains(
-                          TunOverrideKey.congestionController,
-                        )
-                    ? strings.followProfile
-                    : desktop
-                    ? overrides.congestionController
-                    : tun.congestionController,
-                onPressed: () async {
-                  if (!await editOverride(
-                    TunOverrideKey.congestionController,
-                    l.congestionController,
-                  )) {
-                    return;
-                  }
-                  if (!context.mounted) return;
-                  final result = await pickIosMemberSetting(
-                    context,
-                    title: l.congestionController,
-                    options: congestionControllers,
-                    label: (value) => value,
-                  );
-                  if (!context.mounted || result == null) return;
-                  if (desktop) {
-                    updateDesktopTun(
-                      TunOverrideKey.congestionController,
-                      (tun) => tun.copyWith(congestionController: result),
-                    );
-                  } else {
-                    updateTun(
-                      (tun) => tun.copyWith(congestionController: result),
-                    );
-                  }
-                },
-              ),
             IosMemberToggleRow(
               title: l.bypassPrivateRoute,
               value: bypassPrivate,
@@ -194,21 +111,13 @@ class IosMemberNetworkSettings extends ConsumerWidget {
             ),
             routeRow(
               title: l.routeAddress,
-              values: desktop ? overrides.routeAddress : tun.routeAddress,
-              key: TunOverrideKey.routeAddress,
+              values: tun.routeAddress,
               updateTunValue: (tun, value) => tun.copyWith(routeAddress: value),
-              updateOverrideValue: (tun, value) =>
-                  tun.copyWith(routeAddress: value),
             ),
             routeRow(
               title: l.routeExcludeAddress,
-              values: desktop
-                  ? overrides.routeExcludeAddress
-                  : tun.routeExcludeAddress,
-              key: TunOverrideKey.routeExcludeAddress,
+              values: tun.routeExcludeAddress,
               updateTunValue: (tun, value) =>
-                  tun.copyWith(routeExcludeAddress: value),
-              updateOverrideValue: (tun, value) =>
                   tun.copyWith(routeExcludeAddress: value),
             ),
           ],

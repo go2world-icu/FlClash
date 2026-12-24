@@ -262,7 +262,15 @@ ConfigToggleItem _appSettingToggle({
 }
 
 class GeneralView extends ConsumerWidget {
-  const GeneralView({super.key});
+  const GeneralView({super.key, this.includeCore = true});
+
+  final bool includeCore;
+
+  static Widget coreSection(String title) => OverrideSection(
+    title: title,
+    spec: _generalOverrideSpec,
+    items: _coreItems(),
+  );
 
   List<Widget> _startupItems(AppLocalizations appLocalizations) {
     return [
@@ -356,7 +364,7 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.trafficStatistics,
         update: (state, value) => state.copyWith(trafficStatistics: value),
       ),
-      const FindProcessItem(),
+      if (!system.isIOS) const FindProcessItem(),
       _appSettingToggle(
         title: (l) => l.autoCloseConnections,
         select: (state) => state.closeConnections,
@@ -381,7 +389,7 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _coreItems() {
+  static List<Widget> _coreItems() {
     return [
       const HostsItem(key: ValueKey(#hosts)),
       ConfigToggleItem(
@@ -426,11 +434,12 @@ class GeneralView extends ConsumerWidget {
           bottom: 16 + context.bottomInset,
         ),
         children: [
-          generateSection(
-            title: appLocalizations.startupAndBackground,
-            items: _startupItems(appLocalizations),
-            footer: appLocalizations.autoRunDesc,
-          ),
+          if (!system.isIOS)
+            generateSection(
+              title: appLocalizations.startupAndBackground,
+              items: _startupItems(appLocalizations),
+              footer: appLocalizations.autoRunDesc,
+            ),
           generateSection(
             title: appLocalizations.requests,
             items: _requestItems(),
@@ -452,11 +461,7 @@ class GeneralView extends ConsumerWidget {
             title: appLocalizations.connection,
             items: _connectionItems(),
           ),
-          OverrideSection(
-            title: appLocalizations.core,
-            spec: _generalOverrideSpec,
-            items: _coreItems(),
-          ),
+          if (includeCore) coreSection(appLocalizations.core),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,
             items: _logItems(),
