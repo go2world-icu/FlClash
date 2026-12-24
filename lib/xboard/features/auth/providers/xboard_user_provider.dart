@@ -619,11 +619,6 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
       _logger.warning('清除本地登录令牌失败', e, stackTrace);
     }
     try {
-      await XBoardConfig.clearPersistedRemoteConfiguration();
-    } catch (e, stackTrace) {
-      _logger.warning('清除远程面板配置失败', e, stackTrace);
-    }
-    try {
       sdk.dispose();
     } catch (e, stackTrace) {
       _logger.warning('释放 SDK 失败', e, stackTrace);

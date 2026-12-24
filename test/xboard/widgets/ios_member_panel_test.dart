@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/core/core.dart';
@@ -15,6 +16,7 @@ import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/qr_code.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/xboard/xboard_material_theme.dart';
 import 'package:fl_clash/xboard/adapter/flclash_gateway.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
@@ -574,6 +576,7 @@ void main() {
         expect(container.read(themeSettingProvider).themeMode, expected);
       }
       final invite = find.text('Invite and earn');
+      await tester.scrollUntilVisible(invite, -100);
       await Scrollable.ensureVisible(tester.element(invite), alignment: 0.4);
       await tester.pumpAndSettle();
       await tester.tap(invite);
@@ -991,7 +994,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('health checks the ToWorld endpoint and clears stale results', (
+  testWidgets('health checks the trace endpoint and clears stale results', (
     tester,
   ) async {
     final core = _Core();
@@ -1002,7 +1005,7 @@ void main() {
       ], timeout: outboundIpTimeoutDuration.inMilliseconds),
     ).thenAnswer(
       (_) async => const OutboundIp(
-        url: 'https://toworld.uk/cdn-cgi/trace',
+        url: 'https://www.cloudflare.com/cdn-cgi/trace',
         body: 'ip=203.0.113.24\nloc=HK\n',
         delay: 42,
         chains: [],
@@ -1188,6 +1191,9 @@ void main() {
   testWidgets('Chinese member copy matches the approved prototype', (
     tester,
   ) async {
+    final previousNavigation = navigationPort;
+    navigationPort = navigation;
+    addTearDown(() => navigationPort = previousNavigation);
     loadAppLocalizations(const Locale('zh', 'CN'));
     addTearDown(() => loadAppLocalizations(const Locale('en')));
     globalState.packageInfo = PackageInfo(
@@ -1255,17 +1261,38 @@ void main() {
     for (final text in ['我的账户', '官网续费', '邀请返佣', '连接诊断', '进阶配置', '关于 ToWorld']) {
       expect(find.text(text), findsOneWidget);
     }
+    await tester.ensureVisible(find.text('配置资源'));
+    await tester.tap(find.text('配置资源'));
+    await tester.pumpAndSettle();
+    expect(find.text('附加规则'), findsOneWidget);
+    expect(find.text('脚本'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(MemberProfileResources))).pop();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('进阶配置'));
     await tester.tap(find.text('进阶配置'));
     await tester.pumpAndSettle();
     expect(find.byType(IosMemberAdvancedSettings), findsOneWidget);
-    for (final title in ['资源', '核心', 'MITM', '设置']) {
+    for (final title in [
+      '资源',
+      '核心',
+      '网络',
+      'DNS',
+      'Tailscale',
+      'MITM',
+      '证书',
+      '设置',
+      '其他',
+    ]) {
+      await tester.scrollUntilVisible(find.text(title), 100);
       expect(find.text(title), findsOneWidget);
     }
-    await tester.tap(find.text('核心'));
+    expect(find.text('Hosts'), findsNothing);
+    await tester.scrollUntilVisible(find.text('DNS'), -100);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('DNS')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Hosts'), findsOneWidget);
-    expect(find.text('Tailscale'), findsOneWidget);
-    expect(find.text('规则管理'), findsOneWidget);
     await tester.tap(find.text('DNS'));
     await tester.pumpAndSettle();
     final dns = find.byType(IosMemberDnsSettings);
@@ -1303,8 +1330,6 @@ void main() {
     expect(find.text('排除域名'), findsNothing);
     expect(container.read(vpnSettingProvider).systemProxy, isTrue);
     expect(find.byKey(const ValueKey('ios-member-tun-stack')), findsNothing);
-    navigator.pop();
-    await tester.pumpAndSettle();
     navigator.pop();
     await tester.pumpAndSettle();
     navigator.pop();

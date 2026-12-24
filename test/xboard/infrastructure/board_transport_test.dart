@@ -119,6 +119,20 @@ void main() {
     expect(await IosBoardResolver.resolve('panel.invalid'), hasLength(1));
   });
 
+  test(
+    'config bootstrap can continue when the tunnel refuses a direct route',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'resolveXboardHost') return ['203.0.113.10'];
+        return false;
+      });
+      expect(
+        await IosBoardResolver.resolve('panel.invalid', requireRoute: false),
+        hasLength(1),
+      );
+    },
+  );
+
   test('HTTP falls back to IPv4 while preserving the URL host', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

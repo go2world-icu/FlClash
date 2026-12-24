@@ -42,7 +42,7 @@ for method invokeMethod on channel com.follow.clash/core)`**——加订阅、�
 去 Swift 侧找对应注册，找不到就红。
 
 `lib/xboard/bridge.dart` 在各平台都进入会员面板。连接卡读取真实的 NE 状态，
-健康检查通过 `getCoreState` 确认隧道就绪，再使用托管线路探测 `toworld.uk` 的出口。
+健康检查通过 `getCoreState` 确认隧道就绪，再使用托管线路探测 Cloudflare trace 端点的出口。
 
 ## 配置：交给 core 的是订阅原文
 

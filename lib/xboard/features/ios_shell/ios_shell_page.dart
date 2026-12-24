@@ -180,6 +180,23 @@ class _IosAccountTab extends ConsumerWidget {
     }
   }
 
+  List<Widget> _configurationLinks(BuildContext context) => [
+    IosMemberSettingRow(
+      leading: const GlyphIcon(AppGlyphs.resources),
+      title: xboardStringsForLocale(
+        Localizations.localeOf(context).toString(),
+      ).profileResources,
+      onPressed: () =>
+          openIosMemberSettings(context, const MemberProfileResources()),
+    ),
+    IosMemberSettingRow(
+      leading: const GlyphIcon(AppGlyphs.wrench),
+      title: context.appLocalizations.advancedConfig,
+      onPressed: () =>
+          openIosMemberSettings(context, const IosMemberAdvancedSettings()),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final email = ref.watch(xboardUserProvider.select((state) => state.email));
@@ -274,14 +291,7 @@ class _IosAccountTab extends ConsumerWidget {
             leading: const GlyphIcon(XBoardGlyphs.supportAgent),
             title: strings.connectionDiagnosis,
           ),
-          IosMemberSettingRow(
-            leading: const GlyphIcon(AppGlyphs.wrench),
-            title: app.advancedConfig,
-            onPressed: () => openIosMemberSettings(
-              context,
-              const IosMemberAdvancedSettings(),
-            ),
-          ),
+          ..._configurationLinks(context),
           DecorationListItem(
             leading: const GlyphIcon(XBoardGlyphs.accountBox),
             title: Text(strings.aboutToWorld),

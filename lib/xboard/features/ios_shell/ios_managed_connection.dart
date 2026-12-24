@@ -15,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'member_connection.dart';
 
-const iosManagedProbeUrl = 'https://toworld.uk/cdn-cgi/trace';
+const iosManagedProbeUrl = 'https://www.cloudflare.com/cdn-cgi/trace';
 
 final iosManagedProfileProvider = FutureProvider.autoDispose<Profile?>((
   ref,

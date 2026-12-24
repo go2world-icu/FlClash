@@ -223,7 +223,12 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         logConcord("engine started")
 
         let settings = Self.networkSettings(for: options)
-        try await settingsWriter.apply(base: settings, addresses: [], generation: generation,
+        let directAddresses =
+            (UserDefaults(suiteName: AppGroup.identifier)?.stringArray(
+                forKey: AppGroup.xboardDirectAddressesKey) ?? [])
+            .filter(AppGroup.validIPAddress)
+        try await settingsWriter.apply(base: settings, addresses: directAddresses,
+                                       generation: generation,
                                        using: setTunnelNetworkSettings)
         logConcord("network settings applied")
         guard let descriptor = tunnelFileDescriptor else {

@@ -173,6 +173,24 @@ void main() {
       );
     });
 
+    test('iOS answers shared device-name and usage channel methods', () {
+      expect(
+        _read('ios/Runner/Channels/AppChannel.swift'),
+        contains('case "getDeviceNames":'),
+      );
+      final service = _read('ios/Runner/Channels/ServiceChannel.swift');
+      for (final method in const [
+        'setUsageRecording',
+        'collectUsage',
+        'listUsage',
+        'readUsage',
+        'dropUsage',
+        'clearUsage',
+      ]) {
+        expect(service, contains('"$method"'));
+      }
+    });
+
     test('iOS answers download cleanup when there are no system downloads', () {
       expect(
         _read('ios/Runner/Channels/AppChannel.swift'),

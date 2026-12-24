@@ -1,11 +1,11 @@
-import 'dart:convert';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/widgets/config_item.dart' show validateListenAddress;
+import 'package:fl_clash/ui/null_status_illustration.dart';
+import 'package:fl_clash/views/config/dns.dart';
+import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/xboard/ios_member_direct_dns.dart';
 import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
 import 'package:flutter/widgets.dart';
@@ -14,67 +14,57 @@ import 'package:prism_ui/prism_ui.dart';
 
 import 'ios_member_setting_controls.dart';
 
+String _description(AppLocalizations l) => l.dnsOverrideDesc;
+
+class _MemberDnsSpec extends OverrideSpec<DnsOverrideKey, Dns> {
+  const _MemberDnsSpec();
+
+  static final _upstream = const DnsView().spec;
+
+  @override
+  OverrideTarget<DnsOverrideKey, Dns> get target => const PatchOverrideTarget(
+    get: iosMemberCustomDns,
+    set: setIosMemberCustomDns,
+    description: _description,
+  );
+
+  @override
+  String title(AppLocalizations l) => _upstream.title(l);
+
+  @override
+  List<DnsOverrideKey> get values => _upstream.values;
+
+  @override
+  NullStatusIllustration get illustration => _upstream.illustration;
+
+  @override
+  Dns get defaults => _upstream.defaults;
+
+  @override
+  String sectionOf(DnsOverrideKey key, AppLocalizations l) =>
+      _upstream.sectionOf(key, l);
+
+  @override
+  String label(DnsOverrideKey key, AppLocalizations l) =>
+      _upstream.label(key, l);
+
+  @override
+  String Function(AppLocalizations)? description(DnsOverrideKey key) =>
+      _upstream.description(key);
+
+  @override
+  OverrideField<Dns> fieldOf(DnsOverrideKey key) => _upstream.fieldOf(key);
+
+  @override
+  List<String> notesOf(
+    WidgetRef ref,
+    Iterable<DnsOverrideKey> keys,
+    AppLocalizations l,
+  ) => _upstream.notesOf(ref, keys, l);
+}
+
 class IosMemberDnsSettings extends ConsumerWidget {
   const IosMemberDnsSettings({super.key});
-
-  static String _label(DnsOverrideKey key, AppLocalizations l) => switch (key) {
-    DnsOverrideKey.listen => l.listen,
-    DnsOverrideKey.ipv6 => 'IPv6',
-    DnsOverrideKey.preferH3 => 'Prefer H3',
-    DnsOverrideKey.enhancedMode => l.dnsMode,
-    DnsOverrideKey.fakeIpFilter => l.fakeipFilter,
-    DnsOverrideKey.fakeIpFilterMode => l.fakeipFilterMode,
-    DnsOverrideKey.defaultNameserver => 'Default Nameserver',
-    DnsOverrideKey.nameserver => 'Nameserver',
-    DnsOverrideKey.fallback => 'Fallback',
-    DnsOverrideKey.proxyServerNameserver => 'Proxy Server Nameserver',
-    DnsOverrideKey.directNameserver => 'Direct Nameserver',
-    _ => key.path,
-  };
-
-  static Future<Object?> _edit(
-    BuildContext context,
-    DnsOverrideKey key,
-    Object? value,
-  ) {
-    final l = context.appLocalizations;
-    final label = _label(key, l);
-    return switch (key) {
-      DnsOverrideKey.listen => showFloatingDialog<String>(
-        context: context,
-        child: InputDialog(
-          title: label,
-          value: value as String? ?? '',
-          maxLength: TextInputLimits.dnsListen,
-          validator: (value) => validateListenAddress(value, l),
-        ),
-      ),
-      DnsOverrideKey.ipv6 ||
-      DnsOverrideKey.preferH3 => pickIosMemberSetting<bool>(
-        context,
-        title: label,
-        options: const [true, false],
-        label: (value) => value ? l.enabled : l.disabled,
-      ),
-      DnsOverrideKey.enhancedMode ||
-      DnsOverrideKey.fakeIpFilterMode => pickIosMemberSetting<String>(
-        context,
-        title: label,
-        options: key == DnsOverrideKey.enhancedMode
-            ? const ['normal', 'fake-ip', 'redir-host']
-            : const ['blacklist', 'whitelist'],
-        label: (value) => value,
-      ),
-      _ => editIosMemberList(
-        context,
-        title: label,
-        values: (value as List?)?.cast<String>() ?? const [],
-        itemLimit: key == DnsOverrideKey.fakeIpFilter
-            ? TextInputLimits.domain
-            : TextInputLimits.dnsServer,
-      ),
-    };
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,96 +72,47 @@ class IosMemberDnsSettings extends ConsumerWidget {
     final strings = xboardStringsForLocale(
       Localizations.localeOf(context).toString(),
     );
-    final systemDns = ref.watch(
-      patchClashConfigProvider.select(usesSystemDirectDns),
-    );
-    final customDns = ref.watch(
-      patchClashConfigProvider.select(iosMemberCustomDns),
-    );
-    const normalKeys = DnsOverrideKey.normalProfileKeys;
-    final active = customDns.keys.intersection(normalKeys);
-    final values = customDns.model.overrideJson(normalKeys);
-    final notifier = ref.read(patchClashConfigProvider.notifier);
-
-    Future<void> edit(DnsOverrideKey key, {required bool exists}) async {
-      if (exists) {
-        final choice = await pickIosMemberSetting(
-          context,
-          title: _label(key, l),
-          options: const [true, false],
-          label: (value) => value ? l.edit : strings.followProfile,
-        );
-        if (!context.mounted || choice == null) return;
-        if (!choice) {
-          notifier.update((state) {
-            final custom = iosMemberCustomDns(state);
-            return setIosMemberCustomDns(state, (
-              model: custom.model,
-              keys: custom.keys.difference({key}),
-            ));
-          });
-          return;
-        }
-      }
-      final value = await _edit(context, key, values[key.path]);
-      if (!context.mounted || value == null) return;
-      notifier.update((state) {
-        final custom = iosMemberCustomDns(state);
-        final result = custom.model.applyOverrideYaml(
-          jsonEncode({key.path: value}),
-        );
-        return setIosMemberCustomDns(state, (
-          model: result.dns,
-          keys: {...custom.keys, key},
-        ));
-      });
-    }
-
+    const spec = _MemberDnsSpec();
+    final keys = ref.watch(spec.target.select((state) => state.keys));
+    final active = spec.values.where(keys.contains);
     return IosMemberSettingsPage(
-      title: 'DNS',
+      title: spec.title(l),
       sections: [
         generateSection(
           items: [
             IosMemberToggleRow(
               title: strings.directUseSystemDns,
-              value: systemDns,
-              onChanged: (enabled) => notifier.update(
-                (state) => setSystemDirectDns(state, enabled),
+              value: ref.watch(
+                patchClashConfigProvider.select(usesSystemDirectDns),
               ),
+              onChanged: (enabled) => ref
+                  .read(patchClashConfigProvider.notifier)
+                  .update((state) => setSystemDirectDns(state, enabled)),
             ),
           ],
         ),
-        generateSection(
-          items: [
-            for (final key in normalKeys.where(active.contains))
-              IosMemberSettingRow(
-                title: _label(key, l),
-                value: switch (values[key.path]) {
-                  final List<Object?> values => '${values.length}',
-                  true => l.enabled,
-                  false => l.disabled,
-                  final String value when value.isNotEmpty => value,
-                  _ => null,
-                },
-                onPressed: () => edit(key, exists: true),
-              ),
-            if (active.length < normalKeys.length)
+        for (final (title, entries) in spec.sectionsOf(l, active))
+          generateSection(
+            title: title,
+            items: [
+              for (final key in entries)
+                OverrideEntry(key: ValueKey(key), spec: spec, overrideKey: key),
+            ],
+            footer: [
+              ?spec.footerOf(entries, l),
+              ...spec.notesOf(ref, entries, l),
+            ].join('\n').value,
+          ),
+        if (active.length < spec.values.length)
+          generateSection(
+            items: [
               IosMemberSettingRow(
                 title: l.addOverrideEntry,
-                onPressed: () async {
-                  final key = await pickIosMemberSetting(
-                    context,
-                    title: l.addOverrideEntry,
-                    options: normalKeys.difference(active),
-                    label: (key) => _label(key, l),
-                  );
-                  if (!context.mounted || key == null) return;
-                  await edit(key, exists: false);
-                },
+                onPressed: () => showOverrideAddSheet(context, ref, spec),
               ),
-          ],
-          footer: l.dnsOverrideDesc,
-        ),
+            ],
+          ),
+        ListFooter(text: l.dnsOverrideDesc, last: true),
       ],
     );
   }

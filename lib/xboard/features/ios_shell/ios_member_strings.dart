@@ -53,8 +53,8 @@ class IosMemberStrings {
   String get diagnosticReport => _text('Diagnostic report', '诊断报告');
   String get disconnecting => _text('Disconnecting', '正在断开');
   String get exitCheckDisclosure => _text(
-    'The check reaches toworld.uk through your selected line.',
-    '检测通过所选线路访问 toworld.uk。',
+    'The check reaches Cloudflare through your selected line.',
+    '检测通过所选线路访问 Cloudflare 出口检测端点。',
   );
   String get exitFailed => _text('Exit check failed', '出口检测失败');
   String get exitIp => _text('Exit IP', '出口 IP');

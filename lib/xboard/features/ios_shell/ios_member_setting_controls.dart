@@ -1,4 +1,3 @@
-import 'package:fl_clash/common/common.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
@@ -13,10 +12,12 @@ class IosMemberSettingsPage extends StatelessWidget {
     super.key,
     required this.title,
     required this.sections,
+    this.isLoading = false,
   });
 
   final String title;
   final List<Widget> sections;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +33,12 @@ class IosMemberSettingsPage extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(title),
+        bottom: isLoading
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(LoadingBar.extent),
+                child: LoadingBar(active: true),
+              )
+            : null,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -123,68 +130,6 @@ Future<T?> pickIosMemberSetting<T>(
           ),
         ],
       ),
-    ),
-  );
-}
-
-Future<List<String>?> editIosMemberList(
-  BuildContext context, {
-  required String title,
-  required List<String> values,
-  required int itemLimit,
-  String? Function(String)? validateItem,
-}) async {
-  final form = GlobalKey<FormState>();
-  var text = values.join('\n');
-  Iterable<String> items(String input) => input
-      .split('\n')
-      .map((item) => item.trim())
-      .where((item) => item.isNotEmpty);
-
-  return showFloatingDialog<List<String>>(
-    context: context,
-    child: Builder(
-      builder: (context) {
-        final l = context.appLocalizations;
-        return AlertDialog(
-          title: title,
-          hasFields: true,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                if (form.currentState?.validate() == true) {
-                  Navigator.of(context).pop(items(text).toList());
-                }
-              },
-              child: Text(l.save),
-            ),
-          ],
-          child: Form(
-            key: form,
-            child: TextFormField(
-              initialValue: text,
-              decoration: const InputDecoration(),
-              minLines: 2,
-              maxLines: null,
-              onChanged: (value) => text = value,
-              validator: (value) {
-                for (final item in items(value ?? '')) {
-                  if (item.length > itemLimit) {
-                    return l.maxLengthTip(title, itemLimit);
-                  }
-                  final error = validateItem?.call(item);
-                  if (error != null) return error;
-                }
-                return null;
-              },
-            ),
-          ),
-        );
-      },
     ),
   );
 }

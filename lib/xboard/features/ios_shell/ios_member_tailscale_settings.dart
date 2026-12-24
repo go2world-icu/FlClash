@@ -8,16 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'ios_member_setting_controls.dart';
 import 'member_connection.dart';
 
-class IosMemberTailscaleEntry extends ConsumerWidget {
+class IosMemberTailscaleEntry extends StatelessWidget {
   const IosMemberTailscaleEntry({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final phase = ref.watch(tailnetPhaseProvider);
+  Widget build(BuildContext context) {
     return IosMemberSettingRow(
       leading: const GlyphIcon(AppGlyphs.computer),
       title: context.appLocalizations.tailscale,
-      value: phase.label,
       onPressed: () =>
           openIosMemberSettings(context, const _IosMemberTailscaleSettings()),
     );
@@ -29,10 +27,11 @@ class _IosMemberTailscaleSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(memberUsesIosTunnelProvider)) return const TailscaleView();
+    const page = TailscaleView();
+    if (!ref.watch(memberUsesIosTunnelProvider)) return page;
     return ProviderScope(
       overrides: [effectiveTunProvider.overrideWithValue(true)],
-      child: const TailscaleView(),
+      child: page,
     );
   }
 }

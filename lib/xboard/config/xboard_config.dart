@@ -486,16 +486,18 @@ class XBoardConfig {
 
   /// 刷新配置
   static Future<void> refresh() async {
-    if (_usingPersistedConfig) return;
     if (!isInitialized) {
       await initialize();
-    } else {
-      final generation = _configGeneration;
-      await _accessor.refreshConfiguration();
-      if (generation != _configGeneration) return;
-      _invalidatePanelSelection();
-      await _updateRouteCache(_configGeneration, RacingResultCache.clear);
+      return;
     }
+    final generation = _configGeneration;
+    await _accessor.refreshConfiguration();
+    if (generation != _configGeneration || _accessor.lastError != null) {
+      return;
+    }
+    _usingPersistedConfig = false;
+    _invalidatePanelSelection();
+    await _updateRouteCache(_configGeneration, RacingResultCache.clear);
   }
 
   /// 从指定源刷新配置

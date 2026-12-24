@@ -55,6 +55,10 @@ class AppChannel: NSObject {
             }
         case "getPackages", "getChinaPackageNames":
             result("[]")
+        case "getDeviceNames":
+            let name = UIDevice.current.name
+            let model = UIDevice.current.model
+            result(name == model ? [name] : [name, model])
         // iOS cannot enumerate other apps, so there is no permission to hold or
         // to ask for. Answering "granted" keeps the shared access-control view
         // from offering a grant it could never deliver, and `getPackages`

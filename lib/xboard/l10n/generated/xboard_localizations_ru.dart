@@ -31,6 +31,39 @@ class XBoardLocalizationsRu extends XBoardLocalizations {
   String get adblockRules => 'Блокировка рекламы Home DNS';
 
   @override
+  String get profileResources => 'Ресурсы профилей';
+
+  @override
+  String get resourcesBasic => 'Основные';
+
+  @override
+  String get resourcesAdvanced => 'Расширенные';
+
+  @override
+  String get certificate => 'Сертификат';
+
+  @override
+  String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'Для расшифровки HTTPS нужен корневой сертификат, который ToWorld создаёт на этом устройстве.';
+
+  @override
+  String get generate => 'Создать';
+
+  @override
+  String vpnAddress(Object family) {
+    return 'CIDR $family';
+  }
+
+  @override
+  String get tailnetInboundPorts => 'Входящие порты';
+
+  @override
+  String get unsupportedVersion => 'Недоступно в этой версии';
+
+  @override
   String get ruleManager => 'Управление правилами';
 
   @override

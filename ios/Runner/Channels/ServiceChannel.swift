@@ -36,6 +36,8 @@ class ServiceChannel: NSObject {
     private var lastNotifiedStatus: String?
     private var onDemandSaveInFlight = false
     private var onDemandCompletions: [(Bool) -> Void] = []
+    private var stopCompletions: [(Bool) -> Void] = []
+    private var stopWaitToken = 0
     private var enableManagerRequested = false
     private var concordTestIntentApplied = false
 
@@ -112,6 +114,12 @@ class ServiceChannel: NSObject {
             result(runTimeMilliseconds())
         case "shutdown":
             result(true)
+        case "setUsageRecording", "collectUsage", "dropUsage", "clearUsage":
+            result(nil)
+        case "listUsage":
+            result([])
+        case "readUsage":
+            result("")
         case "setXboardDirectAddresses":
             setXboardDirectAddresses(call.arguments as? [String], result: result)
         case "resolveXboardHost":
@@ -268,6 +276,9 @@ class ServiceChannel: NSObject {
         } else if session.status == .disconnected || session.status == .invalid {
             selfTestStarted = false
         }
+        if status == "disconnected" || status == "invalid" {
+            finishStopCompletions(stopped: true)
+        }
         guard lastNotifiedStatus != status else { return }
         lastNotifiedStatus = status
         // Surface the NE-side failure reason into Dart (crash channel).
@@ -405,11 +416,6 @@ class ServiceChannel: NSObject {
             result(false)
             return
         }
-        if combined == existing {
-            result(true)
-            return
-        }
-
         if let session, session.status == .connected || session.status == .reasserting {
             let id = UUID().uuidString
             let call = CoreIPCRequest(method: "setXboardDirectAddresses", id: id)
@@ -423,10 +429,10 @@ class ServiceChannel: NSObject {
                 }
                 result(applied)
             }
-        } else if session?.status == .connecting {
-            result(false)
         } else {
-            defaults.set(combined, forKey: AppGroup.xboardDirectAddressesKey)
+            if combined != existing {
+                defaults.set(combined, forKey: AppGroup.xboardDirectAddressesKey)
+            }
             result(true)
         }
     }
@@ -632,6 +638,8 @@ class ServiceChannel: NSObject {
     private func stop(result: @escaping FlutterResult) {
         runIntentRevision += 1
         let revision = runIntentRevision
+        stopWaitToken += 1
+        let waitToken = stopWaitToken
         let lifecycle = runnerLifecycle
         lifecycle.record("stop_requested revision=\(revision)")
         UserDefaults(suiteName: AppGroup.identifier)?
@@ -641,11 +649,35 @@ class ServiceChannel: NSObject {
                 result(false)
                 return
             }
-            if let session = self.session {
-                lifecycle.record("stop_dispatched on_demand_saved=\(saved)")
+            guard let session = self.session else {
+                result(saved)
+                return
+            }
+            if session.status == .disconnected || session.status == .invalid {
+                result(saved)
+                return
+            }
+            lifecycle.record("stop_dispatched on_demand_saved=\(saved)")
+            self.stopCompletions.append { stopped in result(saved && stopped) }
+            if session.status != .disconnecting {
                 session.stopVPNTunnel()
             }
-            result(saved)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+                guard let self, self.stopWaitToken == waitToken else { return }
+                if let status = self.session?.status,
+                   status != .disconnected && status != .invalid
+                {
+                    self.finishStopCompletions(stopped: false)
+                }
+            }
+        }
+    }
+
+    private func finishStopCompletions(stopped: Bool) {
+        let completions = stopCompletions
+        stopCompletions.removeAll()
+        for completion in completions {
+            completion(stopped)
         }
     }
 

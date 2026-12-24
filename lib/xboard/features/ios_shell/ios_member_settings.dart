@@ -3,7 +3,10 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/list_item.dart';
+import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/filters.dart';
@@ -12,9 +15,10 @@ import 'package:fl_clash/views/config/mitm.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/providers.dart';
 import 'package:fl_clash/views/config/scripts.dart';
+import 'package:fl_clash/views/developer.dart';
+import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
-import 'package:fl_clash/views/resources.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
 import 'package:flutter/widgets.dart';
@@ -29,6 +33,7 @@ import 'ios_member_setting_controls.dart';
 import 'ios_member_strings.dart';
 import 'ios_member_tailscale_settings.dart';
 import 'member_connection.dart';
+import 'member_mitm.dart';
 
 Widget _link(BuildContext context, Glyph glyph, String title, Widget page) =>
     IosMemberSettingRow(
@@ -37,33 +42,105 @@ Widget _link(BuildContext context, Glyph glyph, String title, Widget page) =>
       onPressed: () => openIosMemberSettings(context, page),
     );
 
-class IosMemberAdvancedSettings extends StatelessWidget {
-  const IosMemberAdvancedSettings({super.key});
+class IosMemberAdvancedSettings extends ConsumerWidget {
+  const IosMemberAdvancedSettings({super.key, this.isAndroid});
+
+  final bool? isAndroid;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
+    final ios = ref.watch(memberUsesIosTunnelProvider);
+    final android = !ios && (isAndroid ?? system.isAndroid);
+    final developerMode = ref.watch(
+      appSettingProvider.select((state) => state.developerMode),
+    );
     final strings = xboardStringsForLocale(
       Localizations.localeOf(context).toString(),
     );
+    final navigation = ref
+        .watch(moreToolsSelectorStateProvider)
+        .navigationItems;
     return IosMemberSettingsPage(
       title: l.advancedConfig,
+      isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       sections: [
+        if (navigation.isNotEmpty)
+          generateSection(
+            items: [
+              for (final item in navigation)
+                ListItem.open(
+                  leading: GlyphIcon(item.glyph),
+                  title: Text(item.label.label),
+                  builder: item.builder,
+                  forceFull: item.modes.contains(NavigationItemMode.moreFull),
+                ),
+            ],
+          ),
         generateSection(
+          title: strings.iosCore,
           items: [
             _link(
               context,
-              AppGlyphs.resources,
-              l.resources,
-              const _Resources(),
+              AppGlyphs.key,
+              l.network,
+              IosMemberNetworkSettings(isAndroid: android),
             ),
-            _link(context, AppGlyphs.cpu, strings.iosCore, const _Core()),
-            _link(context, AppGlyphs.certificate, l.mitm, const _Mitm()),
+            _link(context, AppGlyphs.dns, 'DNS', const IosMemberDnsSettings()),
+            if (android)
+              _link(
+                context,
+                AppGlyphs.appsList,
+                l.accessControl,
+                const AccessView(),
+              ),
+            const IosMemberTailscaleEntry(),
+          ],
+        ),
+        _Mitm(android: android),
+        generateSection(
+          title: l.settings,
+          items: [
+            const MemberLanguageRow(),
+            _link(context, AppGlyphs.paintbrush, l.theme, const ThemeView()),
+            if (!ios && !android && system.isDesktop)
+              _link(
+                context,
+                AppGlyphs.keyboard,
+                l.hotkeyManagement,
+                const HotKeyView(),
+              ),
+            _link(
+              context,
+              AppGlyphs.backupRestore,
+              l.backupAndRestore,
+              const BackupAndRestore(),
+            ),
+            _link(
+              context,
+              AppGlyphs.settings,
+              l.general,
+              const IosMemberGeneralSettings(),
+            ),
           ],
         ),
         generateSection(
+          title: l.other,
           items: [
-            _link(context, AppGlyphs.settings, l.settings, const _Settings()),
+            _link(
+              context,
+              AppGlyphs.gavel,
+              l.disclaimer,
+              const DisclaimerView(),
+            ),
+            if (developerMode)
+              _link(
+                context,
+                AppGlyphs.cpu,
+                l.developerMode,
+                const DeveloperView(),
+              ),
+            _link(context, AppGlyphs.info, l.about, const AboutView()),
           ],
         ),
       ],
@@ -81,24 +158,32 @@ String? _tunnelNotice(BuildContext context, WidgetRef ref) {
       : context.iosMemberStrings.coreUnavailable;
 }
 
-class _Resources extends ConsumerWidget {
-  const _Resources();
+class MemberProfileResources extends StatelessWidget {
+  const MemberProfileResources({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final notice = _tunnelNotice(context, ref);
+    final strings = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
+    );
     return IosMemberSettingsPage(
-      title: l.resources,
+      title: strings.profileResources,
       sections: [
         generateSection(
-          footer: notice,
+          title: strings.resourcesBasic,
           items: [
-            _link(context, AppGlyphs.refresh, l.update, const ResourcesView()),
+            _link(
+              context,
+              AppGlyphs.rules,
+              l.addedRules,
+              const IosMemberAdblockSettings(),
+            ),
+            _link(context, AppGlyphs.code, l.script, const ScriptsView()),
           ],
         ),
         generateSection(
-          title: l.customResources,
+          title: strings.resourcesAdvanced,
           items: [
             _link(
               context,
@@ -121,136 +206,44 @@ class _Resources extends ConsumerWidget {
   }
 }
 
-class _Core extends StatelessWidget {
-  const _Core();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
-    return IosMemberSettingsPage(
-      title: strings.iosCore,
-      sections: [
-        generateSection(
-          items: [
-            _link(
-              context,
-              AppGlyphs.key,
-              l.network,
-              const IosMemberNetworkSettings(),
-            ),
-            _link(context, AppGlyphs.dns, 'DNS', const IosMemberDnsSettings()),
-            _link(
-              context,
-              AppGlyphs.rulePresets,
-              strings.ruleManager,
-              const IosMemberAdblockSettings(),
-            ),
-            _link(context, AppGlyphs.code, l.script, const ScriptsView()),
-          ],
-        ),
-        generateSection(
-          title: l.meshNetworks,
-          items: const [IosMemberTailscaleEntry()],
-        ),
-        const IosMemberCoreSettings(),
-      ],
-    );
-  }
-}
-
 class _Mitm extends ConsumerWidget {
-  const _Mitm();
+  const _Mitm({required this.android});
+
+  final bool android;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final ios = ref.watch(memberUsesIosTunnelProvider);
-    final android = !ios && system.isAndroid;
     final notice = _tunnelNotice(context, ref);
     final offline = notice != null;
     final enabled = ref.watch(
       patchClashConfigProvider.select((s) => s.mitm.enable),
     );
-    return IosMemberSettingsPage(
-      title: l.mitm,
-      sections: [
-        generateSection(
-          footer: notice ?? (android ? l.mitmAndroidRootDesc : null),
-          items: [
-            if (offline && !enabled)
-              DecorationListItem(
-                leading: const GlyphIcon(AppGlyphs.lockOpen),
-                title: Text(l.httpsDecryption),
-                trailing: const Switch(value: false, onChanged: null),
-              )
-            else
-              const MitmEnableItem(),
-            if (!offline) ...[
-              const MitmModulesItem(),
-              const MitmHostnameItem(),
-              _link(
-                context,
-                AppGlyphs.sliders,
-                l.options,
-                MitmOptionsView(isAndroid: android),
-              ),
-            ],
-          ],
-        ),
-      ],
+    final strings = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
     );
-  }
-}
-
-class _Settings extends ConsumerWidget {
-  const _Settings();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final ios = ref.watch(memberUsesIosTunnelProvider);
-    return IosMemberSettingsPage(
-      title: l.settings,
-      sections: [
-        generateSection(
-          items: [
-            const MemberLanguageRow(),
-            _link(context, AppGlyphs.paintbrush, l.theme, const ThemeView()),
-            if (!ios && system.isDesktop)
-              _link(
-                context,
-                AppGlyphs.keyboard,
-                l.hotkeyManagement,
-                const HotKeyView(),
-              ),
-            if (!ios && system.isAndroid)
-              _link(
-                context,
-                AppGlyphs.appsList,
-                l.accessControl,
-                const AccessView(),
-              ),
-          ],
-        ),
-        generateSection(
-          items: [
-            _link(
-              context,
-              AppGlyphs.backupRestore,
-              l.backupAndRestore,
-              const BackupAndRestore(),
-            ),
-            _link(
-              context,
-              AppGlyphs.settings,
-              l.general,
-              const IosMemberGeneralSettings(),
-            ),
-          ],
-        ),
+    return generateSection(
+      title: l.mitm,
+      footer: notice ?? (android ? l.mitmAndroidRootDesc : null),
+      items: [
+        if (offline && !enabled)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.lockOpen),
+            title: Text(l.httpsDecryption),
+            trailing: const Switch(value: false, onChanged: null),
+          )
+        else
+          const MitmEnableItem(),
+        if (offline)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.certificate),
+            title: Text(strings.certificate),
+          )
+        else
+          MemberCertificateItem(isAndroid: android),
+        const MitmModulesItem(),
+        const MitmHostnameItem(),
+        _link(context, AppGlyphs.sliders, l.options, const MemberMitmOptions()),
       ],
     );
   }

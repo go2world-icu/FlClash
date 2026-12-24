@@ -264,7 +264,7 @@ class IosMemberCoreSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return OverrideSection(
-      title: context.appLocalizations.overrideEntries,
+      title: context.appLocalizations.core,
       spec: _generalOverrideSpec,
       items: [
         const HostsItem(key: ValueKey(#hosts)),
@@ -331,6 +331,7 @@ class IosMemberGeneralSettings extends ConsumerWidget {
           title: l.connection,
           items: _connectionItems(ios: ios),
         ),
+        const IosMemberCoreSettings(),
         generateSection(
           title: l.logsAndDiagnostics,
           items: _logItems(),

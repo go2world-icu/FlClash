@@ -15,7 +15,9 @@ class XBoardTransport {
       BoardHttpClient.create(
         host: url.host,
         config: HttpConfig(
-          addressResolver: Platform.isIOS ? IosBoardResolver.resolve : null,
+          addressResolver: Platform.isIOS
+              ? (host) => IosBoardResolver.resolve(host, requireRoute: false)
+              : null,
         ),
       );
 
