@@ -7,13 +7,11 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/filters.dart';
-import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/icon_sets.dart';
 import 'package:fl_clash/views/config/mitm.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/providers.dart';
 import 'package:fl_clash/views/config/scripts.dart';
-import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:fl_clash/views/resources.dart';
@@ -25,9 +23,11 @@ import 'package:prism_ui/prism_ui.dart';
 
 import 'ios_member_adblock_settings.dart';
 import 'ios_member_dns_settings.dart';
+import 'ios_member_general_settings.dart';
 import 'ios_member_network_settings.dart';
 import 'ios_member_setting_controls.dart';
 import 'ios_member_strings.dart';
+import 'ios_member_tailscale_settings.dart';
 import 'member_connection.dart';
 
 Widget _link(BuildContext context, Glyph glyph, String title, Widget page) =>
@@ -151,8 +151,11 @@ class _Core extends StatelessWidget {
             _link(context, AppGlyphs.code, l.script, const ScriptsView()),
           ],
         ),
-        generateSection(title: l.meshNetworks, items: const [TailscaleEntry()]),
-        GeneralView.coreSection(l.overrideEntries),
+        generateSection(
+          title: l.meshNetworks,
+          items: const [IosMemberTailscaleEntry()],
+        ),
+        const IosMemberCoreSettings(),
       ],
     );
   }
@@ -244,7 +247,7 @@ class _Settings extends ConsumerWidget {
               context,
               AppGlyphs.settings,
               l.general,
-              const GeneralView(includeCore: false),
+              const IosMemberGeneralSettings(),
             ),
           ],
         ),
