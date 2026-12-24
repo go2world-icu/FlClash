@@ -125,7 +125,7 @@ class IosManagedConnection {
         user.isAuthenticated &&
         !user.isLoading &&
         user.email == email &&
-        !_ref.read(safeModeProvider) &&
+        !_ref.read(isDeveloperBuildProvider) &&
         !_ref.read(profileImportProvider).isImporting &&
         _ref.read(currentProfileProvider)?.id == profile.id &&
         hasActiveIosPlan(
@@ -158,19 +158,15 @@ class IosManagedConnection {
       return false;
     }
 
-    final file = await profile.file;
     final configured = _ref.read(patchClashConfigProvider);
     final patch = configured.copyWith(
       allowLan: false,
       externalController: ExternalControllerStatus.close,
     );
-    final built = await gateway.prepareIosProfile(profile.id, patch, file.path);
+    final built = await gateway.prepareIosProfile(profile.id, patch);
 
     if (!_canStart(profile, email, revision, session)) return false;
     await appPath.ensureProviderDirs(profile.id);
-    await File(
-      await appPath.configFilePath,
-    ).writeAsStringAtomically(built.yaml);
     if (!_canStart(profile, email, revision, session)) return false;
     _ref
         .read(patchClashConfigProvider.notifier)
@@ -184,12 +180,13 @@ class IosManagedConnection {
     await _ref.read(vpnOptionsProvider.future);
     if (!_canStart(profile, email, revision, session)) return false;
     final problem = await native.saveState(
-      _ref.read(sharedStateProvider).copyWith(setupParams: built.params),
+      _ref.read(sharedStateProvider),
+      built,
     );
     if (problem.isNotEmpty || !_canStart(profile, email, revision, session)) {
       return false;
     }
     _ref.read(groupsProvider.notifier).value = const [];
-    return gateway.startPreparedIosProfile(built);
+    return gateway.startIosTunnel();
   }
 }

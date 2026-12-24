@@ -34,7 +34,7 @@ import 'package:fl_clash/xboard/features/ios_shell/ios_member_dns_settings.dart'
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_general_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_network_settings.dart';
 import 'package:fl_clash/xboard/features/ios_shell/ios_member_settings.dart';
-import 'package:fl_clash/xboard/features/ios_shell/member_mitm.dart';
+import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:fl_clash/xboard/ios_member_direct_dns.dart';
 import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
 import 'package:flutter/widgets.dart';
@@ -55,9 +55,6 @@ class _TestMitmCa extends MitmCa {
 
   @override
   Future<MitmCertificate?> build() async => certificate;
-
-  @override
-  Future<void> generate() async {}
 }
 
 Future<ProviderContainer> _open(
@@ -290,10 +287,10 @@ void main() {
     final l = currentAppLocalizations;
     final strings = xboardL10n;
     _ordered(tester, [
-      strings.resourcesBasic,
+      l.resourcesBasic,
       l.addedRules,
       l.script,
-      strings.resourcesAdvanced,
+      l.resourcesAdvanced,
       l.proxies,
       l.ruleProviders,
       l.filters,
@@ -335,22 +332,22 @@ void main() {
     final l = currentAppLocalizations;
     expect(find.text('Connect VPN first'), findsOneWidget);
     expect(find.byType(MitmEnableItem), findsNothing);
-    expect(find.byType(MemberCertificateItem), findsNothing);
+    expect(find.byType(MitmCertificateItem), findsNothing);
     expect(find.text(l.options), findsOneWidget);
     container.read(iosTunnelStatusProvider.notifier).update('connected');
     await tester.pumpAndSettle();
-    expect(find.byType(MemberCertificateItem), findsNothing);
+    expect(find.byType(MitmCertificateItem), findsNothing);
     expect(find.text(l.options), findsOneWidget);
     container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     await tester.pumpAndSettle();
     expect(find.byType(MitmEnableItem), findsOneWidget);
-    expect(find.byType(MemberCertificateItem), findsOneWidget);
+    expect(find.byType(MitmCertificateItem), findsOneWidget);
     for (final label in [l.options, l.mitmModules, l.hostname]) {
       expect(find.text(label), findsOneWidget);
     }
     container.read(iosTunnelStatusProvider.notifier).update('disconnected');
     await tester.pumpAndSettle();
-    expect(find.byType(MemberCertificateItem), findsNothing);
+    expect(find.byType(MitmCertificateItem), findsNothing);
     expect(find.text(l.options), findsOneWidget);
   });
 
@@ -366,7 +363,7 @@ void main() {
     );
     await _open(tester, ios: false, certificate: certificate);
     final l = currentAppLocalizations;
-    await _tap(tester, xboardL10n.certificate);
+    await _tap(tester, l.certificate);
     _ordered(tester, [
       l.status,
       certificate.subject,
@@ -388,7 +385,7 @@ void main() {
     final container = await _open(tester, ios: false);
     final l = currentAppLocalizations;
     expect(find.byType(MitmEnableItem), findsOneWidget);
-    expect(find.byType(MemberCertificateItem), findsOneWidget);
+    expect(find.byType(MitmCertificateItem), findsOneWidget);
     expect(find.byType(MitmModulesItem), findsOneWidget);
     expect(find.byType(MitmHostnameItem), findsOneWidget);
     expect(find.text(l.options), findsOneWidget);
@@ -410,11 +407,11 @@ void main() {
     expect(find.byType(ListEditorPage<String, String>), findsOneWidget);
     await _back(tester);
 
-    await _tap(tester, xboardL10n.certificate);
+    await _tap(tester, l.certificate);
     expect(find.text(l.generateCertificate), findsOneWidget);
     await _back(tester);
     await _tap(tester, l.options);
-    expect(find.byType(MemberMitmOptions), findsOneWidget);
+    expect(find.byType(MitmOptionsView), findsOneWidget);
     expect(find.text(l.generateCertificate), findsNothing);
     for (final label in [
       l.skipServerCertVerify,
@@ -469,13 +466,12 @@ void main() {
       tester
           .widgetList<ListHeader>(find.byType(ListHeader))
           .map((h) => h.title),
-      [xboardL10n.iosCore, l.mitm, l.settings, l.other],
+      [l.coreGroup, l.mitm, l.settings, l.other],
     );
     for (final label in [
       l.script,
       l.addedRules,
-      l.meshNetworks,
-      l.customResources,
+      l.profileResources,
       'Hosts',
       l.appendSystemDns,
     ]) {
@@ -483,13 +479,13 @@ void main() {
     }
     _ordered(tester, [
       l.resources,
-      xboardL10n.iosCore,
+      l.coreGroup,
       l.network,
       'DNS',
       l.tailscale,
       l.mitm,
       l.httpsDecryption,
-      xboardL10n.certificate,
+      l.certificate,
       l.mitmModules,
       l.hostname,
       l.options,
@@ -627,7 +623,7 @@ void main() {
       l.resources,
       l.logs,
       l.trafficUsage,
-      xboardL10n.iosCore,
+      l.coreGroup,
     ]);
     for (final (label, page) in [
       (l.requests, RequestsView),
@@ -659,7 +655,7 @@ void main() {
     await _open(tester, ios: false, android: true);
     final l = currentAppLocalizations;
     _ordered(tester, [
-      xboardL10n.iosCore,
+      l.coreGroup,
       l.network,
       'DNS',
       l.accessControl,
@@ -672,9 +668,9 @@ void main() {
       l.systemProxy,
       l.bypassDomain,
       l.allowBypass,
-      xboardL10n.vpnAddress('IPv4'),
+      l.vpnAddress('IPv4'),
       'IPv6',
-      xboardL10n.vpnAddress('IPv6'),
+      l.vpnAddress('IPv6'),
       l.dnsHijacking,
       l.tun,
       'MTU',
@@ -721,6 +717,7 @@ void main() {
       l.tailnetRouting,
       l.acceptSubnetRoutes,
       l.exitNodeLanAccess,
+      l.tailnetInboundPorts,
       l.signIn,
     ]);
     expect(find.text(l.meshTunOffNote), findsNothing);

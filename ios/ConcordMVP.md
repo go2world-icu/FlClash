@@ -89,11 +89,11 @@ With `CONCORD_IOS_SELFTEST=1`, Runner also writes `[ConcordSelfTest] BEGIN`, `UD
 
 ## Checks
 
-The `concord-ios` host test builds a synthetic utun pair and drives the same FFI, Engine, and TUN
+The `concord-ios-host` host test builds a synthetic utun pair and drives the same FFI, Engine, and TUN
 path:
 
 ```sh
-cargo +1.100.0 test -p concord-ios --locked
+cargo +1.100.0 test -p concord-ios-host --locked
 ```
 
 It covers TCP and UDP round trips over the inherited device, DNS hijacking and answer delivery,

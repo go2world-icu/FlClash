@@ -12,6 +12,7 @@ class IosMemberStrings {
 
   String _text(String english, String chinese) => _chinese ? chinese : english;
 
+  String get advancedConfig => _text('Advanced configuration', '进阶配置');
   String total(String value) => _text('Total $value', '总计 $value');
   String usedData(String used, String total) =>
       _text('$used used of $total', '已用 / 总流量 · $used / $total');

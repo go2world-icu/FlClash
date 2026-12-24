@@ -93,7 +93,7 @@ final class SeparateCoreProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$separateCoreHash() => r'7565115dec1ccdb657fe2dc7e25bb28b9ff9631f';
+String _$separateCoreHash() => r'81aa37dbaf7bfe30df88ee987a13596f6373280d';
 
 /// Kept apart from the state it feeds: the Core's stream moves it, and the
 /// pages that show connections read it on their own cadence.

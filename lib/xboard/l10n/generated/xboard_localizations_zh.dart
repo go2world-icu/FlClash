@@ -30,38 +30,6 @@ class XBoardLocalizationsZh extends XBoardLocalizations {
   String get adblockRules => '国内应用广告拦截';
 
   @override
-  String get profileResources => '配置资源';
-
-  @override
-  String get resourcesBasic => '基础';
-
-  @override
-  String get resourcesAdvanced => '进阶';
-
-  @override
-  String get certificate => '证书';
-
-  @override
-  String get mitmTrustNotGenerated => '未生成';
-
-  @override
-  String get mitmNoCertificateTip => '解密 HTTPS 需要 ToWorld 在本机生成的根证书。';
-
-  @override
-  String get generate => '生成';
-
-  @override
-  String vpnAddress(Object family) {
-    return '$family 地址（CIDR）';
-  }
-
-  @override
-  String get tailnetInboundPorts => '入站端口';
-
-  @override
-  String get unsupportedVersion => '当前版本暂不支持';
-
-  @override
   String get ruleManager => '规则管理';
 
   @override

@@ -20,7 +20,7 @@ import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:fl_clash/views/theme.dart';
-import 'package:fl_clash/xboard/l10n/xboard_strings.dart';
+import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -33,7 +33,6 @@ import 'ios_member_setting_controls.dart';
 import 'ios_member_strings.dart';
 import 'ios_member_tailscale_settings.dart';
 import 'member_connection.dart';
-import 'member_mitm.dart';
 
 Widget _link(BuildContext context, Glyph glyph, String title, Widget page) =>
     IosMemberSettingRow(
@@ -55,14 +54,11 @@ class IosMemberAdvancedSettings extends ConsumerWidget {
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
     final navigation = ref
         .watch(moreToolsSelectorStateProvider)
         .navigationItems;
     return IosMemberSettingsPage(
-      title: l.advancedConfig,
+      title: context.iosMemberStrings.advancedConfig,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       sections: [
         if (navigation.isNotEmpty)
@@ -78,7 +74,7 @@ class IosMemberAdvancedSettings extends ConsumerWidget {
             ],
           ),
         generateSection(
-          title: strings.iosCore,
+          title: l.coreGroup,
           items: [
             _link(
               context,
@@ -164,14 +160,11 @@ class MemberProfileResources extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
     return IosMemberSettingsPage(
-      title: strings.profileResources,
+      title: l.profileResources,
       sections: [
         generateSection(
-          title: strings.resourcesBasic,
+          title: l.resourcesBasic,
           items: [
             _link(
               context,
@@ -183,7 +176,7 @@ class MemberProfileResources extends StatelessWidget {
           ],
         ),
         generateSection(
-          title: strings.resourcesAdvanced,
+          title: l.resourcesAdvanced,
           items: [
             _link(
               context,
@@ -219,9 +212,6 @@ class _Mitm extends ConsumerWidget {
     final enabled = ref.watch(
       patchClashConfigProvider.select((s) => s.mitm.enable),
     );
-    final strings = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
     return generateSection(
       title: l.mitm,
       footer: notice ?? (android ? l.mitmAndroidRootDesc : null),
@@ -237,13 +227,13 @@ class _Mitm extends ConsumerWidget {
         if (offline)
           DecorationListItem(
             leading: const GlyphIcon(AppGlyphs.certificate),
-            title: Text(strings.certificate),
+            title: Text(l.certificate),
           )
         else
-          MemberCertificateItem(isAndroid: android),
+          MitmCertificateItem(isAndroid: android),
         const MitmModulesItem(),
         const MitmHostnameItem(),
-        _link(context, AppGlyphs.sliders, l.options, const MemberMitmOptions()),
+        _link(context, AppGlyphs.sliders, l.options, const MitmOptionsView()),
       ],
     );
   }

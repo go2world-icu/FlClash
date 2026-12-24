@@ -78,13 +78,13 @@ void main() {
         ).hasMatch(startup),
         isTrue,
         reason:
-            'rust_api has no iOS build, so the bridge must stay behind the '
+            'native has no iOS build, so the bridge must stay behind the '
             'isDesktop guard',
       );
     });
 
-    test('rust_api skips its build on iOS', () {
-      final source = _read('plugins/rust_api/hook/build.dart');
+    test('native skips its build on iOS', () {
+      final source = _read('plugins/native/hook/build.dart');
       expect(
         RegExp(r'targetOS\s*==\s*OS\.iOS').hasMatch(source),
         isTrue,
@@ -138,7 +138,7 @@ void main() {
     test('PacketTunnel bridges to Concord', () {
       expect(
         _read('ios/PacketTunnel/PacketTunnel-Bridging-Header.h'),
-        contains('concord/bins/ios/include/concord_ios.h'),
+        contains('concord/bins/ios-host/include/concord_ios.h'),
       );
       final bridge = _read('ios/PacketTunnel/ConcordBridge.swift');
       expect(bridge, contains('concord_ios_start()'));
@@ -249,8 +249,14 @@ void main() {
         isNot(contains('!system.isIOS')),
       );
       expect(
-        _read('lib/views/config/advanced.dart'),
-        contains('items: const [TailscaleEntry()]'),
+        _read('lib/xboard/features/ios_shell/ios_member_settings.dart'),
+        contains('const IosMemberTailscaleEntry()'),
+      );
+      expect(
+        _read(
+          'lib/xboard/features/ios_shell/ios_member_tailscale_settings.dart',
+        ),
+        matches(RegExp(r'TailscaleView\s*\(\s*isAndroid:')),
       );
       expect(
         _read('lib/providers/state/system.dart'),

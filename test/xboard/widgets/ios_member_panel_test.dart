@@ -260,7 +260,7 @@ void main() {
           .text,
       'example.com',
     );
-    await tester.tap(find.byTooltip('Save'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Add rule'), findsNothing);
     expect(find.text('Check the match value and action'), findsNothing);

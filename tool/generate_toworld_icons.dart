@@ -11,9 +11,11 @@ library;
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:xml/xml.dart';
 
 import 'src/icons/ico.dart';
 
@@ -50,6 +52,14 @@ const _androidTelevisionSizes = <String, int>{
   'xxxhdpi': 320,
 };
 
+const _canvasUnits = 240.0;
+const _glyphHeightUnits = 120.0;
+const _phoneGlyphDp = 45.69;
+const _tvGlyphDp = 70.12;
+const _adaptiveDp = 108.0;
+const _splashDp = 288.0;
+const _haloPixels = 160;
+
 const _appBackground = '<rect width="1024" height="1024" fill="#007AFF" />';
 const _whiteGlyphFill = 'fill="#FFFFFF"';
 const _rocketStart =
@@ -84,11 +94,16 @@ const _androidBackground =
     '<resources>\n'
     '    <color name="ic_launcher_background">#007AFF</color>\n'
     '</resources>\n';
+const _androidArt =
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <item android:drawable="@drawable/ic_launcher_halo" />\n'
+    '    <item android:drawable="@drawable/ic_launcher_glyph" />\n'
+    '</layer-list>\n';
 
-String _androidInset(String percent) =>
+String _androidInset(String drawable, double percent) =>
     '<inset xmlns:android="http://schemas.android.com/apk/res/android"\n'
-    '    android:drawable="@drawable/ic_launcher_art"\n'
-    '    android:inset="$percent%" />\n';
+    '    android:drawable="@drawable/$drawable"\n'
+    '    android:inset="${_fixed(percent, 4)}%" />\n';
 
 Future<void> main(List<String> args) async {
   final updateManifest = args.contains('--update-manifest');
@@ -150,7 +165,7 @@ Future<void> main(List<String> args) async {
 }
 
 final class ToWorldIconSource {
-  ToWorldIconSource._(this.appSvg, this.status4Svg);
+  ToWorldIconSource._(this.appSvg, this.status4Svg, this._androidGlyphPaths);
 
   factory ToWorldIconSource.parse({
     required String appSvg,
@@ -164,7 +179,11 @@ final class ToWorldIconSource {
     if (!status4Svg.contains('<svg')) {
       throw StateError('$toWorldStatus4Source is not an SVG');
     }
-    return ToWorldIconSource._(appSvg, status4Svg);
+    return ToWorldIconSource._(
+      appSvg,
+      status4Svg,
+      _normalizeAndroidGlyphPaths(appSvg),
+    );
   }
 
   static Future<ToWorldIconSource> load() async {
@@ -176,6 +195,7 @@ final class ToWorldIconSource {
 
   final String appSvg;
   final String status4Svg;
+  final List<String> _androidGlyphPaths;
 
   String _rocketGroup() {
     final start = appSvg.indexOf(_rocketStart);
@@ -225,15 +245,76 @@ final class ToWorldIconSource {
         '</svg>\n';
   }
 
-  String androidAdaptiveArt() => rocketOnly(
-    size: 720,
-    scale: 0.62074,
-    translateX: 42.18,
-    translateY: 41.87,
-  );
+  String androidGlyphVector({
+    required double targetDp,
+    required bool innerLight,
+  }) {
+    final stroke = innerLight
+        ? '\n            android:strokeColor="#00000000"'
+              '\n            android:strokeWidth="0"'
+        : '';
+    final pathXml = _androidGlyphPaths
+        .map(
+          (path) =>
+              '        <path\n'
+              '            android:pathData="$path"\n'
+              '            android:fillColor="#FFFFFFFF"$stroke />\n',
+        )
+        .join();
+    return '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="${_fixed(targetDp, 2)}dp"\n'
+        '    android:height="${_fixed(targetDp, 2)}dp"\n'
+        '    android:viewportWidth="240"\n'
+        '    android:viewportHeight="240">\n'
+        '    <group\n'
+        '        android:scaleX="1"\n'
+        '        android:scaleY="1"\n'
+        '        android:translateX="0"\n'
+        '        android:translateY="0">\n'
+        '$pathXml'
+        '    </group>\n'
+        '</vector>\n';
+  }
 
-  String androidLegacyForeground() =>
-      rocketOnly(scale: 0.6667, translateX: 170.667, translateY: 170.667);
+  String androidForegroundInset(double glyphDp) {
+    final artDp = glyphDp * _canvasUnits / _glyphHeightUnits;
+    final percent = (_adaptiveDp - artDp) / (2 * _adaptiveDp) * 100;
+    return _androidInset('ic_launcher_art', percent);
+  }
+
+  String androidSplashInset() {
+    const glyphDp = _phoneGlyphDp / _adaptiveDp * _splashDp;
+    final artDp = glyphDp * _canvasUnits / _glyphHeightUnits;
+    final percent = (_splashDp - artDp) / (2 * _splashDp) * 100;
+    return _androidInset('ic_splash_glyph', percent);
+  }
+
+  String androidMonochrome() {
+    const scale =
+        (_phoneGlyphDp / _adaptiveDp * _canvasUnits) / _glyphHeightUnits;
+    final translate = (_canvasUnits * (1 - scale)) / 2;
+    final pathXml = _androidGlyphPaths
+        .map(
+          (path) =>
+              '        <path\n'
+              '            android:pathData="$path"\n'
+              '            android:fillColor="#FF000000" />\n',
+        )
+        .join();
+    return '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="108dp"\n'
+        '    android:height="108dp"\n'
+        '    android:viewportWidth="240"\n'
+        '    android:viewportHeight="240">\n'
+        '    <group\n'
+        '        android:scaleX="${_fixed(scale, 5)}"\n'
+        '        android:scaleY="${_fixed(scale, 5)}"\n'
+        '        android:translateX="${_fixed(translate, 3)}"\n'
+        '        android:translateY="${_fixed(translate, 3)}">\n'
+        '$pathXml'
+        '    </group>\n'
+        '</vector>\n';
+  }
 
   String roundedApp() {
     var rounded = appWithColors().replaceFirstMapped(
@@ -352,36 +433,64 @@ Future<void> _generateAndroid(
     _androidPlate,
   );
   await writer.writeText(
+    '$_androidRes/drawable/ic_launcher_art.xml',
+    _androidArt,
+  );
+  await writer.writeText(
+    '$_androidRes/drawable/ic_launcher_glyph.xml',
+    source.androidGlyphVector(
+      targetDp: _phoneGlyphDp * _canvasUnits / _glyphHeightUnits,
+      innerLight: true,
+    ),
+  );
+  await writer.writeText(
+    '$_androidRes/drawable/ic_splash_glyph.xml',
+    source.androidGlyphVector(
+      targetDp:
+          _phoneGlyphDp /
+          _adaptiveDp *
+          _splashDp *
+          _canvasUnits /
+          _glyphHeightUnits,
+      innerLight: false,
+    ),
+  );
+  await writer.writeText(
     '$_androidRes/drawable/ic_launcher_foreground.xml',
-    _androidInset('20.0147'),
+    source.androidForegroundInset(_phoneGlyphDp),
   );
   await writer.writeText(
     '$_androidRes/drawable/ic_launcher_foreground_tv.xml',
-    _androidInset('3.9819'),
+    source.androidForegroundInset(_tvGlyphDp),
+  );
+  await writer.writeText(
+    '$_androidRes/drawable/ic_splash.xml',
+    source.androidSplashInset(),
   );
   await writer.writeText(
     '$_androidRes/drawable/ic_launcher_monochrome.xml',
-    _androidInset('20.0147'),
+    source.androidMonochrome(),
   );
   await writer.writeText(
     '$_androidRes/values/ic_launcher_background.xml',
     _androidBackground,
   );
 
+  const halo =
+      '<svg $_svgNamespace width="$_haloPixels" '
+      'height="$_haloPixels" viewBox="0 0 $_haloPixels $_haloPixels"></svg>';
   await writer.writeWebp(
-    '$_androidRes/drawable-xxxhdpi/ic_launcher_art.webp',
-    source.androidAdaptiveArt(),
-    width: 720,
-    height: 720,
+    '$_androidRes/drawable-xxxhdpi/ic_launcher_halo.webp',
+    halo,
+    width: _haloPixels,
+    height: _haloPixels,
   );
 
   final rounded = source.roundedApp();
-  final foreground = source.androidLegacyForeground();
   for (final entry in _androidDensities.entries) {
     final density = entry.key;
     final scale = entry.value;
     final legacySize = (48 * scale).round();
-    final foregroundSize = (108 * scale).round();
     await writer.writeWebp(
       '$_androidRes/mipmap-$density/ic_launcher.webp',
       rounded,
@@ -393,12 +502,6 @@ Future<void> _generateAndroid(
       rounded,
       width: legacySize,
       height: legacySize,
-    );
-    await writer.writeWebp(
-      '$_androidRes/mipmap-$density/ic_launcher_foreground.webp',
-      foreground,
-      width: foregroundSize,
-      height: foregroundSize,
     );
     final televisionSize = _androidTelevisionSizes[density]!;
     await writer.writeWebp(
@@ -466,6 +569,334 @@ Future<void> _generateDesktop(
         height: _trayBaseSize * scale,
       );
     }
+  }
+}
+
+String _fixed(double value, [int digits = 2]) {
+  if (value.abs() < 1e-9) {
+    return '0';
+  }
+  final text = value.toStringAsFixed(digits);
+  return text.contains('.')
+      ? text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '')
+      : text;
+}
+
+List<String> _normalizeAndroidGlyphPaths(String svg) {
+  final root = XmlDocument.parse(svg).rootElement;
+  final paths = <List<_FlatSubpath>>[];
+  void visit(XmlElement element, _Transform outer) {
+    switch (element.name.local) {
+      case 'svg':
+        for (final child in element.childElements) {
+          visit(child, outer);
+        }
+      case 'g':
+        final next = outer.then(
+          _Transform.parse(element.getAttribute('transform')),
+        );
+        for (final child in element.childElements) {
+          visit(child, next);
+        }
+      case 'path':
+        final data = element.getAttribute('d');
+        if (data != null) {
+          paths.add(
+            _parseSvgPath(
+              data,
+              outer.then(_Transform.parse(element.getAttribute('transform'))),
+            ),
+          );
+        }
+    }
+  }
+
+  visit(root, _Transform.identity);
+  if (paths.isEmpty) {
+    throw StateError('$toWorldAppSource has no paths to convert');
+  }
+
+  var minX = double.infinity;
+  var minY = double.infinity;
+  var maxX = double.negativeInfinity;
+  var maxY = double.negativeInfinity;
+  for (final path in paths) {
+    for (final subpath in path) {
+      for (final point in subpath.points) {
+        minX = math.min(minX, point.x);
+        minY = math.min(minY, point.y);
+        maxX = math.max(maxX, point.x);
+        maxY = math.max(maxY, point.y);
+      }
+    }
+  }
+  final height = maxY - minY;
+  if (!height.isFinite || height <= 0) {
+    throw StateError('$toWorldAppSource has no drawable glyph');
+  }
+  final scale = _glyphHeightUnits / height;
+  final centerX = (minX + maxX) / 2;
+  final centerY = (minY + maxY) / 2;
+
+  _Point normalize(_Point point) => _Point(
+    (point.x - centerX) * scale + _canvasUnits / 2,
+    (point.y - centerY) * scale + _canvasUnits / 2,
+  );
+
+  return [
+    for (final path in paths)
+      [
+        for (final subpath in path)
+          _encodeSubpath(
+            subpath.points.map(normalize).toList(),
+            subpath.closed,
+          ),
+      ].join(' '),
+  ];
+}
+
+String _encodeSubpath(List<_Point> points, bool closed) {
+  if (points.isEmpty) {
+    return '';
+  }
+  final buffer = StringBuffer()
+    ..write('M${_fixed(points.first.x)},${_fixed(points.first.y)}');
+  var previous = points.first;
+  for (final point in points.skip(1)) {
+    if ((point.x - previous.x).abs() < 0.005 &&
+        (point.y - previous.y).abs() < 0.005) {
+      continue;
+    }
+    buffer.write(' L${_fixed(point.x)},${_fixed(point.y)}');
+    previous = point;
+  }
+  if (closed) {
+    buffer.write(' Z');
+  }
+  return buffer.toString();
+}
+
+List<_FlatSubpath> _parseSvgPath(String data, _Transform transform) {
+  final letters = RegExp(
+    r'[A-Za-z]',
+  ).allMatches(data).map((m) => m[0]!).toSet();
+  if (letters.any((letter) => !'MmLlCcZz'.contains(letter))) {
+    throw StateError('$toWorldAppSource uses an unsupported path command');
+  }
+  final subpaths = <_FlatSubpath>[];
+  var currentRaw = _Point.zero;
+  var current = transform.apply(currentRaw);
+  var subpathStart = _Point.zero;
+  List<_Point>? active;
+  var activeClosed = false;
+
+  void finishActive() {
+    if (active != null && active!.isNotEmpty) {
+      subpaths.add(_FlatSubpath(active!, closed: activeClosed));
+    }
+    active = null;
+    activeClosed = false;
+  }
+
+  for (final command in RegExp(
+    r'([MmLlCcZz])([^MmLlCcZz]*)',
+  ).allMatches(data)) {
+    final code = command[1]!;
+    final numbers = [
+      for (final match in RegExp(
+        r'-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
+      ).allMatches(command[2]!))
+        double.parse(match[0]!),
+    ];
+    final relative = code == code.toLowerCase();
+    switch (code.toUpperCase()) {
+      case 'M':
+        if (numbers.length < 2 || numbers.length.isOdd) {
+          throw StateError('invalid move in $toWorldAppSource');
+        }
+        for (var index = 0; index < numbers.length; index += 2) {
+          final x = numbers[index];
+          final y = numbers[index + 1];
+          final raw = relative
+              ? _Point(currentRaw.x + x, currentRaw.y + y)
+              : _Point(x, y);
+          if (index == 0) {
+            finishActive();
+            subpathStart = raw;
+            currentRaw = raw;
+            current = transform.apply(raw);
+            active = [current];
+          } else {
+            currentRaw = raw;
+            current = transform.apply(raw);
+            active!.add(current);
+          }
+        }
+      case 'L':
+        if (numbers.length.isOdd) {
+          throw StateError('invalid line in $toWorldAppSource');
+        }
+        for (var index = 0; index < numbers.length; index += 2) {
+          final x = numbers[index];
+          final y = numbers[index + 1];
+          final raw = relative
+              ? _Point(currentRaw.x + x, currentRaw.y + y)
+              : _Point(x, y);
+          currentRaw = raw;
+          current = transform.apply(raw);
+          if (active == null) {
+            subpathStart = raw;
+            active = [current];
+          } else {
+            active!.add(current);
+          }
+        }
+      case 'C':
+        if (numbers.isEmpty || numbers.length % 6 != 0) {
+          throw StateError('invalid curve in $toWorldAppSource');
+        }
+        for (var index = 0; index < numbers.length; index += 6) {
+          final x1 = numbers[index] + (relative ? currentRaw.x : 0);
+          final y1 = numbers[index + 1] + (relative ? currentRaw.y : 0);
+          final x2 = numbers[index + 2] + (relative ? currentRaw.x : 0);
+          final y2 = numbers[index + 3] + (relative ? currentRaw.y : 0);
+          final x = numbers[index + 4] + (relative ? currentRaw.x : 0);
+          final y = numbers[index + 5] + (relative ? currentRaw.y : 0);
+          final p0 = current;
+          final p1 = transform.apply(_Point(x1, y1));
+          final p2 = transform.apply(_Point(x2, y2));
+          final p3 = transform.apply(_Point(x, y));
+          active ??= [p0];
+          active!.addAll(_flattenCubic(p0, p1, p2, p3));
+          currentRaw = _Point(x, y);
+          current = p3;
+        }
+      case 'Z':
+        if (active != null) {
+          activeClosed = true;
+          finishActive();
+        }
+        currentRaw = subpathStart;
+        current = transform.apply(currentRaw);
+    }
+  }
+  finishActive();
+  return subpaths;
+}
+
+List<_Point> _flattenCubic(
+  _Point p0,
+  _Point p1,
+  _Point p2,
+  _Point p3, [
+  int depth = 0,
+]) {
+  final flat =
+      _distanceToLine(p1, p0, p3) <= _flattenTolerance &&
+      _distanceToLine(p2, p0, p3) <= _flattenTolerance;
+  if (flat || depth >= 10) {
+    return [p3];
+  }
+  final p01 = _midpoint(p0, p1);
+  final p12 = _midpoint(p1, p2);
+  final p23 = _midpoint(p2, p3);
+  final p012 = _midpoint(p01, p12);
+  final p123 = _midpoint(p12, p23);
+  final mid = _midpoint(p012, p123);
+  return [
+    ..._flattenCubic(p0, p01, p012, mid, depth + 1),
+    ..._flattenCubic(mid, p123, p23, p3, depth + 1),
+  ];
+}
+
+_Point _midpoint(_Point a, _Point b) =>
+    _Point((a.x + b.x) / 2, (a.y + b.y) / 2);
+
+double _distanceToLine(_Point point, _Point a, _Point b) {
+  final dx = b.x - a.x;
+  final dy = b.y - a.y;
+  final length = math.sqrt(dx * dx + dy * dy);
+  if (length == 0) {
+    return math.sqrt(
+      (point.x - a.x) * (point.x - a.x) + (point.y - a.y) * (point.y - a.y),
+    );
+  }
+  return ((point.x - a.x) * dy - (point.y - a.y) * dx).abs() / length;
+}
+
+const _flattenTolerance = 1.4;
+
+final class _Point {
+  const _Point(this.x, this.y);
+
+  static const zero = _Point(0, 0);
+
+  final double x;
+  final double y;
+}
+
+final class _FlatSubpath {
+  const _FlatSubpath(this.points, {required this.closed});
+
+  final List<_Point> points;
+  final bool closed;
+}
+
+final class _Transform {
+  const _Transform(this.sx, this.sy, this.dx, this.dy);
+
+  static const identity = _Transform(1, 1, 0, 0);
+
+  final double sx;
+  final double sy;
+  final double dx;
+  final double dy;
+
+  _Point apply(_Point point) => _Point(sx * point.x + dx, sy * point.y + dy);
+
+  _Transform then(_Transform inner) => _Transform(
+    sx * inner.sx,
+    sy * inner.sy,
+    sx * inner.dx + dx,
+    sy * inner.dy + dy,
+  );
+
+  static _Transform parse(String? source) {
+    var result = identity;
+    if (source == null) {
+      return result;
+    }
+    for (final match in RegExp(r'([A-Za-z]+)\(([^)]*)\)').allMatches(source)) {
+      final values = [
+        for (final value in RegExp(
+          r'-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
+        ).allMatches(match[2]!))
+          double.parse(value[0]!),
+      ];
+      final transform = switch (match[1]) {
+        'translate' when values.isNotEmpty => _Transform(
+          1,
+          1,
+          values[0],
+          values.length > 1 ? values[1] : 0,
+        ),
+        'scale' when values.length == 1 => _Transform(
+          values[0],
+          values[0],
+          0,
+          0,
+        ),
+        'scale' when values.length >= 2 => _Transform(
+          values[0],
+          values[1],
+          0,
+          0,
+        ),
+        _ => throw StateError('unsupported transform in $toWorldAppSource'),
+      };
+      result = result.then(transform);
+    }
+    return result;
   }
 }
 

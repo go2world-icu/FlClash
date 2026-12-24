@@ -118,11 +118,16 @@ void main() {
   });
 
   test('headless state uses the existing shared-state JSON contract', () async {
+    const params = {
+      'source': {
+        'compose': {
+          'compose': {
+            'source': {'path': 'profile.yaml'},
+          },
+        },
+      },
+    };
     const state = SharedState(
-      setupParams: SetupParams(
-        selectedMap: {},
-        options: CoreOptions(testUrl: ''),
-      ),
       stopTip: 'stopTip',
       startTip: 'startTip',
       currentProfileName: 'profile',
@@ -131,10 +136,13 @@ void main() {
     );
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'saveState');
-      expect(jsonDecode(call.arguments as String), jsonDecode(jsonEncode(state)));
+      expect(jsonDecode(call.arguments as String), {
+        ...state.toJson(),
+        'setupParams': params,
+      });
       return '';
     });
-    expect(await Service().saveState(state), isEmpty);
+    expect(await Service().saveState(state, params), isEmpty);
   });
 
   test('iOS start and stop call the VPN service', () async {

@@ -31,39 +31,6 @@ class XBoardLocalizationsJa extends XBoardLocalizations {
   String get adblockRules => 'Home DNS 広告ブロック';
 
   @override
-  String get profileResources => 'プロファイルリソース';
-
-  @override
-  String get resourcesBasic => '基本';
-
-  @override
-  String get resourcesAdvanced => '詳細';
-
-  @override
-  String get certificate => '証明書';
-
-  @override
-  String get mitmTrustNotGenerated => '未生成';
-
-  @override
-  String get mitmNoCertificateTip =>
-      'HTTPS の復号には、ToWorld がこの端末で生成するルート証明書が必要です。';
-
-  @override
-  String get generate => '生成';
-
-  @override
-  String vpnAddress(Object family) {
-    return '$family アドレス（CIDR）';
-  }
-
-  @override
-  String get tailnetInboundPorts => '着信ポート';
-
-  @override
-  String get unsupportedVersion => 'このバージョンでは利用できません';
-
-  @override
   String get ruleManager => 'ルール管理';
 
   @override

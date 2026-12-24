@@ -10,7 +10,7 @@ import 'package:fl_clash/xboard/ios_connectivity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rust_api/rust_api.dart' show NetworkState, networkChanges;
+import 'package:native/native.dart' show NetworkState, networkChanges;
 
 typedef SsidReader = Future<String?> Function();
 
@@ -84,7 +84,7 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
     // excluded.
     if (system.isIOS ||
         !_onWifi ||
-        ref.read(safeModeProvider) ||
+        ref.read(isDeveloperBuildProvider) ||
         ref.read(excludeSSIDsProvider).isEmpty) {
       _publishSsid(requestId, null);
       return;

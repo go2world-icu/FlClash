@@ -169,11 +169,15 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         try await waitForPhysicalNetwork(lifecycle: lifecycle)
         let state = SharedStateStore.load()
         let options = state.vpnOptions
-        let setupParams = (try? JSONSerialization.jsonObject(
-            with: Data(state.setupParamsJSON.utf8))) as? [String: Any]
-        let configPath = AppGroup.homeDirectory.appendingPathComponent("config.yaml").path
-        let configDigest = setupParams?["base"] == nil && setupParams?["options"] != nil
-            ? Self.configDigest(at: configPath) : nil
+        guard let setupParams = try JSONSerialization.jsonObject(
+            with: Data(state.setupParamsJSON.utf8)) as? [String: Any],
+            let source = setupParams["source"] as? [String: Any],
+            let compose = source["compose"] as? [String: Any],
+            let recipe = compose["compose"] as? [String: Any],
+            let profile = recipe["source"] as? [String: Any],
+            let configPath = profile["path"] as? String,
+            let configDigest = Self.configDigest(at: configPath)
+        else { throw ConcordBridgeError.response("Missing or unreadable profile recipe") }
         let bridge = ConcordBridge()
         concordBridge = bridge
         try bridge.open()
@@ -192,7 +196,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         let hello = try await bridge.request("core.hello", params: [
             "protocol": ["min": 1, "max": 1],
-            "client": ["name": "FlClash iOS", "version": "0"],
+            "client": ["name": "ToWorld iOS", "version": "0"],
         ])
         let server = hello["server"] as? [String: Any]
         logConcord(
@@ -205,19 +209,10 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         logConcord(
             "config path=\(configPath) exists=\(FileManager.default.fileExists(atPath: configPath))"
         )
-        var apply: [String: Any] = [
-            "selection": setupParams?["selection"] as? [String: String] ?? [:],
-            "options": setupParams?["options"] as? [String: Any] ?? [:],
-        ]
-        if let host = setupParams?["host"] as? [String: Any] { apply["host"] = host }
-        if let base = setupParams?["base"] as? [String: Any],
-           let path = base["path"] as? String {
-            apply["profile"] = ["path": path]
-            apply["overlay"] = base["overlay"] as? [String: Any] ?? [:]
-        }
-        let applied = try await bridge.request("config.apply", params: apply, timeout: 30)
+        let applied = try await bridge.request("config.apply", params: setupParams, timeout: 30)
         let warnings = applied["warnings"] as? [Any]
         logConcord("config applied warnings=\(warnings?.count ?? 0)")
+        let appliedDigest = applied["digest"] as? String
         _ = try await bridge.request("engine.start")
         Self.coreBooted = true
         logConcord("engine started")
@@ -254,9 +249,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         _ = try await bridge.request("tun.start", params: tunParams)
         Self.tunStarted = true
         activeStack = "concord"
-        if let configDigest, let setupParams,
-           configDigest == Self.configDigest(at: configPath) {
-            startupConfig = (configDigest, setupParams)
+        if let appliedDigest, configDigest == Self.configDigest(at: configPath) {
+            startupConfig = (appliedDigest, setupParams)
         }
         lifecycle.record("ready stack=concord")
         logConcord("tunnel ready descriptor=\(descriptor) handle=\(handle)")

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
@@ -11,9 +12,7 @@ import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
-import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/test_profiles.dart';
@@ -31,7 +30,7 @@ void main() {
     overrides: ProfileOverrides(),
   );
 
-  test('iOS startup builds the full profile with overrides and added rules '
+  test('iOS startup builds a recipe with overrides and added rules '
       'before the Core is reachable', () async {
     final tempDir = await Directory.systemTemp.createTemp(
       'ios_profile_setup_test',
@@ -46,7 +45,8 @@ void main() {
       buildNumber: '0',
     );
     final profile = Profile.normal(label: 'p');
-    final file = File(join(tempDir.path, 'ios-startup.yaml'));
+    final file = await profile.file;
+    await file.parent.create(recursive: true);
     await file.writeAsString('''
 dns:
   enable: true
@@ -80,16 +80,20 @@ rules:
 
     final prepared = await scoped
         .read(setupActionProvider.notifier)
-        .prepareIosProfile(profile.id, const PatchClashConfig(), file.path);
+        .prepareIosProfile(profile.id, const PatchClashConfig());
 
-    final config = loadYaml(prepared.yaml) as YamlMap;
-    expect(config['dns']['nameserver'], contains('1.1.1.1'));
-    expect(config['dns']['nameserver'], isNot(contains('9.9.9.9')));
-    expect(config['proxy-groups'].single['name'], 'Proxy');
-    expect(config['rules'], ['DOMAIN,added.test,Proxy', 'MATCH,Proxy']);
-    final mesh = config['mesh'] as YamlMap;
-    expect(mesh['tailscale']['enable'], isTrue);
-    expect(mesh['tailscale']['hostname'], 'ios-should-ignore');
-    expect(prepared.params.base, isNull);
+    final apply = (prepared['source'] as Map)['compose'] as Map;
+    final recipe = apply['compose'] as Map;
+    expect(recipe['source']['path'], file.path);
+    expect(
+      apply.keys,
+      containsAll(['selection', 'options', 'host', 'tailscaleInbound']),
+    );
+    final patch = jsonEncode(recipe['patch']);
+    expect(patch, contains('1.1.1.1'));
+    expect(patch, isNot(contains('9.9.9.9')));
+    expect(patch, contains('DOMAIN,added.test,Proxy'));
+    expect(patch, contains('ios-should-ignore'));
+    expect(await file.readAsString(), contains('MATCH,Proxy'));
   });
 }

@@ -183,15 +183,13 @@ class _IosAccountTab extends ConsumerWidget {
   List<Widget> _configurationLinks(BuildContext context) => [
     IosMemberSettingRow(
       leading: const GlyphIcon(AppGlyphs.resources),
-      title: xboardStringsForLocale(
-        Localizations.localeOf(context).toString(),
-      ).profileResources,
+      title: context.appLocalizations.profileResources,
       onPressed: () =>
           openIosMemberSettings(context, const MemberProfileResources()),
     ),
     IosMemberSettingRow(
       leading: const GlyphIcon(AppGlyphs.wrench),
-      title: context.appLocalizations.advancedConfig,
+      title: context.iosMemberStrings.advancedConfig,
       onPressed: () =>
           openIosMemberSettings(context, const IosMemberAdvancedSettings()),
     ),

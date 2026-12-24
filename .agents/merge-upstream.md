@@ -1,24 +1,35 @@
 # Merging upstream
 
-This fork adds a panel module (`lib/xboard/`) and iOS support; upstream has neither. Both are wired into
-upstream-owned files, so a merge resolved by "take theirs" silently drops the wiring. That has happened twice: the
-desktop guard on `RustLib.init()` in `lib/main.dart`, and the explicit iOS Core build in the CI.
-
-Measured on the 2026-10 merge: the fork touched 448 files, upstream touched 1196, and **77 were touched by both** —
-that intersection is where every conflict comes from. `test/lint/fork_invariants_test.dart` guards the code
-invariants, and `test/lint/toworld_icons_test.dart` guards the ToWorld icon outputs.
+This fork adds a panel module (`lib/xboard/`) and the Flutter iOS app and tunnel; upstream ships neither. Both are
+wired into upstream-owned files, so a merge resolved by "take theirs" silently drops the wiring. Keep fork changes in
+fork-owned files and packages; the placement rule below applies to every merge. `test/lint/fork_invariants_test.dart`
+guards the code invariants; `test/lint/toworld_icons_test.dart` and `test/lint/toworld_brand_test.dart` guard the
+ToWorld identity.
 
 ## Procedure
 
 ```bash
 git merge sync/main            # or whatever the upstream branch is called here
-bash tool/merge_postprocess.sh  # conflicts, deps, generation, ToWorld icons, guards, invariants
+bash tool/merge_postprocess.sh  # deps, generation, ToWorld brand/icons, guards, invariants
 ```
 
 `tool/merge_postprocess.sh` runs after all conflicts have been resolved and staged. It rejects an unmerged index before
 submodule or generation work. Resolve generated files and icon binaries by taking either side, then let the script
-regenerate them. ARB resolution takes upstream keys and deletions plus the fork branding; never union old keys back
-into the table.
+regenerate them. ARB resolution takes upstream keys and deletions, then `tool/toworld_brand.dart` reapplies ToWorld
+branding; never union old keys back into the table.
+
+## Change placement
+
+- Put Dart panel features, controls, adapters and string overrides under `lib/xboard/`, or in another fork-owned file
+  or package. An upstream Dart file gets only the smallest necessary anchor: an import plus a call, or a shared widget
+  invoked from the member panel.
+- Call upstream widgets and actions directly from the member panel instead of copying them. Keep upstream shared views
+  such as `lib/views/config/tailscale.dart` byte-for-byte.
+- In `concord/`, add a new file or crate (for example `concord/bins/ios-host/`) instead of extending an upstream crate.
+  Any unavoidable upstream edit needs a reason and line budget in `.agents/concord-upstream-edits.json`.
+- Never let a merge restore upstream display names, icons or generated branding. Run
+  `bash tool/merge_postprocess.sh`; it applies ToWorld branding and runs the brand, icon, fork-invariant and
+  Concord-edit gates.
 
 Afterwards: `flutter analyze`, `flutter test`, and once the tree is green, the two manual passes in
 "Branding" and "CI delta".
@@ -34,9 +45,9 @@ Resolve them by kind, not file by file — most of the 77 fall into the first th
 | Kind | Files | What to do |
 |---|---|---|
 | **Generated** | `lib/l10n/**`, `lib/providers/generated/**`, `lib/models/generated/**`, `lib/database/generated/**` | Never hand-merge. Take either side and regenerate; the script does it. |
-| **lock / binary / submodule** | `pubspec.lock`, `core/go.sum`, `macos/Podfile.lock`, `core/Clash.Meta`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
+| **lock / binary / submodule** | `pubspec.lock`, `concord/Cargo.lock`, `macos/Podfile.lock`, `libclash/**`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
 | **Docs, CI, config** | `CHANGELOG.md`, `README*`, `Makefile`, `.gitattributes`, `analysis_options.yaml`, `pubspec.yaml`, `.github/workflows/**` | Union: upstream's structure, plus the fork's entries. |
-| **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart`, `lib/views/**`, `core/*.go` | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
+| **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart`, `lib/views/**` (except keep `lib/views/config/tailscale.dart` upstream) | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
 
 The last row is the important one. Do not try to preserve upstream's structure and the fork's edit hunk by hunk; take
 upstream, then re-add the fork's lines. That is the direction the refactors in the next section push towards.
@@ -79,12 +90,7 @@ an upstream file needs fork behaviour, put the behaviour in the owner column and
 | `lib/application.dart` | `mobileManagerStack(state)`, `preloadXBoard(ref)`, `buildXBoardHome()` | `lib/manager/ios_manager.dart`, `lib/xboard/bridge.dart` |
 | `lib/manager/connectivity_manager.dart` | `iosNetworkChanges()` before the Rust watcher | `lib/xboard/ios_connectivity.dart` |
 | `lib/common/path.dart` | `forkDataDir(supportDirectory)`, `forkTempDir(temporaryDirectory)` | `lib/common/data_dir.dart` |
-| `lib/common/request.dart` | `downloadXBoardProfile` before the ordinary file download | `lib/xboard/adapter/profile_download.dart` |
-| `lib/providers/actions/setup.dart` | `shouldDeferApply(ref, isBoot: …)` | `lib/core/ios_lifecycle.dart` |
-| `core/config.go` | `loadConfigForPlatform(path)`, `loadConfigForPlatformLimits(cfg)` | `core/config_{ios,default}.go` |
-| `core/lifecycle.go` | `recreateTunOnReload` | `core/config_{ios,default}.go` |
-| `core/tun/tun.go` | `applyPlatformTunOptions(&options)` | `core/tun/options_{ios,android}.go` |
-| `core/hub.go` | — | zero diff; `handleSuspend` lives in `core/handle_suspend.go` |
+| `lib/providers/actions/setup.dart` | `if (system.isIOS) return running ? startSelectedIosProfile() : stopIosTunnel();` | `lib/providers/actions/setup_ios.dart` |
 
 `setup.dart` is fork-owned and kept for old commands even though upstream removed its own copy:
 `dart setup.dart ios ...` delegates to `ios/scripts/build_ios.sh archive ...`; every other argument delegates to
@@ -96,7 +102,8 @@ Files that are back to upstream byte-for-byte and must stay there: `lib/common/a
 `lib/views/dashboard/widgets/widgets.dart`, `lib/views/proxies/{list,tab}.dart`,
 `lib/views/config/general.dart`, `lib/providers/state/navigation.dart`,
 `lib/pages/home.dart`, and
-`lib/ui/navigation_dock.dart`. The member shell is now the entry on every platform:
+`lib/ui/navigation_dock.dart`, plus `lib/views/config/tailscale.dart` (the fork's Tailscale entry uses upstream's
+`TailscaleView` from its member panel). The member shell is now the entry on every platform:
 `buildXBoardHome()` returns `XBoardIosShell` directly. Upstream's HomePage,
 DashboardView, Navigation, and ProxiesView remain available in the repository
 without fork navigation, dashboard, or node-list slots. The member shell uses
@@ -108,15 +115,17 @@ when adding or replacing shared UI.
 
 Accepted residuals — small, additive, self-contained, and not worth a seam: `lib/core/lib.dart` (`markConnected()` and
 `isMobile`), `lib/common/tray.dart`, `lib/plugins/app.dart`,
-`lib/views/tools.dart`.
+`lib/views/tools.dart`, and `plugins/native/hook/build.dart` (the three-line iOS build skip for `rquickjs-sys`).
 
 ### Concord submodule
 
-`concord/` is the upstream Concord repository. Put fork behavior in new files or packages and leave only small
-anchors in upstream files. `.agents/concord-upstream-edits.json` lists every existing Concord file the fork modifies,
+`concord/` is the upstream Concord repository. Put fork behavior in new files or packages — the fork iOS C ABI lives
+in `concord/bins/ios-host/`, separate from upstream `concord/bins/ios/` — and leave only small anchors in upstream
+files. `.agents/concord-upstream-edits.json` lists every existing Concord file the fork modifies,
 with a reason and a line budget; added files need no entry. `dart --packages=.dart_tool/package_config.json tool/check_concord_upstream_edits.dart` and
 `test/lint/concord_upstream_edits_test.dart` reject unlisted upstream edits, stale entries, deletions and budget
-growth. After syncing the Concord submodule, update the `upstream` commit in that JSON and re-audit the entries.
+growth. After syncing the Concord submodule, update the `upstream` commit in that JSON and re-audit the entries. Do not
+keep vendored crates once upstream includes the same fix.
 
 ## Long-term fork boundaries
 
@@ -129,9 +138,9 @@ growth. After syncing the Concord submodule, update the `upstream` commit in tha
 - `lib/plugins/ios_service.dart` owns iOS listener methods, status decoding, diagnostics and App Group state methods.
   `service.dart` keeps one inbound MethodChannel handler and delegates unknown calls through `dispatchIosServiceCall`.
   Do not install a second handler on that channel. Core response bytes and the shared event envelope remain unchanged.
-- iOS framework construction lives in `plugins/setup/setup_hooks/lib/src/ios_framework.dart`, a part/extension of the
-  existing Go builder. It reuses the existing cache and fingerprints; the shared builder keeps only dispatch and target
-  selection. Keep the explicit framework build before Xcode linking.
+- iOS Core and host ABI construction runs through `concord/tools/ios/build.sh` into
+  `libclash/ios/ConcordIOS.xcframework`. Keep `concord/bins/ios-host` and the workspace/layer anchors in sync with
+  Concord's current engine APIs.
 - After a merge, check the member shell on every platform, its node selector,
   settings, and startup defaults. Keep upstream HomePage and DashboardView free
   of fork-specific slots.
@@ -142,8 +151,9 @@ copied implementations that need manual review; reducing one by silently growing
 
 ## iOS: the port that has to be redone every merge
 
-Upstream has no iOS at all — no `ios/`, no iOS target, and no iOS in its build tooling. The whole layer is the
-fork's, and it is wired into upstream files. Checklist, outermost to innermost:
+Upstream ships a core-only `concord/bins/ios`; it has no Flutter iOS app, Runner, PacketTunnel or iOS build tooling.
+Keep upstream's `concord/bins/ios` untouched and keep the fork's host ABI in `concord/bins/ios-host`. Checklist,
+outermost to innermost:
 
 1. **Concord iOS build.** `ios/scripts/build_ios.sh` runs `bash concord/tools/ios/build.sh` before `flutter build ios`
    or `flutter build ipa`. `concord/` is a submodule; keep its iOS build script and the
@@ -152,16 +162,17 @@ fork's, and it is wired into upstream files. Checklist, outermost to innermost:
    link step. `ios/scripts/add_packet_tunnel_target.rb` is the
    reproducible target definition and follows the same paths.
 2. **PacketTunnel bridge.** `ios/PacketTunnel/PacketTunnel-Bridging-Header.h` imports
-   `concord/bins/ios/include/concord_ios.h`; `ConcordBridge.swift` starts and drives the Concord session, and
+   `concord/bins/ios-host/include/concord_ios.h`; `ConcordBridge.swift` starts and drives the Concord session, and
    `PacketTunnelProvider.swift` handles VpnOptions, Tailscale, long-poll `getEvents`, sleep/wake, memory pressure,
-   DNS and interface updates through that bridge. The Tailscale Go node is built as a `c-archive` and statically
-   linked into `ConcordIOS` for iOS; keep `CONCORD_TSNET_REQUIRED=1` in the iOS build script.
+   DNS and interface updates through that bridge. It applies profiles through the Core's `source.compose` recipe
+   protocol and records the Core-reported digest as `startupConfigDigest`. The Tailscale Go node is built as a
+   `c-archive` and statically linked into `ConcordIOS`; keep `CONCORD_TSNET_REQUIRED=1` in the iOS build script.
 3. **Dart Core channel.** `lib/core/api/channels/ios_channel.dart` owns the `com.follow.clash/core` method channel,
    sends JSON-RPC frames and long-polls `getEvents` with `waitMs`; `ios/Runner/Channels/ServiceChannel.swift`
    registers the same channel. `test/core/api/ios_channel_test.dart` covers the RPC and event round trip.
-4. **`rust_api` skips iOS.** It builds for every target Flutter builds, but `rquickjs-sys` publishes no iOS bindings.
-   The hook returns early on `OS.IOS`, which is only safe because `main.dart` keeps `RustLib.init()` behind
-   `system.isDesktop`.
+4. **`plugins/native` skips iOS.** It builds for every target Flutter builds, but `rquickjs-sys` publishes no iOS
+   bindings. The hook returns early on `OS.IOS`, which is only safe because `xboardStartup()` keeps `RustLib.init()`
+   behind `system.isDesktop`.
 5. **Native channels and permissions.** `ios/Runner/Channels/AppChannel.swift` answers `extractAsset`,
    `requestLocalNetworkPermission`, `watchNetwork` and `clearDownloads`; keep those handlers aligned with
    `lib/plugins/app.dart` and `lib/xboard/ios_connectivity.dart`. If upstream adds or renames a channel, update the
@@ -170,7 +181,8 @@ fork's, and it is wired into upstream files. Checklist, outermost to innermost:
 ## Branding
 
 `appName = 'ToWorld'` and `repository` live in `lib/common/constant.dart`, but the rename is spread across platform
-files that upstream also edits:
+files that upstream also edits. `dart tool/toworld_brand.dart` rewrites the localized message values, and
+`test/lint/toworld_brand_test.dart` fails if any user-visible name or launcher label reverts to upstream's name.
 
 | File | What |
 |---|---|
@@ -186,7 +198,10 @@ files that upstream also edits:
 | `macos/Runner.xcodeproj/project.pbxproj` | Runner target `PRODUCT_NAME` (**not** RunnerTests), the `.app` product reference, `CFBundleDisplayName` |
 | `macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme` | `BuildableName` |
 | `macos/Runner/Info.plist` | location permission string |
+| `ios/Runner/Info.plist` | `CFBundleDisplayName`, `CFBundleName` |
 | `ios/Runner/Channels/ServiceChannel.swift` | the name Settings → VPN shows; read from `Bundle.main`'s `CFBundleDisplayName`, not written twice, and `renameIfNeeded` rewrites a configuration saved before a rename — iOS persists it with the profile, so it would otherwise keep the old name for the life of the install |
+| `android/app/**`, `android/common/**` | manifest labels and `app_name` resources |
+| `arb/*.arb`, `lib/xboard/l10n/arb/*.arb` | localized display strings; `tool/toworld_brand.dart` owns the rename and preserves technical identifiers |
 | `lib/common/protocol.dart` | Linux desktop-entry `Name=` |
 | `assets_source/toworld/**`, `tool/generate_toworld_icons.dart` | fork-owned ToWorld source SVGs and generator; never edit generated icon outputs by hand |
 | `assets_source/toworld/icon_manifest.json` | pinned SHA-256 digests checked by `test/lint/toworld_icons_test.dart` |
@@ -194,7 +209,7 @@ files that upstream also edits:
 | upstream `tool/generate_app_icons.dart`, `tool/generate_status_icons.dart` | upstream generators only; do not run them for ToWorld branding |
 | `.github/homebrew_cask_template.rb` | **leave pointing at upstream's repo** — it downloads real FlClash, not this fork |
 
-**Do not rename**: `FlClashCore(.exe)` / `FlClashHelperService(.exe)` (the Go/Rust artifacts, and the helper
+**Do not rename**: `FlClashCore(.exe)` / `FlClashHelperService(.exe)` (the core and helper artifacts, and the helper
 self-checks its SHA256), the bundle id `com.follow.clash`, the URL scheme `flclash`, or `FlClash.lock`.
 
 ## CI delta
@@ -215,7 +230,8 @@ Upstream has none of the fork's other workflows — `build-ios-fastlane.yaml` (s
 The iOS workflow reads Flutter/Go/CA pins from `build.yaml`; retain those keys. **Check other workflow pins against
 `build.yaml` after every merge**: v0.9.0 moved to
 Flutter 3.47.6 / Go 1.27.1, and `build-ios-fastlane.yaml` had been left on 3.44.4 / 1.26.4. Go is the sharp one —
-`core/go.mod`'s `go` line makes an older toolchain download a newer one mid-build rather than fail cleanly.
+`concord/crates/tsnet/go/go.mod`'s `toolchain` line makes an older toolchain download a newer one mid-build rather than
+fail cleanly.
 
 ## Upstream tests that assert upstream's values
 
@@ -232,11 +248,6 @@ choice is the product), and prefer referencing a constant over the literal so th
 | `test/lint/length_unit_test.dart` | nothing may contain `Npx` | allowlist `lib/xboard/features/shared/styles/html_styles.dart` — it builds CSS declarations for the HTML renderer, where `px` is the unit |
 | `test/lint/{reorder_proxy_decorator,sheet_scroll_controller,scaffold_bottom_inset}_test.dart` | *(new in v0.9.0)* | the path fix above; `commission_history_dialog.dart` also had to move to `sheetScrollController(context)` |
 
-Not a value conflict, just a Windows-only failure — leave it, CI's `go test` is ubuntu-only:
-`core/hub_test.go`'s `TestHandleValidateProxiesLeavesARunningProxysResolverInPlace` asserts the resolved path contains
-`"/outside"`, which is `C:\outside` here. Editing an upstream test for a local-only failure adds a file to the
-conflict set for no gain.
-
 ## Deliberate divergences (do not "fix" these)
 
 - `appName = 'ToWorld'`, `repository = 'go2world-icu/FlClash-Publish'`.
@@ -246,3 +257,5 @@ conflict set for no gain.
   add a `PageLabel` or decorate `NavigationPort`.
 - `lib/sdk/board_sdk` is a private submodule; `assets/config/xboard.config.yaml` is tracked and holds placeholders
   only.
+- Upstream shared views, including `lib/views/config/tailscale.dart`, stay byte-for-byte; fork controls live in
+  `lib/xboard/`.

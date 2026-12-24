@@ -330,6 +330,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get update => 'Обновить';
 
   @override
+  String get updatingProfiles => 'Обновление профилей';
+
+  @override
   String get add => 'Добавить';
 
   @override
@@ -420,10 +423,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sendFromPhonePermissionDenied =>
-      'Чтобы получить ссылку с телефона, FlClash нужно разрешение «Устройства поблизости» для доступа к локальной сети. Включите его в настройках приложения.';
+      'Чтобы получить ссылку с телефона, ToWorld нужно разрешение «Устройства поблизости» для доступа к локальной сети. Включите его в настройках приложения.';
 
   @override
-  String get sendFromPhonePageTitle => 'Отправить ссылку в FlClash';
+  String get sendFromPhonePageTitle => 'Отправить ссылку в ToWorld';
 
   @override
   String get sendFromPhonePageHint => 'Ссылка на подписку или ссылка на прокси';
@@ -440,7 +443,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get shareQrcodeTip =>
-      'Отсканируйте в FlClash на другом устройстве, чтобы импортировать этот профиль.';
+      'Отсканируйте в ToWorld на другом устройстве, чтобы импортировать этот профиль.';
 
   @override
   String get qrcodeTooLongTip =>
@@ -508,11 +511,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get systemProxy => 'Системный прокси';
 
   @override
-  String get safeMode => 'Безопасный режим';
+  String systemProxyFailed(Object reason) {
+    return 'Не удалось настроить системный прокси: $reason';
+  }
 
   @override
-  String safeModeAppTitle(Object appName) {
-    return '$appName (Безопасный режим)';
+  String get developerNoSystemChanges => 'Не изменяет системные настройки';
+
+  @override
+  String developerAppTitle(Object appName) {
+    return '$appName Developer';
   }
 
   @override
@@ -1369,7 +1377,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Перед использованием FlClash («Программа») внимательно прочитайте это заявление и убедитесь, что понимаете его. Нажимая «Согласен», вы подтверждаете, что прочитали и поняли изложенное ниже. Если не хотите продолжать, нажмите «Выход».';
+      'Перед использованием ToWorld («Программа») внимательно прочитайте это заявление и убедитесь, что понимаете его. Нажимая «Согласен», вы подтверждаете, что прочитали и поняли изложенное ниже. Если не хотите продолжать, нажмите «Выход».';
 
   @override
   String get disclaimerSoftwareTitle => 'Характер программы';
@@ -1850,9 +1858,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get none => 'Нет';
 
   @override
-  String get advancedConfig => 'Расширенная конфигурация';
-
-  @override
   String get addRule => 'Добавить правило';
 
   @override
@@ -1866,6 +1871,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get customExit => 'Свой выход';
+
+  @override
+  String get existingExits => 'Существующие выходы';
 
   @override
   String get inputExitName => 'Введите название выхода';
@@ -2399,9 +2407,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get customProfile => 'Пользовательский';
 
   @override
-  String get customResources => 'Пользовательские';
-
-  @override
   String get unknownNetworkError => 'Неизвестная сетевая ошибка';
 
   @override
@@ -2497,6 +2502,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get delayTest => 'Тест задержки';
 
   @override
+  String get testingDelay => 'Проверка задержки';
+
+  @override
   String get proxyGroupEmpty => 'Группа прокси пуста';
 
   @override
@@ -2529,7 +2537,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get helperCorruptTip =>
-      'Служба Helper недоступна, поэтому TUN-режим включить нельзя. Переустановите FlClash.';
+      'Служба Helper недоступна, поэтому TUN-режим включить нельзя. Переустановите ToWorld.';
 
   @override
   String get helperInsecureDirTip =>
@@ -2544,12 +2552,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows отказалась запускать FlClashCore.exe (ошибка $code). Политики контроля приложений, такие как Smart App Control или AppLocker, блокируют неподписанные программы; разрешите FlClash в этой политике или отключите её и повторите попытку.';
+    return 'Windows отказалась запускать FlClashCore.exe (ошибка $code). Политики контроля приложений, такие как Smart App Control или AppLocker, блокируют неподписанные программы; разрешите ToWorld в этой политике или отключите её и повторите попытку.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Smart App Control в Windows заблокировал неподписанный FlClashCore.exe. Откройте Безопасность Windows → Управление приложениями и браузером → Параметры Smart App Control, выберите «Выкл.» и снова запустите FlClash. Повторно включить Smart App Control без переустановки Windows нельзя.';
+      'Smart App Control в Windows заблокировал неподписанный FlClashCore.exe. Откройте Безопасность Windows → Управление приложениями и браузером → Параметры Smart App Control, выберите «Выкл.» и снова запустите ToWorld. Повторно включить Smart App Control без переустановки Windows нельзя.';
 
   @override
   String get hideFromList => 'Скрыть из списка';
@@ -2792,6 +2800,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get invalidDscpContent => 'Метка DSCP не может превышать 63';
+
+  @override
+  String vpnAddress(Object family) {
+    return 'CIDR $family';
+  }
+
+  @override
+  String invalidVpnAddress(Object family) {
+    return 'Введите корректный адрес $family и префикс.';
+  }
+
+  @override
+  String get vpnAddressHint =>
+      'Выбирайте адреса за пределами диапазона fake-ip.';
+
+  @override
+  String get vpnAddressSpace4 => 'Нужны два узла для IP и DNS (+1).';
+
+  @override
+  String get vpnAddressSpace6 => 'DNS (+1) вне подсети.';
 
   @override
   String get invalidCidrContent =>
@@ -3415,7 +3443,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get initFailedTip =>
-      'При запуске FlClash произошла ошибка, и работа не может быть продолжена. Скопируйте подробности, чтобы сообщить о проблеме. Если ошибка повторяется, очистка данных обычно позволяет снова запустить приложение.';
+      'При запуске ToWorld произошла ошибка, и работа не может быть продолжена. Скопируйте подробности, чтобы сообщить о проблеме. Если ошибка повторяется, очистка данных обычно позволяет снова запустить приложение.';
 
   @override
   String get errorDetails => 'Подробности ошибки';
@@ -4247,7 +4275,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmEnableTip =>
-      'FlClash сможет читать всё, что отправляется на расшифровываемые узлы, включая cookie и пароли. Включайте только для узлов, которые нужно перезаписывать.';
+      'ToWorld сможет читать всё, что отправляется на расшифровываемые узлы, включая cookie и пароли. Включайте только для узлов, которые нужно перезаписывать.';
 
   @override
   String get generateCertificate => 'Создать сертификат';
@@ -4257,7 +4285,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get regenerateCertificateTip =>
-      'Новый сертификат заменит текущий; FlClash по возможности удалит текущий из доверенных корневых сертификатов этого устройства. На каждое другое устройство, доверяющее текущему, нужно установить новый.';
+      'Новый сертификат заменит текущий; ToWorld по возможности удалит текущий из доверенных корневых сертификатов этого устройства. На каждое другое устройство, доверяющее текущему, нужно установить новый.';
 
   @override
   String get exportCertificate => 'Экспортировать сертификат';
@@ -4370,7 +4398,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String mitmOldSystemCertificateLeftTip(Object name) {
-    return 'Старый сертификат $name всё ещё среди доверенных системных сертификатов. Разрешите FlClash доступ root в менеджере root и создайте сертификат заново или удалите там модуль «FlClash MITM CA» и перезагрузите устройство.';
+    return 'Старый сертификат $name всё ещё среди доверенных системных сертификатов. Разрешите ToWorld доступ root в менеджере root и создайте сертификат заново или удалите там модуль «FlClash MITM CA» и перезагрузите устройство.';
   }
 
   @override
@@ -4396,14 +4424,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmRemoveSystemCertificateTip =>
-      'Сертификат добавлен в систему root-модулем «FlClash MITM CA». Разрешите FlClash доступ root в менеджере root и повторите попытку или удалите там модуль и перезагрузите устройство.';
+      'Сертификат добавлен в систему root-модулем «FlClash MITM CA». Разрешите ToWorld доступ root в менеджере root и повторите попытку или удалите там модуль и перезагрузите устройство.';
 
   @override
   String get mitmDecryptHost => 'Расшифровывать этот хост';
 
   @override
   String mitmDecryptHostTip(Object host) {
-    return 'Добавить $host в список имён хостов? FlClash сможет читать всё, что на него отправляется, включая cookie и пароли.';
+    return 'Добавить $host в список имён хостов? ToWorld сможет читать всё, что на него отправляется, включая cookie и пароли.';
   }
 
   @override
@@ -4481,8 +4509,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String mitmExitModules(Object modules) {
-    return 'Из модулей: $modules';
+  String mitmExitProfileNote(Object name) {
+    return 'Настройка действует только для профиля «$name». У каждого профиля своя настройка.';
   }
 
   @override
@@ -4552,7 +4580,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipDeviceRule =>
-      'Этому правилу нужны сведения об устройстве или сети, которые FlClash не может получить';
+      'Этому правилу нужны сведения об устройстве или сети, которые ToWorld не может получить';
 
   @override
   String get mitmSkipRequirement =>
@@ -4560,7 +4588,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipManagedCa =>
-      'Сертификатом ЦС управляет FlClash; модуль не может его изменить';
+      'Сертификатом ЦС управляет ToWorld; модуль не может его изменить';
 
   @override
   String get mitmSkipProxies =>
@@ -4568,11 +4596,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipAppOnly =>
-      'Это функция исходного приложения, которой нет в FlClash';
+      'Это функция исходного приложения, которой нет в ToWorld';
 
   @override
   String get mitmSkipReflect =>
-      'FlClash не может отправить пакеты обратно отправителю';
+      'ToWorld не может отправить пакеты обратно отправителю';
 
   @override
   String get mitmSkipSkipVerifyAll =>
@@ -4722,6 +4750,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mitmModuleHostsUnread => 'Не удалось прочитать хосты этого модуля';
 
   @override
+  String mitmModuleReadFailed(Object error) {
+    return 'Не удалось прочитать: $error';
+  }
+
+  @override
+  String get mitmModuleFileMissing => 'Файл модуля не найден';
+
+  @override
   String get skipServerCertVerify => 'Пропускать проверку сертификата сервера';
 
   @override
@@ -4785,7 +4821,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updateInstallPermissionDesc =>
-      'У FlClash ещё нет разрешения на установку приложений, поэтому Android заблокирует это обновление. Включите «Установка неизвестных приложений» для FlClash в настройках системы, затем вернитесь и установите обновление.';
+      'У ToWorld ещё нет разрешения на установку приложений, поэтому Android заблокирует это обновление. Включите «Установка неизвестных приложений» для ToWorld в настройках системы, затем вернитесь и установите обновление.';
 
   @override
   String get updateNotVerified =>
@@ -4793,7 +4829,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updateRestartTip =>
-      'FlClash закроется для установки обновления и снова откроется после завершения.';
+      'ToWorld закроется для установки обновления и снова откроется после завершения.';
 
   @override
   String get updateDownloadFailed => 'Не удалось загрузить обновление.';
@@ -5035,9 +5071,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
 
   @override
-  String get meshNetworks => 'Mesh-сеть';
-
-  @override
   String get enableTailscale => 'Включить Tailscale';
 
   @override
@@ -5075,7 +5108,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tailnetStartHint =>
-      'Tailscale подключится автоматически после запуска службы FlClash.';
+      'Tailscale подключится автоматически после запуска службы ToWorld.';
+
+  @override
+  String get tailnetSuspendedDesc =>
+      'Tailscale подключится автоматически, когда ToWorld выйдет из режима приостановки.';
 
   @override
   String get tailnetRetryHint =>
@@ -5130,6 +5167,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tailnetRouting => 'Маршрутизация';
+
+  @override
+  String get tailnetInboundPorts => 'Входящие порты';
+
+  @override
+  String get tailnetInboundPortsNote =>
+      'Устройства вашего tailnet могут подключаться к этим портам данного устройства по его адресу Tailscale.';
+
+  @override
+  String get tailnetInboundPortInvalid =>
+      'Введите порты от 1 до 65535 через запятую.';
+
+  @override
+  String get tailnetInboundTcpReserved => 'TCP-порт 1 занят Tailscale.';
 
   @override
   String get tailnetOfficial => 'Tailscale';
@@ -5210,10 +5261,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get meshExitNodeNote =>
       'Выходной узел используется только для трафика, который правила или группы направляют в TAILSCALE.';
-
-  @override
-  String get meshSubnetBypassNote =>
-      'Пока частные адреса идут в обход, маршруты в 10.0.0.0/8 и 192.168.0.0/16 не проходят через FlClash.';
 
   @override
   String get deviceName => 'Имя устройства';
@@ -5347,4 +5394,32 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get profileResources => 'Ресурсы профилей';
+
+  @override
+  String get resourcesBasic => 'Основные';
+
+  @override
+  String get resourcesAdvanced => 'Расширенные';
+
+  @override
+  String get coreGroup => 'Ядро';
+
+  @override
+  String get mitmTrustUnknown => 'Статус неизвестен';
+
+  @override
+  String get certificate => 'Сертификат';
+
+  @override
+  String get mitmNoCertificateTip =>
+      'Для расшифровки HTTPS нужен корневой сертификат, который ToWorld создаёт на этом устройстве.';
+
+  @override
+  String get generate => 'Создать';
+
+  @override
+  String get mitmTrustNotGenerated => 'Не создан';
 }

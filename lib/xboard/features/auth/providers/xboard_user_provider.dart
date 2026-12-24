@@ -667,7 +667,7 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
       // iOS: delete config.yaml + shared.json from App Group
       // so the dashboard doesn't show a stale start button after logout.
       if (system.isIOS && ref.read(profilesProvider).isEmpty) {
-        final configPath = await appPath.configFilePath;
+        final configPath = join(await appPath.homeDirPath, 'config.yaml');
         await File(configPath).safeDelete();
         // 上游移除了 AppPath.sharedFilePath；同语义路径为 homeDir 下的 shared.json。
         final sharedPath = join(await appPath.homeDirPath, 'shared.json');

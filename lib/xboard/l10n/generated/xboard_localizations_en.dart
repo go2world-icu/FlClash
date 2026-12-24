@@ -31,39 +31,6 @@ class XBoardLocalizationsEn extends XBoardLocalizations {
   String get adblockRules => 'Home DNS Adblock';
 
   @override
-  String get profileResources => 'Profile resources';
-
-  @override
-  String get resourcesBasic => 'Basic';
-
-  @override
-  String get resourcesAdvanced => 'Advanced';
-
-  @override
-  String get certificate => 'Certificate';
-
-  @override
-  String get mitmTrustNotGenerated => 'Not generated';
-
-  @override
-  String get mitmNoCertificateTip =>
-      'Decrypting HTTPS needs a root certificate that ToWorld generates on this device.';
-
-  @override
-  String get generate => 'Generate';
-
-  @override
-  String vpnAddress(Object family) {
-    return '$family CIDR';
-  }
-
-  @override
-  String get tailnetInboundPorts => 'Inbound ports';
-
-  @override
-  String get unsupportedVersion => 'Unavailable in this version';
-
-  @override
   String get ruleManager => 'Rule management';
 
   @override

@@ -42,7 +42,7 @@ final class LocationPermissionsProvider
 }
 
 String _$locationPermissionsHash() =>
-    r'e90377af23492018fb731a8af592d89c9d51bb90';
+    r'274faeed5beb2a8682b215641da1372e01153e48';
 
 abstract class _$LocationPermissions extends $Notifier<WifiSsidPermission> {
   WifiSsidPermission build();

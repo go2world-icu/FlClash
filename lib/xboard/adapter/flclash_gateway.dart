@@ -20,13 +20,10 @@ class FlClashGateway {
   Future<PreparedIosProfile> prepareIosProfile(
     int profileId,
     PatchClashConfig patch,
-    String path,
-  ) => _read(
-    setupActionProvider.notifier,
-  ).prepareIosProfile(profileId, patch, path);
+  ) => _read(setupActionProvider.notifier).prepareIosProfile(profileId, patch);
 
-  Future<bool> startPreparedIosProfile(PreparedIosProfile profile) =>
-      _read(setupActionProvider.notifier).startPreparedIosProfile(profile);
+  Future<bool> startIosTunnel() =>
+      _read(setupActionProvider.notifier).startIosTunnel();
 
   void toggleRunning() => _read(commonActionProvider.notifier).toggleRunning();
 

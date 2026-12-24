@@ -723,6 +723,12 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get update;
 
+  /// No description provided for @updatingProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating profiles'**
+  String get updatingProfiles;
+
   /// No description provided for @add.
   ///
   /// In en, this message translates to:
@@ -894,13 +900,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendFromPhonePermissionDenied.
   ///
   /// In en, this message translates to:
-  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.'**
+  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets ToWorld reach the local network. Turn it on in the app\'s settings.'**
   String get sendFromPhonePermissionDenied;
 
   /// No description provided for @sendFromPhonePageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Send a link to FlClash'**
+  /// **'Send a link to ToWorld'**
   String get sendFromPhonePageTitle;
 
   /// No description provided for @sendFromPhonePageHint.
@@ -930,7 +936,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareQrcodeTip.
   ///
   /// In en, this message translates to:
-  /// **'Scan with FlClash on another device to import this profile.'**
+  /// **'Scan with ToWorld on another device to import this profile.'**
   String get shareQrcodeTip;
 
   /// No description provided for @qrcodeTooLongTip.
@@ -1047,17 +1053,23 @@ abstract class AppLocalizations {
   /// **'System proxy'**
   String get systemProxy;
 
-  /// No description provided for @safeMode.
+  /// No description provided for @systemProxyFailed.
   ///
   /// In en, this message translates to:
-  /// **'Safe mode'**
-  String get safeMode;
+  /// **'Failed to set the system proxy: {reason}'**
+  String systemProxyFailed(Object reason);
 
-  /// No description provided for @safeModeAppTitle.
+  /// No description provided for @developerNoSystemChanges.
   ///
   /// In en, this message translates to:
-  /// **'{appName} (Safe mode)'**
-  String safeModeAppTitle(Object appName);
+  /// **'Does not change system settings'**
+  String get developerNoSystemChanges;
+
+  /// No description provided for @developerAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} Developer'**
+  String developerAppTitle(Object appName);
 
   /// No description provided for @project.
   ///
@@ -2676,7 +2688,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerDesc.
   ///
   /// In en, this message translates to:
-  /// **'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
+  /// **'Before using ToWorld (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
   String get disclaimerDesc;
 
   /// No description provided for @disclaimerSoftwareTitle.
@@ -3579,12 +3591,6 @@ abstract class AppLocalizations {
   /// **'None'**
   String get none;
 
-  /// No description provided for @advancedConfig.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced configuration'**
-  String get advancedConfig;
-
   /// No description provided for @addRule.
   ///
   /// In en, this message translates to:
@@ -3614,6 +3620,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom exit'**
   String get customExit;
+
+  /// No description provided for @existingExits.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing exits'**
+  String get existingExits;
 
   /// No description provided for @inputExitName.
   ///
@@ -4443,12 +4455,6 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get customProfile;
 
-  /// No description provided for @customResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get customResources;
-
   /// No description provided for @unknownNetworkError.
   ///
   /// In en, this message translates to:
@@ -4599,6 +4605,12 @@ abstract class AppLocalizations {
   /// **'Delay test'**
   String get delayTest;
 
+  /// No description provided for @testingDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing latency'**
+  String get testingDelay;
+
   /// No description provided for @proxyGroupEmpty.
   ///
   /// In en, this message translates to:
@@ -4662,7 +4674,7 @@ abstract class AppLocalizations {
   /// No description provided for @helperCorruptTip.
   ///
   /// In en, this message translates to:
-  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.'**
+  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall ToWorld to restore it.'**
   String get helperCorruptTip;
 
   /// No description provided for @helperInsecureDirTip.
@@ -4686,13 +4698,13 @@ abstract class AppLocalizations {
   /// No description provided for @coreBlockedByPolicyTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows refused to run FlClashCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.'**
+  /// **'Windows refused to run FlClashCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow ToWorld in that policy or turn it off, then try again.'**
   String coreBlockedByPolicyTip(Object code);
 
   /// No description provided for @coreBlockedBySmartAppControlTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.'**
+  /// **'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start ToWorld again. Smart App Control cannot be turned back on without reinstalling Windows.'**
   String get coreBlockedBySmartAppControlTip;
 
   /// No description provided for @hideFromList.
@@ -5120,6 +5132,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A DSCP mark cannot exceed 63'**
   String get invalidDscpContent;
+
+  /// No description provided for @vpnAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'{family} CIDR'**
+  String vpnAddress(Object family);
+
+  /// No description provided for @invalidVpnAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid {family} address and prefix.'**
+  String invalidVpnAddress(Object family);
+
+  /// No description provided for @vpnAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep custom addresses outside the fake-ip range.'**
+  String get vpnAddressHint;
+
+  /// No description provided for @vpnAddressSpace4.
+  ///
+  /// In en, this message translates to:
+  /// **'IP and DNS (+1) need two usable hosts.'**
+  String get vpnAddressSpace4;
+
+  /// No description provided for @vpnAddressSpace6.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS (+1) falls outside this subnet.'**
+  String get vpnAddressSpace6;
 
   /// No description provided for @invalidCidrContent.
   ///
@@ -6150,7 +6192,7 @@ abstract class AppLocalizations {
   /// No description provided for @initFailedTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
+  /// **'ToWorld ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
   String get initFailedTip;
 
   /// No description provided for @errorDetails.
@@ -7614,7 +7656,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmEnableTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
+  /// **'ToWorld will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
   String get mitmEnableTip;
 
   /// No description provided for @generateCertificate.
@@ -7632,7 +7674,7 @@ abstract class AppLocalizations {
   /// No description provided for @regenerateCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
+  /// **'The new certificate replaces the current one, which ToWorld takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
   String get regenerateCertificateTip;
 
   /// No description provided for @exportCertificate.
@@ -7806,7 +7848,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmOldSystemCertificateLeftTip.
   ///
   /// In en, this message translates to:
-  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
+  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow ToWorld root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
   String mitmOldSystemCertificateLeftTip(Object name);
 
   /// No description provided for @removeCertificate.
@@ -7848,7 +7890,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmRemoveSystemCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.'**
+  /// **'The FlClash MITM CA root module added the certificate to the system. Allow ToWorld root access in your root manager and try again, or remove the module there and restart.'**
   String get mitmRemoveSystemCertificateTip;
 
   /// No description provided for @mitmDecryptHost.
@@ -7860,7 +7902,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmDecryptHostTip.
   ///
   /// In en, this message translates to:
-  /// **'Add {host} to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.'**
+  /// **'Add {host} to the hostname list? ToWorld can then read what is sent to it, cookies and passwords included.'**
   String mitmDecryptHostTip(Object host);
 
   /// No description provided for @mitmClientRefusedCertificate.
@@ -7989,11 +8031,11 @@ abstract class AppLocalizations {
   /// **'The module requires {requirement}, which this device does not meet; it may not work as intended.'**
   String mitmModuleRequirementTip(Object requirement);
 
-  /// No description provided for @mitmExitModules.
+  /// No description provided for @mitmExitProfileNote.
   ///
   /// In en, this message translates to:
-  /// **'From modules: {modules}'**
-  String mitmExitModules(Object modules);
+  /// **'This setting applies only to “{name}”. Each profile has its own setting.'**
+  String mitmExitProfileNote(Object name);
 
   /// No description provided for @mitmModuleRiskTitle.
   ///
@@ -8016,7 +8058,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmClientSourceRisk.
   ///
   /// In en, this message translates to:
-  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.'**
+  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach ToWorld from the TUN\'s address, so they may be left out.'**
   String mitmClientSourceRisk(Object addresses);
 
   /// No description provided for @mitmClientSourceTunTip.
@@ -8094,7 +8136,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipDeviceRule.
   ///
   /// In en, this message translates to:
-  /// **'This rule needs device or network details FlClash cannot read'**
+  /// **'This rule needs device or network details ToWorld cannot read'**
   String get mitmSkipDeviceRule;
 
   /// No description provided for @mitmSkipRequirement.
@@ -8106,7 +8148,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipManagedCa.
   ///
   /// In en, this message translates to:
-  /// **'FlClash manages the CA certificate; a module cannot change it'**
+  /// **'ToWorld manages the CA certificate; a module cannot change it'**
   String get mitmSkipManagedCa;
 
   /// No description provided for @mitmSkipProxies.
@@ -8118,13 +8160,13 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipAppOnly.
   ///
   /// In en, this message translates to:
-  /// **'A feature of the app this was written for that FlClash does not have'**
+  /// **'A feature of the app this was written for that ToWorld does not have'**
   String get mitmSkipAppOnly;
 
   /// No description provided for @mitmSkipReflect.
   ///
   /// In en, this message translates to:
-  /// **'FlClash cannot send packets back to their sender'**
+  /// **'ToWorld cannot send packets back to their sender'**
   String get mitmSkipReflect;
 
   /// No description provided for @mitmSkipSkipVerifyAll.
@@ -8373,6 +8415,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read this module\'s hosts'**
   String get mitmModuleHostsUnread;
 
+  /// No description provided for @mitmModuleReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read: {error}'**
+  String mitmModuleReadFailed(Object error);
+
+  /// No description provided for @mitmModuleFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Module file not found'**
+  String get mitmModuleFileMissing;
+
   /// No description provided for @skipServerCertVerify.
   ///
   /// In en, this message translates to:
@@ -8490,7 +8544,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateInstallPermissionDesc.
   ///
   /// In en, this message translates to:
-  /// **'FlClash is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for FlClash in system settings, then come back and install the update.'**
+  /// **'ToWorld is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for ToWorld in system settings, then come back and install the update.'**
   String get updateInstallPermissionDesc;
 
   /// No description provided for @updateNotVerified.
@@ -8502,7 +8556,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateRestartTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash closes to install the update and opens again when it is done.'**
+  /// **'ToWorld closes to install the update and opens again when it is done.'**
   String get updateRestartTip;
 
   /// No description provided for @updateDownloadFailed.
@@ -8859,12 +8913,6 @@ abstract class AppLocalizations {
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
 
-  /// No description provided for @meshNetworks.
-  ///
-  /// In en, this message translates to:
-  /// **'Mesh network'**
-  String get meshNetworks;
-
   /// No description provided for @enableTailscale.
   ///
   /// In en, this message translates to:
@@ -8934,8 +8982,14 @@ abstract class AppLocalizations {
   /// No description provided for @tailnetStartHint.
   ///
   /// In en, this message translates to:
-  /// **'Tailscale will connect automatically when the FlClash service starts.'**
+  /// **'Tailscale will connect automatically when the ToWorld service starts.'**
   String get tailnetStartHint;
+
+  /// No description provided for @tailnetSuspendedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale will connect automatically when ToWorld is no longer suspended.'**
+  String get tailnetSuspendedDesc;
 
   /// No description provided for @tailnetRetryHint.
   ///
@@ -9026,6 +9080,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Routing'**
   String get tailnetRouting;
+
+  /// No description provided for @tailnetInboundPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbound ports'**
+  String get tailnetInboundPorts;
+
+  /// No description provided for @tailnetInboundPortsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices on your tailnet can reach these ports of this device through its Tailscale address.'**
+  String get tailnetInboundPortsNote;
+
+  /// No description provided for @tailnetInboundPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter ports from 1 to 65535, separated by commas.'**
+  String get tailnetInboundPortInvalid;
+
+  /// No description provided for @tailnetInboundTcpReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP port 1 is used by Tailscale.'**
+  String get tailnetInboundTcpReserved;
 
   /// No description provided for @tailnetOfficial.
   ///
@@ -9170,12 +9248,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The exit node only carries traffic that rules or proxy groups send to TAILSCALE.'**
   String get meshExitNodeNote;
-
-  /// No description provided for @meshSubnetBypassNote.
-  ///
-  /// In en, this message translates to:
-  /// **'While private addresses are bypassed, subnet routes in 10.0.0.0/8 and 192.168.0.0/16 do not go through FlClash.'**
-  String get meshSubnetBypassNote;
 
   /// No description provided for @deviceName.
   ///
@@ -9374,6 +9446,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 inbound of this subscription was ignored. You can trust the subscription in its settings.} other{{count} inbounds of this subscription were ignored. You can trust the subscription in its settings.}}'**
   String ignoredInbounds(num count);
+
+  /// No description provided for @profileResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile resources'**
+  String get profileResources;
+
+  /// No description provided for @resourcesBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic'**
+  String get resourcesBasic;
+
+  /// No description provided for @resourcesAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get resourcesAdvanced;
+
+  /// No description provided for @coreGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get coreGroup;
+
+  /// No description provided for @mitmTrustUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get mitmTrustUnknown;
+
+  /// No description provided for @certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get certificate;
+
+  /// No description provided for @mitmNoCertificateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrypting HTTPS needs a root certificate that ToWorld generates on this device.'**
+  String get mitmNoCertificateTip;
+
+  /// No description provided for @generate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get generate;
+
+  /// No description provided for @mitmTrustNotGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not generated'**
+  String get mitmTrustNotGenerated;
 }
 
 class _AppLocalizationsDelegate

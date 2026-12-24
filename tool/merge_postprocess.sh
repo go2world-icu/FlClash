@@ -24,8 +24,12 @@ git submodule update --init --recursive
 step 'dependencies'
 flutter pub get
 
+step 'ToWorld brand'
+dart tool/toworld_brand.dart
+
 step 'l10n generation'
 flutter gen-l10n
+bash tool/generate_xboard_l10n.sh
 
 step 'build_runner'
 dart run build_runner build --delete-conflicting-outputs
@@ -41,6 +45,9 @@ flutter test \
   test/lint/toworld_icons_test.dart \
   test/tool/toworld_icons_test.dart \
   test/android_tv_launcher_icon_test.dart
+
+step 'ToWorld brand guard'
+flutter test test/lint/toworld_brand_test.dart
 
 step 'fork invariants'
 flutter test test/lint/fork_invariants_test.dart

@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:flutter/widgets.dart';
@@ -27,11 +26,8 @@ class _IosMemberTailscaleSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const page = TailscaleView();
-    if (!ref.watch(memberUsesIosTunnelProvider)) return page;
-    return ProviderScope(
-      overrides: [effectiveTunProvider.overrideWithValue(true)],
-      child: page,
+    return TailscaleView(
+      isAndroid: ref.watch(memberUsesIosTunnelProvider) ? true : null,
     );
   }
 }

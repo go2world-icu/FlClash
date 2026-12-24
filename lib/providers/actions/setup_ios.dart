@@ -1,57 +1,59 @@
 part of '../action.dart';
 
-class PreparedIosProfile {
-  const PreparedIosProfile(this.yaml, this.params);
-
-  final String yaml;
-  final SetupParams params;
-}
+typedef PreparedIosProfile = Map<String, Object?>;
 
 extension IosProfileSetup on SetupAction {
   Future<bool> startSelectedIosProfile() async {
     final profile = _iosRef.read(currentProfileProvider);
     if (profile == null) return false;
-    final file = await profile.file;
     final built = await prepareIosProfile(
       profile.id,
       _iosRef.read(patchClashConfigProvider),
-      file.path,
     );
     await appPath.ensureProviderDirs(profile.id);
-    await File(
-      await appPath.configFilePath,
-    ).writeAsStringAtomically(built.yaml);
+    await _iosRef.read(vpnOptionsProvider.future);
     final problem = await service?.saveState(
-      _iosRef.read(sharedStateProvider).copyWith(setupParams: built.params),
+      _iosRef.read(sharedStateProvider),
+      built,
     );
     if (problem == null || problem.isNotEmpty) return false;
-    return startPreparedIosProfile(built);
+    return startIosTunnel();
   }
 
   Future<PreparedIosProfile> prepareIosProfile(
     int profileId,
     PatchClashConfig patch,
-    String path,
   ) async {
     final setupState = await _iosRef.read(setupStateProvider(profileId).future);
-    final inputs = _iosRef.read(configInputsProvider).copyWith(patchConfig: patch);
-    final document = loadPlainYaml(await File(path).readAsString());
-    if (document is! Map<String, dynamic>) {
-      throw const FormatException('iOS profile must be a YAML map');
-    }
-    final built = await getProfile(
+    final inputs = _iosRef
+        .read(configInputsProvider)
+        .copyWith(patchConfig: patch);
+    final recipe = await _profileBuilder.recipeOf(
       setupState: setupState,
       inputs: inputs,
-      localConfig: document,
     );
-    if (built.base != null) {
-      throw StateError('iOS profile requires a complete configuration');
-    }
-    return PreparedIosProfile(built.yaml, _iosRef.read(setupParamsProvider));
+    final (kind, fields) = ComposeProfile(recipe).source;
+    final developer = _iosRef.read(isDeveloperBuildProvider);
+    return {
+      'source': {
+        kind: {
+          ...fields,
+          'selection': _iosRef.read(selectedMapProvider),
+          'options': coreOptionsArgOf(
+            _iosRef.read(coreOptionsProvider),
+          ).toJson(),
+          'host': hostSettingsOf(
+            patch,
+            credential: _iosRef.read(hostCredentialProvider),
+            developerBuild: developer,
+          ).toJson(),
+          'tailscaleInbound': inputs.tailscale
+              .openInbound(developerBuild: developer)
+              .toJson(),
+        },
+      },
+    };
   }
-
-  Future<bool> startPreparedIosProfile(PreparedIosProfile profile) =>
-      startIosTunnel();
 
   Future<bool> startIosTunnel() async {
     await CoreController.initGeo();

@@ -31,39 +31,6 @@ class XBoardLocalizationsKo extends XBoardLocalizations {
   String get adblockRules => 'Home DNS 광고 차단';
 
   @override
-  String get profileResources => '프로필 리소스';
-
-  @override
-  String get resourcesBasic => '기본';
-
-  @override
-  String get resourcesAdvanced => '고급';
-
-  @override
-  String get certificate => '인증서';
-
-  @override
-  String get mitmTrustNotGenerated => '생성되지 않음';
-
-  @override
-  String get mitmNoCertificateTip =>
-      'HTTPS를 복호화하려면 ToWorld가 이 기기에서 생성하는 루트 인증서가 필요합니다.';
-
-  @override
-  String get generate => '생성';
-
-  @override
-  String vpnAddress(Object family) {
-    return '$family 주소(CIDR)';
-  }
-
-  @override
-  String get tailnetInboundPorts => '인바운드 포트';
-
-  @override
-  String get unsupportedVersion => '현재 버전에서 지원되지 않음';
-
-  @override
   String get ruleManager => '규칙 관리';
 
   @override
@@ -302,7 +269,7 @@ class XBoardLocalizationsKo extends XBoardLocalizations {
   String get iosChannel => 'Link';
 
   @override
-  String get iosCore => '코어';
+  String get iosCore => 'Core';
 
   @override
   String get iosTunnel => 'Tunnel';

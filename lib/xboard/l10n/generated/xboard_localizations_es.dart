@@ -31,39 +31,6 @@ class XBoardLocalizationsEs extends XBoardLocalizations {
   String get adblockRules => 'Bloqueo de anuncios Home DNS';
 
   @override
-  String get profileResources => 'Recursos de perfil';
-
-  @override
-  String get resourcesBasic => 'Básicos';
-
-  @override
-  String get resourcesAdvanced => 'Avanzados';
-
-  @override
-  String get certificate => 'Certificado';
-
-  @override
-  String get mitmTrustNotGenerated => 'No generado';
-
-  @override
-  String get mitmNoCertificateTip =>
-      'Descifrar HTTPS requiere un certificado raíz que ToWorld genera en este dispositivo.';
-
-  @override
-  String get generate => 'Generar';
-
-  @override
-  String vpnAddress(Object family) {
-    return 'CIDR de $family';
-  }
-
-  @override
-  String get tailnetInboundPorts => 'Puertos de entrada';
-
-  @override
-  String get unsupportedVersion => 'No disponible en esta versión';
-
-  @override
   String get ruleManager => 'Gestión de reglas';
 
   @override
@@ -305,7 +272,7 @@ class XBoardLocalizationsEs extends XBoardLocalizations {
   String get iosChannel => 'Link';
 
   @override
-  String get iosCore => 'Núcleo';
+  String get iosCore => 'Core';
 
   @override
   String get iosTunnel => 'Tunnel';

@@ -22,17 +22,31 @@ void main() {
     expect(black, isNot(contains('fill="#FFFFFF"')));
   });
 
-  test('Android adaptive art keeps the 720px safe composition', () {
-    final svg = source.androidAdaptiveArt();
-    expect(svg, contains('viewBox="0 0 720 720"'));
-    expect(svg, contains('scale(0.62074)'));
-    expect(svg, isNot(contains('#007AFF')));
+  test('Android launcher glyph is a centered vector with the fork art', () {
+    final vector = source.androidGlyphVector(
+      targetDp: 45.69 * 240 / 120,
+      innerLight: true,
+    );
+    expect(vector, startsWith('<vector'));
+    expect(vector, contains('android:viewportWidth="240"'));
+    expect(vector, contains('android:scaleX="1"'));
+    expect(vector, contains('android:fillColor="#FFFFFFFF"'));
+    expect(vector, contains('android:strokeColor'));
+    expect(source.androidForegroundInset(45.69), contains('ic_launcher_art'));
+    expect(source.androidForegroundInset(70.12), contains('ic_launcher_art'));
   });
 
-  test('Android legacy foreground keeps the scaled rocket', () {
-    final svg = source.androidLegacyForeground();
-    expect(svg, contains('translate(170.667 170.667) scale(0.6667)'));
-    expect(svg, isNot(contains('<rect')));
+  test('Android splash and monochrome glyphs stay flat and centered', () {
+    final splash = source.androidGlyphVector(
+      targetDp: 45.69 / 108 * 288 * 240 / 120,
+      innerLight: false,
+    );
+    expect(splash, contains('android:fillColor="#FFFFFFFF"'));
+    expect(splash, isNot(contains('stroke')));
+    expect(source.androidSplashInset(), contains('ic_splash_glyph'));
+    final monochrome = source.androidMonochrome();
+    expect(monochrome, contains('android:fillColor="#FF000000"'));
+    expect(monochrome, contains('android:viewportWidth="240"'));
   });
 
   test('rounded app and TV banner keep the ToWorld branding', () {

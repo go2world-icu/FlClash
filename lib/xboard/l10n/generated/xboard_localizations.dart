@@ -147,66 +147,6 @@ abstract class XBoardLocalizations {
   /// **'Home DNS Adblock'**
   String get adblockRules;
 
-  /// No description provided for @profileResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile resources'**
-  String get profileResources;
-
-  /// No description provided for @resourcesBasic.
-  ///
-  /// In en, this message translates to:
-  /// **'Basic'**
-  String get resourcesBasic;
-
-  /// No description provided for @resourcesAdvanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced'**
-  String get resourcesAdvanced;
-
-  /// No description provided for @certificate.
-  ///
-  /// In en, this message translates to:
-  /// **'Certificate'**
-  String get certificate;
-
-  /// No description provided for @mitmTrustNotGenerated.
-  ///
-  /// In en, this message translates to:
-  /// **'Not generated'**
-  String get mitmTrustNotGenerated;
-
-  /// No description provided for @mitmNoCertificateTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Decrypting HTTPS needs a root certificate that ToWorld generates on this device.'**
-  String get mitmNoCertificateTip;
-
-  /// No description provided for @generate.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate'**
-  String get generate;
-
-  /// No description provided for @vpnAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'{family} CIDR'**
-  String vpnAddress(Object family);
-
-  /// No description provided for @tailnetInboundPorts.
-  ///
-  /// In en, this message translates to:
-  /// **'Inbound ports'**
-  String get tailnetInboundPorts;
-
-  /// No description provided for @unsupportedVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Unavailable in this version'**
-  String get unsupportedVersion;
-
   /// No description provided for @ruleManager.
   ///
   /// In en, this message translates to:

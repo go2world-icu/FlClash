@@ -218,7 +218,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     );
     final syncPending =
         _refreshing || importing || profile.isLoading || syncingAccount;
-    final safeMode = ref.watch(safeModeProvider);
+    final developerBuild = ref.watch(isDeveloperBuildProvider);
     final showNotice = ref.watch(
       initializationProvider.select((state) => state.isReady),
     );
@@ -228,8 +228,8 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
       'disconnecting' => strings.disconnecting,
       _ => strings.notConnected,
     };
-    final statusHint = safeMode && !canStop
-        ? app.safeMode
+    final statusHint = developerBuild && !canStop
+        ? app.developerMode
         : _connectionFailed
         ? strings.connectionFailed
         : _switching || starting || stopping
@@ -327,7 +327,8 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
                   onPressed:
                       _switching ||
                           stopping ||
-                          (!canStop && (!ready || syncPending || safeMode))
+                          (!canStop &&
+                              (!ready || syncPending || developerBuild))
                       ? null
                       : () => _setRunning(!canStop),
                   icon: GlyphIcon(

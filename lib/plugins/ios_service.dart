@@ -103,7 +103,7 @@ extension IosServiceMethods on Service {
         tunStack: data['tunStack'] as String?,
         startupConfigDigest: data['startupConfigDigest'] as String?,
         startupSetupParams: switch (data['startupSetupParams']) {
-          final Map<String, dynamic> params => SetupParams.fromJson(params),
+          final Map<String, dynamic> params => params,
           _ => null,
         },
       );
@@ -112,10 +112,13 @@ extension IosServiceMethods on Service {
     }
   }
 
-  Future<String> saveState(SharedState state) async {
+  Future<String> saveState(
+    SharedState state,
+    Map<String, Object?> setupParams,
+  ) async {
     return await methodChannel.invokeMethod<String>(
           'saveState',
-          json.encode(state),
+          json.encode({...state.toJson(), 'setupParams': setupParams}),
         ) ??
         '';
   }
@@ -136,5 +139,5 @@ class IosCoreState {
   final String error;
   final String? tunStack;
   final String? startupConfigDigest;
-  final SetupParams? startupSetupParams;
+  final Map<String, dynamic>? startupSetupParams;
 }

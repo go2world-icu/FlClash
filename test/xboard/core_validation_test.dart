@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/exception.dart';
-import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/common/recipe.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/xboard/utils/xboard_core_validation.dart';
@@ -42,6 +42,7 @@ proxy-groups:
 /// 不等 core 也不假装校验过。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  registerFallbackValue(const Recipe(source: ''));
 
   late _MockCoreApi api;
   late CoreController core;
@@ -59,11 +60,13 @@ void main() {
     test('数据在共享目录中保持完整，成功后清理', () async {
       const content = '$_clashConfig# 订阅配置\r\n';
       late String sharedPath;
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        sharedPath = call.positionalArguments.single as String;
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        sharedPath = (call.positionalArguments.single as Recipe).source;
         expect(p.isWithin(root.path, sharedPath), isTrue);
         expect(await File(sharedPath).readAsString(), content);
-        return const ConfigReadOutput();
+        return const ProfilePreview();
       });
 
       expect(
@@ -82,12 +85,14 @@ void main() {
       final source = File(p.join(root.path, 'download.yaml'));
       await source.writeAsString(_clashConfig);
       late String sharedPath;
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        sharedPath = call.positionalArguments.single as String;
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        sharedPath = (call.positionalArguments.single as Recipe).source;
         expect(sharedPath, isNot(source.path));
         expect(p.isWithin(root.path, sharedPath), isTrue);
         expect(await File(sharedPath).readAsString(), _clashConfig);
-        return const ConfigReadOutput();
+        return const ProfilePreview();
       });
 
       expect(
@@ -106,8 +111,10 @@ void main() {
 
     test('Core 拒绝时原样返回错误并清理共享副本', () async {
       late String sharedPath;
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        sharedPath = call.positionalArguments.single as String;
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        sharedPath = (call.positionalArguments.single as Recipe).source;
         throw const CoreMethodException(
           code: 'rejected',
           message: 'unsupported proxy type',
@@ -131,8 +138,10 @@ void main() {
       await source.writeAsString(_clashConfig);
       final error = StateError('Core unavailable');
       late String sharedPath;
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        sharedPath = call.positionalArguments.single as String;
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        sharedPath = (call.positionalArguments.single as Recipe).source;
         throw error;
       });
 
@@ -155,14 +164,16 @@ void main() {
       final contents = <String>[];
       final entered = Completer<void>();
       final release = Completer<void>();
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        final path = call.positionalArguments.single as String;
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        final path = (call.positionalArguments.single as Recipe).source;
         paths.add(path);
         contents.add(await File(path).readAsString());
         if (contents.length == 2) entered.complete();
         await release.future;
         expect(await File(path).exists(), isTrue);
-        return const ConfigReadOutput();
+        return const ProfilePreview();
       });
 
       final validations = [
@@ -210,10 +221,12 @@ void main() {
         );
         return const TextOutput(text: _clashConfig);
       });
-      when(() => api.readConfig(any())).thenAnswer((call) async {
-        expect(call.positionalArguments.single, sharedPath);
+      when(() => api.previewProfile(any(), document: true)).thenAnswer((
+        call,
+      ) async {
+        expect((call.positionalArguments.single as Recipe).source, sharedPath);
         expect(await File(sharedPath).readAsString(), _clashConfig);
-        return const ConfigReadOutput();
+        return const ProfilePreview();
       });
 
       expect(
@@ -234,8 +247,8 @@ void main() {
   group('core 可达时', () {
     setUp(() {
       when(
-        () => api.readConfig(any()),
-      ).thenAnswer((_) async => const ConfigReadOutput());
+        () => api.previewProfile(any(), document: true),
+      ).thenAnswer((_) async => const ProfilePreview());
     });
 
     test('校验交给 core，本地检查不插手', () async {
@@ -247,11 +260,11 @@ void main() {
       );
 
       expect(message, isEmpty);
-      verify(() => api.readConfig(any())).called(1);
+      verify(() => api.previewProfile(any(), document: true)).called(1);
     });
 
     test('core 的拒绝原样返回', () async {
-      when(() => api.readConfig(any())).thenThrow(
+      when(() => api.previewProfile(any(), document: true)).thenThrow(
         const CoreMethodException(
           code: 'rejected',
           message: 'unsupport proxy type',
@@ -294,7 +307,7 @@ void main() {
         throwsA(isA<MessageException>()),
       );
       expect(await file.readAsString(), _clashConfig);
-      verifyNever(() => api.readConfig(any()));
+      verifyNever(() => api.previewProfile(any(), document: true));
     });
 
     test('不碰 core，合格的内容放行', () async {
@@ -308,7 +321,7 @@ void main() {
       );
 
       expect(message, isNull);
-      verifyNever(() => api.readConfig(any()));
+      verifyNever(() => api.previewProfile(any(), document: true));
       verifyNever(() => api.convertSubscription(any()));
     });
 
@@ -323,7 +336,7 @@ void main() {
       );
 
       expect(message, isNotEmpty);
-      verifyNever(() => api.readConfig(any()));
+      verifyNever(() => api.previewProfile(any(), document: true));
     });
 
     test('带 age 密钥时仍然走 core：解密只有它做得了', () async {
@@ -331,8 +344,8 @@ void main() {
         () => api.decryptConfig(any(), any()),
       ).thenAnswer((_) async => const TextOutput(text: _clashConfig));
       when(
-        () => api.readConfig(any()),
-      ).thenAnswer((_) async => const ConfigReadOutput());
+        () => api.previewProfile(any(), document: true),
+      ).thenAnswer((_) async => const ProfilePreview());
       final file = File(p.join(root.path, 'encrypted.yaml'));
       await file.writeAsString(
         '-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24\n'
