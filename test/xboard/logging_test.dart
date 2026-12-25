@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:board_sdk/flutter_xboard_sdk.dart';
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -22,10 +23,13 @@ void main() {
   late ProviderContainer container;
   late DebugPrintCallback originalPrint;
   late List<String> console;
+  late LogPort? previousLogPort;
 
   setUp(() {
     container = ProviderContainer();
     globalState.container = container;
+    previousLogPort = logPort;
+    logPort = globalState.addLog;
     globalState.isAttach = true;
     XBoardLogger.flushPending();
     container.read(logsProvider).clear();
@@ -39,6 +43,7 @@ void main() {
     globalState.isAttach = true;
     XBoardLogger.flushPending();
     globalState.isAttach = false;
+    logPort = previousLogPort;
     container.dispose();
     debugPrint = originalPrint;
     XBoardLogger.configure(enabled: true, minLevel: LogLevel.info);
@@ -137,6 +142,43 @@ void main() {
       expect(logs.map((log) => log.logLevel), [LogLevel.info, LogLevel.error]);
       expect(logs.first.payload, contains('[sdk_provider] initializing'));
       expect(logs.last.payload, contains('sdk:8'));
+    },
+  );
+
+  test(
+    'provider initialization before attach does not write to another provider',
+    () async {
+      globalState.isAttach = false;
+      try {
+        SdkLogger.enable(eventOutput: forwardSdkLog);
+        final sdk = FutureProvider<String>((ref) async {
+          const logger = FileLogger('sdk_provider');
+          logger.info('initializing');
+          SdkLogger.e(
+            'diagnostic',
+            StateError('offline'),
+            StackTrace.fromString('sdk:8'),
+          );
+          return 'ready';
+        });
+        expect(await container.read(sdk.future), 'ready');
+        await Future<void>.value();
+        expect(container.read(logsProvider).list, isEmpty);
+        expect(console, hasLength(2));
+
+        globalState.isAttach = true;
+        XBoardLogger.flushPending();
+        final logs = container.read(logsProvider).list;
+        expect(logs.map((log) => log.logLevel), [
+          LogLevel.info,
+          LogLevel.error,
+        ]);
+        expect(logs.first.payload, contains('[sdk_provider] initializing'));
+        expect(logs.last.payload, contains('sdk:8'));
+      } finally {
+        globalState.isAttach = true;
+        XBoardLogger.flushPending();
+      }
     },
   );
 

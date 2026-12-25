@@ -49,10 +49,11 @@ Read these only when the task touches their area:
 - Desktop Core process convergence belongs to `lib/core/desktop/` and Android service intent arbitration to
   `ServiceState`; UI and providers request transitions, never own them. Keep start/stop/restart latest-intent-safe.
   See Lifecycle Rules in [rules.md](.agents/rules.md).
-- Keep fork behavior in fork-owned places first: `lib/xboard/`, new files or packages, and for iOS
-  `concord/bins/ios-host/`. Change an upstream file only for the smallest necessary anchor, leave upstream
-  views such as `lib/views/config/tailscale.dart`, upstream branding and icon outputs untouched, and follow
-  [.agents/merge-upstream.md](.agents/merge-upstream.md) for every upstream merge.
+- Port upstream features entirely in `lib/xboard/` and `test/xboard/`. Consume public upstream APIs and widgets
+  without editing upstream code. Build any modified component inside `lib/xboard/`, keeping upstream widgets
+  and Prism UI unchanged. Follow [.agents/merge-upstream.md](.agents/merge-upstream.md) for ports and merges.
+- Keep other fork behavior in new files or packages, including `concord/bins/ios-host/` for iOS. Limit shared
+  edits to necessary anchors and preserve ToWorld branding through the fork generator and guards.
 - Commits follow Conventional Commits, carry no `Co-authored-by` trailer for a coding agent, and land follow-ups as
   regular commits. See Commit Messages in [rules.md](.agents/rules.md).
 - Never write machine-local identifiers into the repository: the home directory or user name, an absolute checkout

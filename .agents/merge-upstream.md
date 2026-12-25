@@ -18,10 +18,23 @@ submodule or generation work. Resolve generated files and icon binaries by takin
 regenerate them. ARB resolution takes upstream keys and deletions, then `tool/toworld_brand.dart` reapplies ToWorld
 branding; never union old keys back into the table.
 
+## Porting upstream features to the member panel
+
+- Keep upstream pages, views and UI unchanged. Place all panel layout, navigation, platform checks, state mapping,
+  error handling and translations in `lib/xboard/`. Reuse upstream public widgets and providers through imports.
+  When a view cannot be embedded, compose a fork-owned view using its public actions. Do not copy an upstream page.
+- When a component needs different styling, interaction or behavior, implement the variant inside the fork panel.
+  Keep single-feature widgets beside that feature and reusable components under `lib/xboard/features/shared/widgets/`.
+  Prefer composition through public APIs. Leave upstream components, including `lib/widgets/` and
+  `plugins/prism_ui/`, unchanged. Cover the variant's states and interactions in fork tests.
+- Test the adaptation in `test/xboard/`. Compare the shared UI against the selected upstream revision with
+  `git diff --exit-code <upstream> -- lib/pages lib/views lib/ui lib/widgets plugins/prism_ui`. The merge script checks this during a merge.
+  If an API is missing, document the gap and get explicit approval before changing upstream code.
+
 ## Change placement
 
 - Put Dart panel features, controls, adapters and string overrides under `lib/xboard/`, or in another fork-owned file
-  or package. An upstream Dart file gets only the smallest necessary anchor: an import plus a call, or a shared widget
+  or package. Outside panel ports, an upstream Dart file gets only the smallest necessary anchor: an import plus a call, or a shared widget
   invoked from the member panel.
 - Call upstream widgets and actions directly from the member panel instead of copying them. Keep upstream shared views
   such as `lib/views/config/tailscale.dart` byte-for-byte.
@@ -47,7 +60,7 @@ Resolve them by kind, not file by file — most of the 77 fall into the first th
 | **Generated** | `lib/l10n/**`, `lib/providers/generated/**`, `lib/models/generated/**`, `lib/database/generated/**` | Never hand-merge. Take either side and regenerate; the script does it. |
 | **lock / binary / submodule** | `pubspec.lock`, `concord/Cargo.lock`, `macos/Podfile.lock`, `libclash/**`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
 | **Docs, CI, config** | `CHANGELOG.md`, `README*`, `Makefile`, `.gitattributes`, `analysis_options.yaml`, `pubspec.yaml`, `.github/workflows/**` | Union: upstream's structure, plus the fork's entries. |
-| **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart`, `lib/views/**` (except keep `lib/views/config/tailscale.dart` upstream) | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
+| **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart` | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
 
 The last row is the important one. Do not try to preserve upstream's structure and the fork's edit hunk by hunk; take
 upstream, then re-add the fork's lines. That is the direction the refactors in the next section push towards.
@@ -115,7 +128,7 @@ when adding or replacing shared UI.
 
 Accepted residuals — small, additive, self-contained, and not worth a seam: `lib/core/lib.dart` (`markConnected()` and
 `isMobile`), `lib/common/tray.dart`, `lib/plugins/app.dart`,
-`lib/views/tools.dart`, and `plugins/native/hook/build.dart` (the three-line iOS build skip for `rquickjs-sys`).
+and `plugins/native/hook/build.dart` (the three-line iOS build skip for `rquickjs-sys`).
 
 ### Concord submodule
 
@@ -204,7 +217,7 @@ files that upstream also edits. `dart tool/toworld_brand.dart` rewrites the loca
 | `arb/*.arb`, `lib/xboard/l10n/arb/*.arb` | localized display strings; `tool/toworld_brand.dart` owns the rename and preserves technical identifiers |
 | `lib/common/protocol.dart` | Linux desktop-entry `Name=` |
 | `assets_source/toworld/**`, `tool/generate_toworld_icons.dart` | fork-owned ToWorld source SVGs and generator; never edit generated icon outputs by hand |
-| `assets_source/toworld/icon_manifest.json` | pinned SHA-256 digests checked by `test/lint/toworld_icons_test.dart` |
+| `assets_source/toworld/icon_manifest.json` | pinned SHA-256 digests (including the existing iOS AppIcon set) checked by `test/lint/toworld_icons_test.dart` |
 | macOS `Runner/AppIcon.icon/**`; Android launcher/TV/banner resources; `windows/runner/resources/app_icon.ico`; `assets/images/icon.{png,ico}`; `assets/images/tray/**` | generated ToWorld outputs, rewritten after every merge by `tool/merge_postprocess.sh` |
 | upstream `tool/generate_app_icons.dart`, `tool/generate_status_icons.dart` | upstream generators only; do not run them for ToWorld branding |
 | `.github/homebrew_cask_template.rb` | **leave pointing at upstream's repo** — it downloads real FlClash, not this fork |

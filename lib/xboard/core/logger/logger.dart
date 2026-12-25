@@ -7,6 +7,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/state.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'log_redaction.dart';
@@ -82,7 +83,8 @@ class XBoardLogger {
       return;
     }
     if (_pending.length == maxLogsLength) _pending.removeFirst();
-    _pending.add(Log.app('[APP] $text').copyWith(logLevel: level));
-    commonPrint.log(text, logLevel: level);
+    final log = Log.app('[APP] $text').copyWith(logLevel: level);
+    _pending.add(log);
+    debugPrint(log.payload);
   }
 }

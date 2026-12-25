@@ -60,9 +60,14 @@ void main() {
     expect(banner, contains('fill="#007AFF"'));
   });
 
-  test('macOS status four is rendered as a monochrome template', () {
-    final svg = source.monochromeStatus4();
-    expect(svg, contains('fill="#000000"'));
-    expect(svg, isNot(contains('fill="url(#bug-grad)"')));
+  test('developer trays retain the rocket with a separate badge', () {
+    for (final mono in [true, false]) {
+      final svg = source.developerTray(monochrome: mono);
+      final rocket = mono
+          ? source.rocketOnly(fill: '#000000')
+          : source.appWithColors(background: '#6336B7');
+      expect(svg, contains('<circle '));
+      expect(svg.replaceFirst(RegExp(r'<circle [^>]+/>'), ''), rocket);
+    }
   });
 }

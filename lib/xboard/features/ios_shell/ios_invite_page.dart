@@ -298,6 +298,7 @@ class _IosInvitePageState extends ConsumerState<IosInvitePage> {
                           )
                         else if (activeCode == null)
                           TextButton(
+                            key: ValueKey(loading), // Reset any active press.
                             onPressed: loading
                                 ? null
                                 : () => ref

@@ -13,6 +13,7 @@ import 'ios_managed_connection.dart';
 import 'ios_line_country.dart';
 import 'ios_member_strings.dart';
 import 'member_connection.dart';
+import 'member_layout.dart';
 
 class IosLinePage extends ConsumerStatefulWidget {
   const IosLinePage({super.key});
@@ -95,6 +96,7 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
         selected != null &&
         selected != current &&
         options.any((line) => line.name == selected);
+    final canUse = !_changing && connected && canApply;
     final strings = context.iosMemberStrings;
     return KeyboardInsetHold(
       child: material.Scaffold(
@@ -115,7 +117,7 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
           top: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
+              constraints: memberPageConstraints,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -217,9 +219,10 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: FilledButton(
-                        onPressed: _changing || !connected || !canApply
-                            ? null
-                            : () => _select(lines, selected),
+                        key: ValueKey(canUse), // Reset any active press.
+                        onPressed: canUse
+                            ? () => _select(lines, selected)
+                            : null,
                         child: Text(strings.useLine),
                       ),
                     ),

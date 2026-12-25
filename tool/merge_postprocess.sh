@@ -18,6 +18,11 @@ if [[ -n "$unmerged" ]]; then
   exit 1
 fi
 
+if git rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
+  step 'upstream panel isolation'
+  git diff --exit-code --stat MERGE_HEAD -- lib/pages lib/views lib/ui lib/widgets plugins/prism_ui
+fi
+
 step 'submodules'
 git submodule update --init --recursive
 

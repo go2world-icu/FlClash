@@ -24,6 +24,7 @@ import 'ios_member_setting_controls.dart';
 import 'ios_member_settings.dart';
 import 'ios_member_strings.dart';
 import 'ios_splash_screen.dart';
+import 'member_layout.dart';
 
 class XBoardIosShell extends ConsumerWidget {
   const XBoardIosShell({super.key});
@@ -104,7 +105,7 @@ class _IosMemberTabsState extends ConsumerState<_IosMemberTabs> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: memberPageConstraints,
             child: switch (_selected) {
               1 => const IosHealthTab(),
               2 => _IosAccountTab(

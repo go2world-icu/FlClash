@@ -45,6 +45,8 @@ void main() {
     final appInfo = _read('macos/Runner/Configs/AppInfo.xcconfig');
     expect(appInfo, contains('PRODUCT_NAME = $brand\n'));
     final project = _read('macos/Runner.xcodeproj/project.pbxproj');
+    expect('PRODUCT_NAME = $brand;'.allMatches(project).length, 3);
+    expect(project, contains('path = $brand.app;'));
     expect(
       'INFOPLIST_KEY_CFBundleDisplayName = $brand;'.allMatches(project).length,
       3,
@@ -69,6 +71,7 @@ void main() {
     expect(windowsPackaging, contains('app_name: $brand'));
     expect(windowsPackaging, contains('display_name: $brand'));
     expect(windowsPackaging, contains('executable_name: $brand.exe'));
+    expect(windowsPackaging, contains('output_base_file_name: $brand.exe'));
 
     expect(
       _read('linux/CMakeLists.txt'),
@@ -107,6 +110,10 @@ void main() {
     final manifest = _read('android/app/src/main/AndroidManifest.xml');
     expect(manifest, contains('android:label="@string/app_name"'));
     expect(manifest, isNot(contains('android:label="FlClash"')));
+    expect(
+      _read('android/common/src/main/res/values/strings.xml'),
+      contains('<string name="app_name">$brand</string>'),
+    );
     for (final module in ['app', 'common']) {
       for (final file in Directory(
         'android/$module/src',

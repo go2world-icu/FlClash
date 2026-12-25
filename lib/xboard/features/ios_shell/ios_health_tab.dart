@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:board_sdk/flutter_xboard_sdk.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/l10n_labels.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -23,6 +25,7 @@ import 'ios_connection_activity.dart';
 import 'ios_managed_connection.dart';
 import 'ios_member_strings.dart';
 import 'member_connection.dart';
+import 'member_layout.dart';
 
 typedef _HealthResult = ({
   bool channelReady,
@@ -71,13 +74,11 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       if (!channelReady || !mounted || revision != _revision) return;
       tunnelReady = health.coreReady;
       if (tunnelReady && line != null && mounted && revision == _revision) {
-        final reply = await ref
-            .read(coreHandlerProvider)
-            .api.outboundIp(
-              line,
-              const [iosManagedProbeUrl],
-              timeout: outboundIpTimeoutDuration.inMilliseconds,
-            );
+        final reply = await ref.read(coreHandlerProvider).api.outboundIp(
+          line,
+          const [iosManagedProbeUrl],
+          timeout: outboundIpTimeoutDuration.inMilliseconds,
+        );
         if (reply.error == null && reply.url == iosManagedProbeUrl) {
           final candidate = IpInfo.fromCloudflareTrace(reply.body);
           if (InternetAddress.tryParse(candidate.ip) != null &&
@@ -233,6 +234,7 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       ),
     );
     final connected = status == 'connected';
+    final canCheck = connected && !_checking;
     final line = ref.watch(iosSelectedLineProvider);
     final result = _result;
     final exit = result?.exit;
@@ -284,110 +286,148 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       if (isIos) (strings.extensionChannel, channel),
       (strings.coreStartup, core),
     ];
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    final warnings = ref.watch(liveConfigWarningsProvider);
+    final faults = ref.watch(serviceFaultsProvider);
+    final hasFault = connected && faults.isNotEmpty;
+    final exitStatus = result?.tunnelReady != true || line == null
+        ? strings.notChecked
+        : exit == null
+        ? strings.exitFailed
+        : strings.passed;
+    final labels = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
+    );
     final responseTime = result?.delay == null ? '—' : '${result!.delay} ms';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
       children: [
-        Card(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              GlyphIcon(
-                exit == null
-                    ? XBoardGlyphs.networkCheck
-                    : AppGlyphs.checkCircle,
-                color: context.colorScheme.primary,
-                size: 26,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppTextStyle.headline.of(context)),
-                    const SizedBox(height: 4),
-                    Text(
-                      !connected
-                          ? strings.healthDisconnectedHint
-                          : exit != null
-                          ? successHint
-                          : result?.tunnelReady == true && isIos
-                          ? strings.healthFailedHint
-                          : strings.healthReadyHint,
-                      style: AppTextStyle.subheadline.of(context),
+        MemberColumns(
+          primary: [
+            Card(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  GlyphIcon(
+                    hasFault
+                        ? AppGlyphs.warning
+                        : exit == null
+                        ? XBoardGlyphs.networkCheck
+                        : AppGlyphs.checkCircle,
+                    color: hasFault
+                        ? context.colorScheme.error
+                        : context.colorScheme.primary,
+                    size: 26,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hasFault ? app.serviceFaults : title,
+                          style: AppTextStyle.headline.of(context),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          hasFault
+                              ? '${faults.first.serviceLabel} · ${faults.first.reasonLabel}'
+                              : !connected
+                              ? strings.healthDisconnectedHint
+                              : exit != null
+                              ? successHint
+                              : result?.tunnelReady == true && isIos
+                              ? strings.healthFailedHint
+                              : strings.healthReadyHint,
+                          style: AppTextStyle.subheadline.of(context),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _CheckSection(
-          title: strings.connectionChecklist,
-          values: [
-            (
-              strings.accountAndPlan,
-              syncing
-                  ? app.loading
-                  : accountSyncFailed
-                  ? strings.accountSyncFailed
-                  : active
-                  ? strings.valid
-                  : xboardL10n.subscriptionNoSubscription,
             ),
-            (strings.configuration, configuration),
-            ...checks,
+            const SizedBox(height: 12),
+            _CheckSection(
+              title: strings.connectionChecklist,
+              values: [
+                (
+                  strings.accountAndPlan,
+                  syncing
+                      ? app.loading
+                      : accountSyncFailed
+                      ? strings.accountSyncFailed
+                      : active
+                      ? strings.valid
+                      : xboardL10n.subscriptionNoSubscription,
+                ),
+                (strings.configuration, configuration),
+                ...checks,
+                if (warnings.isNotEmpty)
+                  (app.configWarnings, warnings.length.toString()),
+                if (hasFault) (app.serviceFaults, faults.length.toString()),
+              ],
+            ),
+          ],
+          secondary: [
+            _CheckSection(
+              title: strings.exitVerification,
+              status: exitStatus,
+              values: [
+                (strings.currentLine, line ?? '—'),
+                (
+                  labels.routeMode,
+                  switch (mode) {
+                    Mode.global => labels.globalMode,
+                    Mode.rule => labels.ruleMode,
+                    Mode.direct => labels.directMode,
+                  },
+                ),
+                (context.iosMemberStrings.exitRegion, exit?.countryCode ?? '—'),
+                (context.iosMemberStrings.exitIp, exit?.ip ?? '—'),
+                (strings.responseTime, responseTime),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: ValueKey((check: canCheck)),
+              onPressed: canCheck ? _check : null,
+              child: Text(
+                _checking
+                    ? xboardL10n.checking
+                    : !connected
+                    ? isIos
+                          ? strings.connectFirst
+                          : strings.connect
+                    : result == null
+                    ? strings.checkConnection
+                    : strings.recheckConnection,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              context.iosMemberStrings.exitCheckDisclosure,
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
+            ),
+            TextButton(
+              key: ValueKey((report: _sending)),
+              onPressed: _sending
+                  ? null
+                  : () => _report(status, [
+                      ...checks,
+                      (strings.exitVerification, exitStatus),
+                      (strings.responseTime, responseTime),
+                    ]),
+              child: Text(strings.viewDiagnosticReport),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         const IosConnectionActivityCard(),
-        const SizedBox(height: 12),
-        _CheckSection(
-          title: strings.exitVerification,
-          status: result == null
-              ? strings.notChecked
-              : exit == null
-              ? strings.exitFailed
-              : strings.passed,
-          values: [
-            (context.iosMemberStrings.exitRegion, exit?.countryCode ?? '—'),
-            (context.iosMemberStrings.exitIp, exit?.ip ?? '—'),
-            (strings.responseTime, responseTime),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: connected && !_checking ? _check : null,
-          child: Text(
-            _checking
-                ? xboardL10n.checking
-                : !connected
-                ? isIos
-                      ? strings.connectFirst
-                      : strings.connect
-                : result == null
-                ? strings.checkConnection
-                : strings.recheckConnection,
-          ),
-        ),
-        const SizedBox(height: 9),
-        Text(
-          context.iosMemberStrings.exitCheckDisclosure,
-          style: AppTextStyle.footnote
-              .of(context)
-              .copyWith(color: context.colorScheme.onSurfaceVariant),
-        ),
-        TextButton(
-          onPressed: _sending
-              ? null
-              : () => _report(status, [
-                  ...checks,
-                  (strings.exitVerification, title),
-                  (strings.responseTime, responseTime),
-                ]),
-          child: Text(strings.viewDiagnosticReport),
-        ),
       ],
     );
   }

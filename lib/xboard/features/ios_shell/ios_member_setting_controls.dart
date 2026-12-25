@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'member_layout.dart';
+
 void openIosMemberSettings(BuildContext context, Widget page) {
   Navigator.of(context).push<void>(HomeRoute(builder: (_) => page));
 }
@@ -42,7 +44,7 @@ class IosMemberSettingsPage extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: memberPageConstraints,
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               16,

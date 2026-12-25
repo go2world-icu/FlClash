@@ -306,14 +306,48 @@ void main() {
     );
     container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(IosHomeTab)).width, 390);
+    tester.view.physicalSize = const Size(1280, 880);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(IosHomeTab)).width, 1280);
+    expect(find.text('ToWorld'), findsOneWidget);
     expect(
-      tester.getSize(find.byType(IosHomeTab)).width,
-      lessThanOrEqualTo(720),
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/images/icon.png',
+      ),
+      findsOneWidget,
     );
     expect(find.text('VPN connected'), findsNothing);
     expect(find.text('Connected'), findsOneWidget);
     await tester.tap(find.text('Connection health'));
     await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(IosHealthTab)).width, 1280);
+    final checklist = find.text('Connection checklist');
+    final exit = find.text('Exit verification');
+    expect(tester.getTopLeft(exit).dx, greaterThan(640));
+    expect(tester.getTopLeft(checklist).dx, lessThan(640));
+    container.read(serviceFaultsProvider.notifier).value = const [
+      ServiceFault(
+        service: FaultService.mixed,
+        address: '127.0.0.1:7890',
+        reason: FaultReason.addressInUse,
+        message: 'Address already in use',
+      ),
+    ];
+    await tester.pumpAndSettle();
+    expect(find.textContaining('127.0.0.1:7890'), findsOneWidget);
+    container.read(serviceFaultsProvider.notifier).value = const [];
+    await tester.pumpAndSettle();
+    expect(find.textContaining('127.0.0.1:7890'), findsNothing);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(exit).dy,
+      greaterThan(tester.getTopLeft(checklist).dy),
+    );
     expect(find.text('VPN tunnel'), findsNothing);
     expect(find.text('Connection'), findsWidgets);
     expect(tester.takeException(), isNull);

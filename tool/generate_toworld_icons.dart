@@ -20,7 +20,7 @@ import 'package:xml/xml.dart';
 import 'src/icons/ico.dart';
 
 const toWorldAppSource = 'assets_source/toworld/app.svg';
-const toWorldStatus4Source = 'assets_source/toworld/status_4.svg';
+const toWorldIosIcons = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
 const toWorldManifest = 'assets_source/toworld/icon_manifest.json';
 
 const _macIconDir = 'macos/Runner/AppIcon.icon';
@@ -138,7 +138,14 @@ Future<void> main(List<String> args) async {
     await _generateAndroid(source, writer);
     await _generateDesktop(source, writer);
 
-    final manifest = await _buildManifest(writer.paths);
+    final manifest = await _buildManifest({
+      ...writer.paths,
+      for (final file in Directory(
+        toWorldIosIcons,
+      ).listSync().whereType<File>())
+        if (file.path.endsWith('.png') || file.path.endsWith('Contents.json'))
+          file.path.replaceAll('\\', '/'),
+    });
     final encoded = _encodeManifest(manifest);
     final manifestFile = File(toWorldManifest);
     if (updateManifest) {
@@ -165,36 +172,19 @@ Future<void> main(List<String> args) async {
 }
 
 final class ToWorldIconSource {
-  ToWorldIconSource._(this.appSvg, this.status4Svg, this._androidGlyphPaths);
+  ToWorldIconSource._(this.appSvg, this._androidGlyphPaths);
 
-  factory ToWorldIconSource.parse({
-    required String appSvg,
-    required String status4Svg,
-  }) {
+  static Future<ToWorldIconSource> load() async {
+    final appSvg = await File(toWorldAppSource).readAsString();
     if (!appSvg.contains(_appBackground) ||
         !appSvg.contains(_whiteGlyphFill) ||
         !appSvg.contains(_rocketStart)) {
       throw StateError('$toWorldAppSource no longer matches the expected SVG');
     }
-    if (!status4Svg.contains('<svg')) {
-      throw StateError('$toWorldStatus4Source is not an SVG');
-    }
-    return ToWorldIconSource._(
-      appSvg,
-      status4Svg,
-      _normalizeAndroidGlyphPaths(appSvg),
-    );
-  }
-
-  static Future<ToWorldIconSource> load() async {
-    return ToWorldIconSource.parse(
-      appSvg: await File(toWorldAppSource).readAsString(),
-      status4Svg: await File(toWorldStatus4Source).readAsString(),
-    );
+    return ToWorldIconSource._(appSvg, _normalizeAndroidGlyphPaths(appSvg));
   }
 
   final String appSvg;
-  final String status4Svg;
   final List<String> _androidGlyphPaths;
 
   String _rocketGroup() {
@@ -347,10 +337,14 @@ final class ToWorldIconSource {
         '</svg>\n';
   }
 
-  String monochromeStatus4() {
-    return status4Svg.replaceAllMapped(
-      RegExp(r'\b(fill|stroke)="(?!none")[^"]*"'),
-      (match) => '${match[1]}="#000000"',
+  String developerTray({required bool monochrome}) {
+    final rocket = monochrome
+        ? rocketOnly(fill: '#000000')
+        : appWithColors(background: '#6336B7');
+    final color = monochrome ? '#000000' : '#FFFFFF';
+    return rocket.replaceFirst(
+      '</svg>',
+      '<circle cx="844" cy="844" r="124" fill="$color"/></svg>',
     );
   }
 }
@@ -534,7 +528,7 @@ Future<void> _generateDesktop(
     'status_1': source.appWithColors(glyph: '#4F4F4F'),
     'status_2': source.appWithColors(),
     'status_3': source.appWithColors(background: '#008B8C'),
-    'status_4': source.status4Svg,
+    'status_4': source.developerTray(monochrome: false),
   };
   for (final name in _trayStatuses) {
     final svg = traySources[name]!;
@@ -556,7 +550,7 @@ Future<void> _generateDesktop(
 
   final macTraySources = <String, String>{
     'status_1': source.rocketOnly(fill: '#000000'),
-    'status_4': source.monochromeStatus4(),
+    'status_4': source.developerTray(monochrome: true),
   };
   for (final name in _macosTrayStatuses) {
     final svg = macTraySources[name]!;

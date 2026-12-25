@@ -25,6 +25,11 @@ void main() {
     expect(
       files.keys,
       containsAll(const [
+        '$toWorldIosIcons/Contents.json',
+        '$toWorldIosIcons/Icon-App-1024x1024@1x.png',
+        'assets/images/tray/macos/status_4.png',
+        'assets/images/tray/windows/status_4.ico',
+        'assets/images/tray/unix/status_4.png',
         'macos/Runner/AppIcon.icon/Assets/art.png',
         'macos/Runner/AppIcon.icon/Assets/plate.png',
         'macos/Runner/AppIcon.icon/icon.json',
@@ -45,7 +50,45 @@ void main() {
     );
   });
 
-  test('every generated ToWorld icon matches its pinned digest', () {
+  test('launchers and member pages reference branded assets', () {
+    String read(String path) => File(path).readAsStringSync();
+    for (final platform in ['ios', 'macos']) {
+      final project = read('$platform/Runner.xcodeproj/project.pbxproj');
+      expect(
+        'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;'
+            .allMatches(project)
+            .length,
+        3,
+        reason: platform,
+      );
+    }
+    final catalog = jsonDecode(read('$toWorldIosIcons/Contents.json')) as Map;
+    final files = _manifest();
+    for (final image in catalog['images'] as List) {
+      expect(files, contains('$toWorldIosIcons/${image['filename']}'));
+    }
+    expect(
+      read('android/app/src/main/AndroidManifest.xml'),
+      contains('android:icon="@mipmap/ic_launcher"'),
+    );
+    expect(
+      read('windows/runner/Runner.rc'),
+      contains(r'resources\\app_icon.ico'),
+    );
+    for (final page in [
+      'auth/pages/login_page',
+      'ios_shell/ios_splash_screen',
+      'ios_shell/ios_shell_page',
+    ]) {
+      expect(
+        read('lib/xboard/features/$page.dart'),
+        contains("'assets/images/icon.png'"),
+        reason: page,
+      );
+    }
+  });
+
+  test('every ToWorld icon matches its pinned digest', () {
     final files = _manifest();
     final mismatches = <String>[];
     for (final entry in files.entries) {

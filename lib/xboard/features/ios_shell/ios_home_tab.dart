@@ -29,6 +29,7 @@ import 'ios_member_colors.dart';
 import 'ios_member_setting_controls.dart';
 import 'ios_member_route_mode.dart';
 import 'member_connection.dart';
+import 'member_layout.dart';
 import 'member_route_mode.dart';
 
 class IosHomeTab extends ConsumerStatefulWidget {
@@ -219,6 +220,10 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     final syncPending =
         _refreshing || importing || profile.isLoading || syncingAccount;
     final developerBuild = ref.watch(isDeveloperBuildProvider);
+    final canToggle =
+        !_switching &&
+        !stopping &&
+        (canStop || (ready && !syncPending && !developerBuild));
     final showNotice = ref.watch(
       initializationProvider.select((state) => state.isReady),
     );
@@ -247,223 +252,236 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       children: [
         if (showNotice) const NoticeBanner(),
-        DecoratedBox(
-          decoration: const ShapeDecoration(
-            gradient: IosMemberColors.gradient,
-            shape: AppShape.xl,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(17),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+        MemberColumns(
+          primary: [
+            DecoratedBox(
+              decoration: const ShapeDecoration(
+                gradient: IosMemberColors.gradient,
+                shape: AppShape.xl,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(17),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DecoratedBox(
-                      decoration: const ShapeDecoration(
-                        color: Color(0x33c5dcff),
-                        shape: AppShape.md,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: const GlyphIcon(
-                          XBoardGlyphs.shieldCheck,
-                          color: Color(0xffd4e4fa),
-                          size: 22,
+                    Row(
+                      children: [
+                        DecoratedBox(
+                          decoration: const ShapeDecoration(
+                            color: Color(0x33c5dcff),
+                            shape: AppShape.md,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: const GlyphIcon(
+                              XBoardGlyphs.shieldCheck,
+                              color: Color(0xffd4e4fa),
+                              size: 22,
+                            ),
+                          ),
                         ),
-                      ),
+                        const Spacer(),
+                        DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: connected
+                                ? const Color(0xff0d634c)
+                                : const Color(0x33e1eeff),
+                            shape: AppShape.full,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              status,
+                              style: AppTextStyle.footnote
+                                  .of(context, emphasized: true)
+                                  .copyWith(color: const Color(0xfff0f6ff)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: connected
-                            ? const Color(0xff0d634c)
-                            : const Color(0x33e1eeff),
-                        shape: AppShape.full,
+                    const SizedBox(height: 10),
+                    Text(
+                      !connected &&
+                              ready &&
+                              !starting &&
+                              !stopping &&
+                              !_switching
+                          ? strings.readyToConnect
+                          : app.connection,
+                      style: AppTextStyle.title1
+                          .of(context, emphasized: true)
+                          .copyWith(color: const Color(0xfff4f9ff)),
+                    ),
+                    if (statusHint != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        statusHint,
+                        style: AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(color: const Color(0xffd4e4fa)),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          status,
-                          style: AppTextStyle.footnote
-                              .of(context, emphasized: true)
-                              .copyWith(color: const Color(0xfff0f6ff)),
-                        ),
+                    ],
+                    if (connected) ...[
+                      const SizedBox(height: 10),
+                      const _IosLiveTraffic(),
+                    ],
+                    const SizedBox(height: 15),
+                    FilledButton.icon(
+                      key: ValueKey(canToggle), // Reset any active press.
+                      style: ButtonStyle.from(
+                        backgroundColor: const Color(0xffedf5ff),
+                        foregroundColor: const Color(0xff143762),
+                      ),
+                      onPressed: canToggle ? () => _setRunning(!canStop) : null,
+                      icon: GlyphIcon(
+                        AppGlyphs.playPause(canStop ? 1 : 0),
+                        fill: 1,
+                      ),
+                      label: Text(
+                        canStop ? strings.disconnect : strings.connect,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  !connected && ready && !starting && !stopping && !_switching
-                      ? strings.readyToConnect
-                      : app.connection,
-                  style: AppTextStyle.title1
-                      .of(context, emphasized: true)
-                      .copyWith(color: const Color(0xfff4f9ff)),
-                ),
-                if (statusHint != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    statusHint,
-                    style: AppTextStyle.subheadline
-                        .of(context)
-                        .copyWith(color: const Color(0xffd4e4fa)),
-                  ),
-                ],
-                if (connected) ...[
-                  const SizedBox(height: 10),
-                  const _IosLiveTraffic(),
-                ],
-                const SizedBox(height: 15),
-                FilledButton.icon(
-                  style: ButtonStyle.from(
-                    backgroundColor: const Color(0xffedf5ff),
-                    foregroundColor: const Color(0xff143762),
-                  ),
-                  onPressed:
-                      _switching ||
-                          stopping ||
-                          (!canStop &&
-                              (!ready || syncPending || developerBuild))
-                      ? null
-                      : () => _setRunning(!canStop),
-                  icon: GlyphIcon(
-                    AppGlyphs.playPause(canStop ? 1 : 0),
-                    fill: 1,
-                  ),
-                  label: Text(canStop ? strings.disconnect : strings.connect),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          padding: const EdgeInsets.all(13),
-          onPressed: () =>
-              openIosMemberSettings(context, const IosMemberRouteMode()),
-          child: Row(
-            children: [
-              GlyphIcon(AppGlyphs.rules, color: context.colorScheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  xboard.routeMode,
-                  style: AppTextStyle.subheadline.of(context, emphasized: true),
-                ),
-              ),
-              Text(switch (routeMode) {
-                Mode.global => xboard.globalMode,
-                Mode.rule => xboard.ruleMode,
-                Mode.direct => xboard.directMode,
-              }, style: AppTextStyle.footnote.of(context)),
-              const SizedBox(width: 6),
-              const GlyphIcon(AppGlyphs.chevronForward),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (desktop)
-          generateSection(
-            title: app.networkTakeover,
-            items: [
-              IosMemberToggleRow(
-                title: app.systemProxy,
-                value: systemProxy,
-                onChanged: (value) => ref
-                    .read(networkSettingProvider.notifier)
-                    .update((state) => state.copyWith(systemProxy: value)),
-              ),
-              IosMemberToggleRow(
-                title: app.tun,
-                value: tun,
-                onChanged: (value) => ref
-                    .read(patchClashConfigProvider.notifier)
-                    .update((state) => state.copyWith.tun(enable: value)),
-              ),
-            ],
-          ),
-        if (desktop) const SizedBox(height: 12),
-        Card(
-          padding: const EdgeInsets.all(13),
-          onPressed: () => Navigator.of(context).push<void>(
-            PageRouteBuilder<void>(
-              pageBuilder: (_, _, _) => const IosLinePage(),
-            ),
-          ),
-          child: Row(
-            children: [
-              if (currentLineFlag != null)
-                SizedBox.square(
-                  dimension: 28,
-                  child: Center(
-                    child: EmojiText(
-                      currentLineFlag,
-                      style: AppTextStyle.title2.of(context),
-                    ),
+            const SizedBox(height: 12),
+            Card(
+              padding: const EdgeInsets.all(13),
+              onPressed: () =>
+                  openIosMemberSettings(context, const IosMemberRouteMode()),
+              child: Row(
+                children: [
+                  GlyphIcon(
+                    AppGlyphs.rules,
+                    color: context.colorScheme.primary,
                   ),
-                )
-              else
-                GlyphIcon(
-                  XBoardGlyphs.router,
-                  color: context.colorScheme.primary,
-                ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.currentLine,
-                      style: AppTextStyle.footnote.of(context),
-                    ),
-                    Text(
-                      currentLine?.isNotEmpty == true
-                          ? currentLine!
-                          : strings.managedLines,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      xboard.routeMode,
                       style: AppTextStyle.subheadline.of(
                         context,
                         emphasized: true,
                       ),
                     ),
-                  ],
+                  ),
+                  Text(switch (routeMode) {
+                    Mode.global => xboard.globalMode,
+                    Mode.rule => xboard.ruleMode,
+                    Mode.direct => xboard.directMode,
+                  }, style: AppTextStyle.footnote.of(context)),
+                  const SizedBox(width: 6),
+                  const GlyphIcon(AppGlyphs.chevronForward),
+                ],
+              ),
+            ),
+          ],
+          secondary: [
+            if (desktop)
+              generateSection(
+                title: app.networkTakeover,
+                items: [
+                  IosMemberToggleRow(
+                    title: app.systemProxy,
+                    value: systemProxy,
+                    onChanged: (value) => ref
+                        .read(networkSettingProvider.notifier)
+                        .update((state) => state.copyWith(systemProxy: value)),
+                  ),
+                  IosMemberToggleRow(
+                    title: app.tun,
+                    value: tun,
+                    onChanged: (value) => ref
+                        .read(patchClashConfigProvider.notifier)
+                        .update((state) => state.copyWith.tun(enable: value)),
+                  ),
+                ],
+              ),
+            if (desktop) const SizedBox(height: 12),
+            Card(
+              padding: const EdgeInsets.all(13),
+              onPressed: () => Navigator.of(context).push<void>(
+                PageRouteBuilder<void>(
+                  pageBuilder: (_, _, _) => const IosLinePage(),
                 ),
               ),
-              const GlyphIcon(AppGlyphs.chevronForward),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        const IosMembershipCard(),
-        if (!syncPending && accountSyncFailed)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              strings.accountSyncFailed,
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: context.colorScheme.error),
+              child: Row(
+                children: [
+                  if (currentLineFlag != null)
+                    SizedBox.square(
+                      dimension: 28,
+                      child: Center(
+                        child: EmojiText(
+                          currentLineFlag,
+                          style: AppTextStyle.title2.of(context),
+                        ),
+                      ),
+                    )
+                  else
+                    GlyphIcon(
+                      XBoardGlyphs.router,
+                      color: context.colorScheme.primary,
+                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.currentLine,
+                          style: AppTextStyle.footnote.of(context),
+                        ),
+                        Text(
+                          currentLine?.isNotEmpty == true
+                              ? currentLine!
+                              : strings.managedLines,
+                          style: AppTextStyle.subheadline.of(
+                            context,
+                            emphasized: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const GlyphIcon(AppGlyphs.chevronForward),
+                ],
+              ),
             ),
-          ),
-        if (!syncPending && (_refreshFailed || importFailed))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              strings.membershipSyncFailed,
-              style: AppTextStyle.footnote
-                  .of(context)
-                  .copyWith(color: context.colorScheme.error),
+            const SizedBox(height: 12),
+            const IosMembershipCard(),
+            if (!syncPending && accountSyncFailed)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  strings.accountSyncFailed,
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: context.colorScheme.error),
+                ),
+              ),
+            if (!syncPending && (_refreshFailed || importFailed))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  strings.membershipSyncFailed,
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: context.colorScheme.error),
+                ),
+              ),
+            TextButton(
+              key: ValueKey(syncPending), // Reset any active press.
+              onPressed: syncPending ? null : _refresh,
+              child: Text(
+                syncPending ? strings.syncing : strings.refreshMembership,
+              ),
             ),
-          ),
-        TextButton(
-          onPressed: syncPending ? null : _refresh,
-          child: Text(
-            syncPending ? strings.syncing : strings.refreshMembership,
-          ),
+          ],
         ),
       ],
     );
