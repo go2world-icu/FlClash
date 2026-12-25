@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_clash/xboard/features/invite/providers/invite_provider.dart';
@@ -24,7 +25,7 @@ class InviteStatsCard extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             if (inviteState.isLoading && !inviteState.hasInviteData)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: ActivityIndicator())
             else
               Row(
                 children: [

@@ -1,9 +1,15 @@
 import 'dart:io';
 
-import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/print.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/plugins/app.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+
+Future<String?> _containerPath() => const MethodChannel(
+  '$packageName/app',
+).invokeMethod<String>('getContainerPath');
 
 /// Resolves the app's home directory.
 ///
@@ -20,7 +26,7 @@ Future<Directory> forkDataDir(
   Future<String?> Function()? containerPath,
 }) async {
   if (isIOS ?? system.isIOS) {
-    final container = await (containerPath ?? app!.getContainerPath)();
+    final container = await (containerPath ?? _containerPath)();
     if (container == null) {
       // App Group entitlement missing/not signed — the NE extension will
       // NOT be able to see profiles written here.
@@ -76,7 +82,7 @@ Future<Directory> forkTempDir(
   Future<String?> Function()? containerPath,
 }) async {
   if (!(isIOS ?? system.isIOS)) return temporaryDirectory();
-  final sharedPath = await (containerPath ?? app!.getContainerPath)();
+  final sharedPath = await (containerPath ?? _containerPath)();
   if (sharedPath == null) return temporaryDirectory();
   final directory = Directory(join(sharedPath, 'Library', 'Caches', appName));
   return directory.create(recursive: true);

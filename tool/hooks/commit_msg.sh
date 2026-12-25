@@ -42,7 +42,8 @@ listed_link() {
   local prefix
   while read -r prefix _; do
     prefix="${prefix%$'\r'}"
-    [[ -n "$prefix" && "$prefix" != \#* && "$1" == "$prefix"* ]] && return 0
+    [[ -n "$prefix" && "$prefix" != \#* ]] || continue
+    [[ "$1" == "$prefix" || ( "$prefix" == */ && "$1" == "$prefix"* ) ]] && return 0
   done <"$script_dir/mitm_links.txt"
   return 1
 }

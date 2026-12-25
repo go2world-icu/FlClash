@@ -44,6 +44,8 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../plugins/code_forge/support.dart';
 
+part 'home_profile_save.dart';
+
 Finder _glyph(Glyph glyph) => find.byGlyph(glyph);
 
 void main() {
@@ -2009,7 +2011,7 @@ void main() {
         await tester.tapAt(save);
         await tester.tapAt(save);
         await tester.tapAt(tester.getCenter(find.text(l.profile)));
-        await settle(tester, 12);
+        await _waitForSave(tester, () => calls > 0);
         expect(calls, 1);
         expect(find.byType(CodeForge), findsNothing);
         await tester.tapAt(tester.getCenter(find.text(l.profile)));
@@ -2022,7 +2024,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(find.byType(EditProfileView), findsOneWidget);
         pending.complete();
-        await settle(tester, 24);
+        await _waitForEditorClose(tester);
         expect(calls, 1);
         expect(file.readAsStringSync(), first);
         expect(find.byType(EditProfileView), findsNothing);
@@ -2043,13 +2045,13 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.tap(find.text(currentAppLocalizations.confirm));
-        await settle(tester, 12);
+        await _waitForSave(tester, () => calls > 0);
         expect(calls, 1);
         final context = tester.element(find.byType(EditProfileView));
         unawaited(BaseNavigator.push<void>(context, const Text('Cover')));
         await tester.pumpAndSettle();
         pending.complete();
-        await settle(tester, 24);
+        await _waitForEditorClose(tester);
         expect(file.readAsStringSync(), first);
         expect(find.text('Cover'), findsOneWidget);
         expect(find.byType(EditProfileView, skipOffstage: false), findsNothing);
@@ -2070,7 +2072,8 @@ void main() {
         await stageFile(tester, mocks);
         final save = find.byTooltip(currentAppLocalizations.save);
         await tester.tap(save);
-        await settle(tester, 24);
+        await _waitForSave(tester, () => calls > 0);
+        await settle(tester, 4);
         expect(calls, 1);
         expect(file.readAsStringSync(), source);
         await openFile(tester);
@@ -2078,7 +2081,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.tap(save);
-        await settle(tester, 24);
+        await _waitForEditorClose(tester);
         expect(calls, 2);
         expect(file.readAsStringSync(), first);
         expect(find.byType(EditProfileView), findsNothing);
@@ -2849,15 +2852,4 @@ class _TapCounterState extends State<_TapCounter> {
 class _NoopSetupAction extends SetupAction {
   @override
   void autoApplyProfile() {}
-}
-
-class _ProfileValidation extends ProfilesAction {
-  final attempts = <String>[];
-  FutureOr<String?> Function() validate = () => null;
-
-  @override
-  Future<String?> validateConfigWithData(List<int> data) async {
-    attempts.add(String.fromCharCodes(data));
-    return validate();
-  }
 }

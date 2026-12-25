@@ -202,11 +202,15 @@ bool _isModuleLink(String url) {
   return !local && _moduleFile.hasMatch(path);
 }
 
+bool _listedLink(String url) => _allowedLinks.any(
+  (entry) => entry.endsWith('/') ? url.startsWith(entry) : url == entry,
+);
+
 List<String> _linkProblems(String path, String source) => [
   for (final (index, line) in source.split('\n').indexed)
     for (final match in _url.allMatches(line))
       if (match[1]!.replaceFirst(_punctuationAfterUrl, '') case final url
-          when _isModuleLink(url) && !_allowedLinks.any(url.startsWith))
+          when _isModuleLink(url) && !_listedLink(url))
         '$path:${index + 1} — $url links a module or script: $_linkRule',
 ];
 
@@ -459,8 +463,15 @@ hostname = a.test, *.example.com, api.example.net, b.localhost
       ], files.keys.take(5));
     });
 
+    test('a listed data file does not admit a script suffix', () {
+      for (final file in _allowedLinks.where((url) => url.endsWith('.txt'))) {
+        expect(_listedLink(file), isTrue);
+        expect(_listedLink('$file.js'), isFalse);
+      }
+    });
+
     test('gives a reason for each listed reference', () {
-      final entry = RegExp(r'^https://\S+/ # \S');
+      final entry = RegExp(r'^https://\S+(?:/|\.txt) # \S');
       for (final line in File(_linkFile).readAsLinesSync()) {
         if (line.startsWith('#')) continue;
         expect(entry.hasMatch(line), isTrue, reason: line);

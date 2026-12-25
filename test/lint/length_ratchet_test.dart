@@ -238,6 +238,7 @@ Map<String, int> _measureFunctions() {
   final features = FeatureSet.latestLanguageVersion();
   for (final file in _dartSourceFiles()) {
     final relative = p.relative(file.path);
+    if (p.isWithin('lib/sdk/board_sdk/test', relative)) continue;
     final result = parseString(
       content: file.readAsStringSync(),
       path: relative,

@@ -31,6 +31,7 @@ Widget buildManagerStack({
       : VpnManager(child: child);
   final state = AppStateManager(
     child: CoreManager(
+      deferProfileSetup: system.isIOS,
       child: ConnectivityManager(
         onConnectivityChanged: onConnectivityChanged,
         child: platformApp,

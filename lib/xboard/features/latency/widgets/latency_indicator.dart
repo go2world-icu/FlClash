@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/ui/delay_color.dart';
 import 'package:prism_ui/context.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -34,10 +35,7 @@ class LatencyIndicator extends StatelessWidget {
       return SizedBox(
         width: 16,
         height: 16,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: Theme.of(context).colorScheme.primary,
-        ),
+        child: ActivityIndicator(color: Theme.of(context).colorScheme.primary),
       );
     }
     return GestureDetector(
@@ -48,8 +46,7 @@ class LatencyIndicator extends StatelessWidget {
           SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.5,
+            child: ActivityIndicator(
               color: Theme.of(context).colorScheme.primary,
             ),
           ),

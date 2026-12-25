@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:fl_clash/xboard/features/invite/dialogs/commission_history_dialog.dart';
@@ -85,7 +86,7 @@ void main() {
         state: const InviteState(isLoading: true),
         settle: false,
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ActivityIndicator), findsOneWidget);
     });
   });
 
@@ -107,7 +108,7 @@ void main() {
         state: const InviteState(isLoading: true),
         settle: false,
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ActivityIndicator), findsOneWidget);
     });
   });
 

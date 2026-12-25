@@ -13,7 +13,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:path/path.dart' show isWithin;
+import 'package:path/path.dart' show isWithin, join;
 
 import '../helpers/app_paths.dart';
 import '../helpers/core_mocks.dart';
@@ -113,7 +113,7 @@ void main() {
       home = Directory.systemTemp.createTempSync('controller_init_test');
       await useAppPaths(home);
       for (final name in [MMDB, GEOSITE]) {
-        File('${home.path}/$name').writeAsStringSync('geo');
+        File(join(await appPath.homeDirPath, name)).writeAsStringSync('geo');
       }
     });
 
@@ -126,10 +126,10 @@ void main() {
           sdkInt: any(named: 'sdkInt'),
         ),
       ).thenAnswer((_) async {});
-
       await controller.init(34);
-
-      verify(() => api.init(home: home.path, sdkInt: 34)).called(1);
+      verify(
+        () => api.init(home: join(home.path, appName), sdkInt: 34),
+      ).called(1);
     });
 
     test('surfaces what the Core refuses', () async {

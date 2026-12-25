@@ -48,8 +48,13 @@ class _UIStateHolder extends Notifier<UIState> {
 }
 
 class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
+  XBoardUserAuthNotifier({Future<bool> Function()? hasStoredToken})
+    : _hasStoredToken = hasStoredToken ?? XBoardSDK.hasStoredToken;
+
+  final Future<bool> Function() _hasStoredToken;
   late final XBoardStorageService _storageService;
   int _sessionEpoch = 0;
+  Future<bool>? _startupSession;
 
   int get sessionEpoch => _sessionEpoch;
 
@@ -60,50 +65,46 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
   }
 
   Future<bool> quickAuth() async {
-    _logger.info('快速认证检查：检查登录状态...');
-    final hasToken = await _restoreFromLocal();
-    if (hasToken) {
-      _logger.info(
-        '快速认证成功：已有token，直接进入主界面. isInitialized: ${state.isInitialized}',
-      );
-      // 订阅下载统一由 _backgroundTokenValidation → _silentUpdateUserData 负责：
-      // 冷启动本地已有配置，先用本地节点展示，后台 token 验证通过后再拉最新订阅
-      // 一次；下载失败不影响本地节点展示。
-      _backgroundTokenValidation();
-      return true;
-    }
-    _logger.info('快速认证：无本地token，显示登录页面. isInitialized: ${state.isInitialized}');
-    state = state.copyWith(isInitialized: true);
-    return false;
+    if (_sessionEpoch != 0) return state.isAuthenticated;
+    final validation = _localSession().then((restored) {
+      if (!ref.mounted || _sessionEpoch != 0) return false;
+      if (restored) _backgroundTokenValidation();
+      return restored;
+    });
+    return validation.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () {
+        if (ref.mounted && _sessionEpoch == 0 && !state.isInitialized) {
+          state = state.copyWith(isInitialized: true);
+          _logger.info('本地会话读取仍在进行，允许手动登录');
+        }
+        return false;
+      },
+    );
   }
 
-  /// 冷启动本地会话恢复（纯本地，不依赖域名竞速 / SDK 初始化）。
-  ///
-  /// 只读 SharedPreferences 里的 token + FileStorage 里的用户/订阅缓存，
-  /// 有 token 立即恢复登录态，让外壳尽快进入首页；token 的完整验证
-  /// 交给后台 initialize() 完成后的 [quickAuth] 处理。
   Future<void> restoreLocalSession() async {
-    if (state.isInitialized) return;
-    final hasToken = await _restoreFromLocal();
-    if (!hasToken) {
-      state = state.copyWith(isInitialized: true);
-    }
+    if (state.isInitialized || _sessionEpoch != 0) return;
+    await _localSession().timeout(
+      const Duration(seconds: 2),
+      onTimeout: () {
+        _logger.info('本地会话读取较慢，继续初始化 SDK');
+        return false;
+      },
+    );
   }
 
-  /// 纯本地读取 token + 用户/订阅缓存，返回是否有 token。
-  ///
-  /// 有 token 时同步更新 [userInfoProvider] / [subscriptionInfoProvider]
-  /// 并设置 isAuthenticated + isInitialized；无 token 不改认证态。
+  Future<bool> _localSession() =>
+      _startupSession ??= _restoreFromLocal().then((restored) {
+        if (!ref.mounted || _sessionEpoch != 0) return false;
+        if (!restored) state = state.copyWith(isInitialized: true);
+        return restored;
+      });
+
   Future<bool> _restoreFromLocal() async {
     try {
-      final hasToken = await XBoardSDK.hasStoredToken().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () {
-          _logger.info('本地token检查超时，假设无token');
-          return false;
-        },
-      );
-      if (!hasToken) return false;
+      final hasToken = await _hasStoredToken();
+      if (!hasToken || !ref.mounted || _sessionEpoch != 0) return false;
 
       String? email;
       DomainUser? userInfo;
@@ -123,6 +124,7 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
         _logger.info('获取缓存数据失败，但继续进行认证: $e');
       }
 
+      if (!ref.mounted || _sessionEpoch != 0) return false;
       state = state.copyWith(
         isAuthenticated: true,
         isInitialized: true,
@@ -145,7 +147,9 @@ class XBoardUserAuthNotifier extends Notifier<UserAuthState> {
     final epoch = _sessionEpoch;
     Future.delayed(const Duration(milliseconds: 1000), () async {
       try {
-        if (epoch != _sessionEpoch || !state.isAuthenticated) return;
+        if (!ref.mounted || epoch != _sessionEpoch || !state.isAuthenticated) {
+          return;
+        }
         _logger.info('后台验证token有效性...');
         // 使用 getUserInfo 验证 token
         try {

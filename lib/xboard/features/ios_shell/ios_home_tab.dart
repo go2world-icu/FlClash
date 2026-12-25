@@ -32,6 +32,8 @@ import 'member_connection.dart';
 import 'member_layout.dart';
 import 'member_route_mode.dart';
 
+part 'ios_membership_card.dart';
+
 class IosHomeTab extends ConsumerStatefulWidget {
   const IosHomeTab({super.key});
 
@@ -149,23 +151,7 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final app = context.appLocalizations;
-    final IosMemberStrings strings = context.iosMemberStrings;
-    final xboard = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
-    final isIos = ref.watch(memberUsesIosTunnelProvider);
-    final desktop = system.isDesktop && !isIos;
-    final systemProxy = desktop
-        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
-        : false;
-    final tun = desktop
-        ? ref.watch(
-            patchClashConfigProvider.select((state) => state.tun.enable),
-          )
-        : false;
+  void _listenForConnectionChanges() {
     ref.listen(memberConnectionStatusProvider, (before, after) {
       if (after == 'connected' && before != 'connected') {
         _pendingAutomaticGlobal = true;
@@ -191,11 +177,238 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     ref.listen(groupsProvider, (before, after) {
       _selectAutomaticGlobalIfReady();
     });
-    final native = ref.watch(memberConnectionStatusProvider);
-    final isRunning = ref.watch(isStartProvider);
+  }
+
+  Widget _connectionCard(
+    bool connected,
+    bool ready,
+    bool starting,
+    bool stopping,
+    bool canToggle,
+    bool canStop,
+    String status,
+    String? statusHint,
+  ) {
+    final app = context.appLocalizations;
+    final strings = context.iosMemberStrings;
+    return DecoratedBox(
+      decoration: const ShapeDecoration(
+        gradient: IosMemberColors.gradient,
+        shape: AppShape.xl,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: const ShapeDecoration(
+                    color: Color(0x33c5dcff),
+                    shape: AppShape.md,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: const GlyphIcon(
+                      XBoardGlyphs.shieldCheck,
+                      color: Color(0xffd4e4fa),
+                      size: 22,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: connected
+                        ? const Color(0xff0d634c)
+                        : const Color(0x33e1eeff),
+                    shape: AppShape.full,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      status,
+                      style: AppTextStyle.footnote
+                          .of(context, emphasized: true)
+                          .copyWith(color: const Color(0xfff0f6ff)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              !connected && ready && !starting && !stopping && !_switching
+                  ? strings.readyToConnect
+                  : app.connection,
+              style: AppTextStyle.title1
+                  .of(context, emphasized: true)
+                  .copyWith(color: const Color(0xfff4f9ff)),
+            ),
+            if (statusHint != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                statusHint,
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: const Color(0xffd4e4fa)),
+              ),
+            ],
+            if (connected) ...[
+              const SizedBox(height: 10),
+              const _IosLiveTraffic(),
+            ],
+            const SizedBox(height: 15),
+            FilledButton.icon(
+              key: ValueKey(canToggle), // Reset any active press.
+              style: ButtonStyle.from(
+                backgroundColor: const Color(0xffedf5ff),
+                foregroundColor: const Color(0xff143762),
+              ),
+              onPressed: canToggle ? () => _setRunning(!canStop) : null,
+              icon: GlyphIcon(AppGlyphs.playPause(canStop ? 1 : 0), fill: 1),
+              label: Text(canStop ? strings.disconnect : strings.connect),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _routeCard() {
+    final xboard = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
+    );
     final routeMode = ref.watch(
       patchClashConfigProvider.select((state) => state.mode),
     );
+
+    return Card(
+      padding: const EdgeInsets.all(13),
+      onPressed: () =>
+          openIosMemberSettings(context, const IosMemberRouteMode()),
+      child: Row(
+        children: [
+          GlyphIcon(AppGlyphs.rules, color: context.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              xboard.routeMode,
+              style: AppTextStyle.subheadline.of(context, emphasized: true),
+            ),
+          ),
+          Text(switch (routeMode) {
+            Mode.global => xboard.globalMode,
+            Mode.rule => xboard.ruleMode,
+            Mode.direct => xboard.directMode,
+          }, style: AppTextStyle.footnote.of(context)),
+          const SizedBox(width: 6),
+          const GlyphIcon(AppGlyphs.chevronForward),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _networkControls() {
+    final app = context.appLocalizations;
+    final strings = context.iosMemberStrings;
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
+    final desktop = system.isDesktop && !isIos;
+    final systemProxy = desktop
+        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
+        : false;
+    final tun = desktop
+        ? ref.watch(
+            patchClashConfigProvider.select((state) => state.tun.enable),
+          )
+        : false;
+    final currentLine = ref.watch(iosSelectedLineProvider);
+    final currentLineFlag = iosLineCountryFlag(currentLine ?? '');
+
+    return [
+      if (desktop)
+        generateSection(
+          title: app.networkTakeover,
+          items: [
+            IosMemberToggleRow(
+              title: app.systemProxy,
+              value: systemProxy,
+              onChanged: (value) => ref
+                  .read(networkSettingProvider.notifier)
+                  .update((state) => state.copyWith(systemProxy: value)),
+            ),
+            IosMemberToggleRow(
+              title: app.tun,
+              value: tun,
+              onChanged: (value) => ref
+                  .read(patchClashConfigProvider.notifier)
+                  .update((state) => state.copyWith.tun(enable: value)),
+            ),
+          ],
+        ),
+      if (desktop) const SizedBox(height: 12),
+      Card(
+        padding: const EdgeInsets.all(13),
+        onPressed: () => Navigator.of(context).push<void>(
+          PageRouteBuilder<void>(pageBuilder: (_, _, _) => const IosLinePage()),
+        ),
+        child: Row(
+          children: [
+            if (currentLineFlag != null)
+              SizedBox.square(
+                dimension: 28,
+                child: Center(
+                  child: EmojiText(
+                    currentLineFlag,
+                    style: AppTextStyle.title2.of(context),
+                  ),
+                ),
+              )
+            else
+              GlyphIcon(
+                XBoardGlyphs.router,
+                color: context.colorScheme.primary,
+              ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.currentLine,
+                    style: AppTextStyle.footnote.of(context),
+                  ),
+                  Text(
+                    currentLine?.isNotEmpty == true
+                        ? currentLine!
+                        : strings.managedLines,
+                    style: AppTextStyle.subheadline.of(
+                      context,
+                      emphasized: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const GlyphIcon(AppGlyphs.chevronForward),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.appLocalizations;
+    final IosMemberStrings strings = context.iosMemberStrings;
+    final native = ref.watch(memberConnectionStatusProvider);
+    final isRunning = ref.watch(isStartProvider);
+    _listenForConnectionChanges();
     final connected = native == 'connected';
     final starting = native == 'connecting' || native == 'reasserting';
     final stopping = native == 'disconnecting';
@@ -210,8 +423,6 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
     final user = ref.watch(userInfoProvider);
     final active = hasActiveIosPlan(subscription, user);
     final ready = profile.asData?.value != null && active;
-    final currentLine = ref.watch(iosSelectedLineProvider);
-    final currentLineFlag = iosLineCountryFlag(currentLine ?? '');
     final (syncingAccount, accountSyncFailed) = ref.watch(
       xboardUserProvider.select(
         (state) => (state.isLoading, state.membershipRefreshFailed),
@@ -254,205 +465,21 @@ class _IosHomeTabState extends ConsumerState<IosHomeTab> {
         if (showNotice) const NoticeBanner(),
         MemberColumns(
           primary: [
-            DecoratedBox(
-              decoration: const ShapeDecoration(
-                gradient: IosMemberColors.gradient,
-                shape: AppShape.xl,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(17),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        DecoratedBox(
-                          decoration: const ShapeDecoration(
-                            color: Color(0x33c5dcff),
-                            shape: AppShape.md,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: const GlyphIcon(
-                              XBoardGlyphs.shieldCheck,
-                              color: Color(0xffd4e4fa),
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        DecoratedBox(
-                          decoration: ShapeDecoration(
-                            color: connected
-                                ? const Color(0xff0d634c)
-                                : const Color(0x33e1eeff),
-                            shape: AppShape.full,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              status,
-                              style: AppTextStyle.footnote
-                                  .of(context, emphasized: true)
-                                  .copyWith(color: const Color(0xfff0f6ff)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      !connected &&
-                              ready &&
-                              !starting &&
-                              !stopping &&
-                              !_switching
-                          ? strings.readyToConnect
-                          : app.connection,
-                      style: AppTextStyle.title1
-                          .of(context, emphasized: true)
-                          .copyWith(color: const Color(0xfff4f9ff)),
-                    ),
-                    if (statusHint != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        statusHint,
-                        style: AppTextStyle.subheadline
-                            .of(context)
-                            .copyWith(color: const Color(0xffd4e4fa)),
-                      ),
-                    ],
-                    if (connected) ...[
-                      const SizedBox(height: 10),
-                      const _IosLiveTraffic(),
-                    ],
-                    const SizedBox(height: 15),
-                    FilledButton.icon(
-                      key: ValueKey(canToggle), // Reset any active press.
-                      style: ButtonStyle.from(
-                        backgroundColor: const Color(0xffedf5ff),
-                        foregroundColor: const Color(0xff143762),
-                      ),
-                      onPressed: canToggle ? () => _setRunning(!canStop) : null,
-                      icon: GlyphIcon(
-                        AppGlyphs.playPause(canStop ? 1 : 0),
-                        fill: 1,
-                      ),
-                      label: Text(
-                        canStop ? strings.disconnect : strings.connect,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _connectionCard(
+              connected,
+              ready,
+              starting,
+              stopping,
+              canToggle,
+              canStop,
+              status,
+              statusHint,
             ),
             const SizedBox(height: 12),
-            Card(
-              padding: const EdgeInsets.all(13),
-              onPressed: () =>
-                  openIosMemberSettings(context, const IosMemberRouteMode()),
-              child: Row(
-                children: [
-                  GlyphIcon(
-                    AppGlyphs.rules,
-                    color: context.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      xboard.routeMode,
-                      style: AppTextStyle.subheadline.of(
-                        context,
-                        emphasized: true,
-                      ),
-                    ),
-                  ),
-                  Text(switch (routeMode) {
-                    Mode.global => xboard.globalMode,
-                    Mode.rule => xboard.ruleMode,
-                    Mode.direct => xboard.directMode,
-                  }, style: AppTextStyle.footnote.of(context)),
-                  const SizedBox(width: 6),
-                  const GlyphIcon(AppGlyphs.chevronForward),
-                ],
-              ),
-            ),
+            _routeCard(),
           ],
           secondary: [
-            if (desktop)
-              generateSection(
-                title: app.networkTakeover,
-                items: [
-                  IosMemberToggleRow(
-                    title: app.systemProxy,
-                    value: systemProxy,
-                    onChanged: (value) => ref
-                        .read(networkSettingProvider.notifier)
-                        .update((state) => state.copyWith(systemProxy: value)),
-                  ),
-                  IosMemberToggleRow(
-                    title: app.tun,
-                    value: tun,
-                    onChanged: (value) => ref
-                        .read(patchClashConfigProvider.notifier)
-                        .update((state) => state.copyWith.tun(enable: value)),
-                  ),
-                ],
-              ),
-            if (desktop) const SizedBox(height: 12),
-            Card(
-              padding: const EdgeInsets.all(13),
-              onPressed: () => Navigator.of(context).push<void>(
-                PageRouteBuilder<void>(
-                  pageBuilder: (_, _, _) => const IosLinePage(),
-                ),
-              ),
-              child: Row(
-                children: [
-                  if (currentLineFlag != null)
-                    SizedBox.square(
-                      dimension: 28,
-                      child: Center(
-                        child: EmojiText(
-                          currentLineFlag,
-                          style: AppTextStyle.title2.of(context),
-                        ),
-                      ),
-                    )
-                  else
-                    GlyphIcon(
-                      XBoardGlyphs.router,
-                      color: context.colorScheme.primary,
-                    ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          strings.currentLine,
-                          style: AppTextStyle.footnote.of(context),
-                        ),
-                        Text(
-                          currentLine?.isNotEmpty == true
-                              ? currentLine!
-                              : strings.managedLines,
-                          style: AppTextStyle.subheadline.of(
-                            context,
-                            emphasized: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const GlyphIcon(AppGlyphs.chevronForward),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+            ..._networkControls(),
             const IosMembershipCard(),
             if (!syncPending && accountSyncFailed)
               Padding(
@@ -543,253 +570,3 @@ final iosMembershipWebsiteProvider = Provider<Uri?>((ref) {
   }
   return null;
 });
-
-class IosMembershipCard extends ConsumerWidget {
-  const IosMembershipCard({super.key, this.showDetails = false});
-
-  final bool showDetails;
-
-  Future<void> _renew(BuildContext context, Uri website) async {
-    try {
-      if (await launchUrl(website, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } catch (_) {}
-    if (context.mounted) {
-      dialogs.showBanner(
-        context.iosMemberStrings.openWebsiteFailed,
-        level: BannerLevel.error,
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(subscriptionInfoProvider);
-    final user = ref.watch(userInfoProvider);
-    final colors = context.colorScheme;
-    final active = hasActiveIosPlan(plan, user);
-    final expiry = plan?.expiredAt;
-    final days = plan?.daysRemaining;
-    final strings = context.iosMemberStrings;
-    final nearExpiry = days != null && days < 10;
-    final website = ref.watch(iosMembershipWebsiteProvider);
-    final offerRenewal =
-        website != null &&
-        user?.banned != true &&
-        (showDetails ||
-            !active ||
-            nearExpiry ||
-            (plan?.usagePercentage ?? 0) >= 80);
-    final syncedAt = showDetails
-        ? ref.watch(
-            iosManagedProfileProvider.select(
-              (state) => state.asData?.value?.lastUpdateDate,
-            ),
-          )
-        : null;
-    final label = switch (plan) {
-      _ when user?.banned == true => context.iosMemberStrings.accountRestricted,
-      null => xboardL10n.xboardNoSubscriptionInfo,
-      _ when plan.isExpired => xboardL10n.subscriptionExpired,
-      _ when plan.transferLimit > 0 && plan.isTrafficExhausted =>
-        xboardL10n.subscriptionTrafficExhausted,
-      _ when active && nearExpiry => strings.daysRemaining(days),
-      _ when active => xboardL10n.subscriptionValid,
-      _ => xboardL10n.subscriptionNoSubscription,
-    };
-    final dateFormat = DateFormat.yMMMd(
-      Localizations.localeOf(context).languageCode,
-    );
-    if (showDetails) {
-      final details = <(String, String)>[
-        if (plan != null && plan.transferLimit > 0)
-          (
-            strings.usedDataLabel,
-            '${plan.formattedUsedTraffic} / ${plan.formattedTotalTraffic}',
-          ),
-        if (expiry != null)
-          (strings.expiryDate, dateFormat.format(expiry.toLocal())),
-        if (syncedAt != null)
-          (
-            strings.latestConfigSync,
-            dateFormat.add_jm().format(syncedAt.toLocal()),
-          ),
-      ];
-      return Card(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    plan?.planName?.isNotEmpty == true
-                        ? plan!.planName!
-                        : strings.membership,
-                    style: AppTextStyle.headline.of(context),
-                  ),
-                ),
-                if (offerRenewal)
-                  TextButton.icon(
-                    onPressed: () => _renew(context, website),
-                    icon: const GlyphIcon(AppGlyphs.openExternal),
-                    label: Text(strings.renewedOnWebsite),
-                  ),
-              ],
-            ),
-            if (plan == null || !active)
-              Text(label, style: AppTextStyle.footnote.of(context)),
-            for (final (index, (title, value)) in details.indexed) ...[
-              if (index > 0) const Divider(height: 1),
-              _DetailRow(label: title, value: value),
-            ],
-          ],
-        ),
-      );
-    }
-    return Card(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  plan?.planName?.isNotEmpty == true
-                      ? plan!.planName!
-                      : strings.membership,
-                  style: AppTextStyle.headline.of(context),
-                ),
-              ),
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: active
-                      ? IosMemberColors.badge
-                      : colors.surfaceContainerHighest,
-                  shape: AppShape.full,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    label,
-                    style: AppTextStyle.footnote
-                        .of(context)
-                        .copyWith(
-                          color: active
-                              ? IosMemberColors.foreground
-                              : colors.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (plan != null && plan.transferLimit > 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              strings.remainingData,
-              style: AppTextStyle.footnote.of(context),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.formattedRemainingTraffic,
-                    style: AppTextStyle.title1.of(context, emphasized: true),
-                  ),
-                ),
-                Text(
-                  strings.total(plan.formattedTotalTraffic),
-                  style: AppTextStyle.footnote.of(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Semantics(
-              label: strings.remainingData,
-              value: plan.formattedRemainingTraffic,
-              child: LayoutBuilder(
-                builder: (_, constraints) => Container(
-                  height: 5,
-                  decoration: ShapeDecoration(
-                    color: colors.surfaceContainerHighest,
-                    shape: AppShape.full,
-                  ),
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Container(
-                    width:
-                        constraints.maxWidth * (1 - plan.usagePercentage / 100),
-                    decoration: ShapeDecoration(
-                      color: colors.primary,
-                      shape: AppShape.full,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          if (expiry != null || offerRenewal)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    expiry == null
-                        ? ''
-                        : strings.expiresOn(
-                            dateFormat.format(expiry.toLocal()),
-                          ),
-                    style: AppTextStyle.footnote
-                        .of(context)
-                        .copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-                if (offerRenewal)
-                  TextButton.icon(
-                    onPressed: () => _renew(context, website),
-                    icon: const GlyphIcon(AppGlyphs.openExternal),
-                    label: Text(strings.renewedOnWebsite),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppTextStyle.subheadline
-                .of(context)
-                .copyWith(color: context.colorScheme.onSurfaceVariant),
-          ),
-        ),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: AppTextStyle.subheadline.of(context, emphasized: true),
-          ),
-        ),
-      ],
-    ),
-  );
-}

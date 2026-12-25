@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/common/common.dart' show TailnetPhaseL10n;
+import 'package:fl_clash/common/common.dart' show TailnetPhaseL10n, appName;
 import 'package:fl_clash/enum/enum.dart' show CoreStatus, TailnetPhase;
 import 'package:fl_clash/models/models.dart' show Tailscale;
 import 'package:fl_clash/providers/providers.dart';
@@ -144,7 +144,7 @@ void main() {
       expect(find.text('Suspended…'), findsOneWidget);
       expect(
         find.text(
-          'Tailscale will connect automatically when FlClash is no longer suspended.',
+          'Tailscale will connect automatically when $appName is no longer suspended.',
         ),
         findsOneWidget,
       );

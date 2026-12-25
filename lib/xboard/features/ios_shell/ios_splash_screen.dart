@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/xboard/config/xboard_config.dart';
 import 'package:flutter/material.dart';
@@ -73,10 +74,7 @@ class IosSplashScreen extends StatelessWidget {
               SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: colorScheme.primary,
-                ),
+                child: ActivityIndicator(color: colorScheme.primary),
               ),
             ],
           ),

@@ -27,21 +27,7 @@ import '../helpers/module_reads.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_database_providers.dart';
 
-class _UpdatingModule extends MitmModulesAction {
-  _UpdatingModule({this.gate});
-
-  final Completer<void>? gate;
-  final updated = <int>[];
-
-  @override
-  Future<MitmModule> updateModule(MitmModule module) async {
-    if (gate != null) {
-      await gate!.future;
-    }
-    updated.add(module.id);
-    return module.copyWith(enabled: false, accepted: null, scripts: 1);
-  }
-}
+part 'resource_module_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

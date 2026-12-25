@@ -252,17 +252,18 @@ void main() {
   });
 
   group('a subscription', () {
-    late Directory home;
+    late String profilesPath;
     // Asking the profile for its file would wait on the disk mid-test.
     File configOf(Profile profile) =>
-        File(join(home.path, profilesDirectoryName, '${profile.id}.yaml'));
+        File(join(profilesPath, '${profile.id}.yaml'));
 
     setUp(() async {
-      home = Directory.systemTemp.createTempSync('profile-remote-');
+      final home = Directory.systemTemp.createTempSync('profile-remote-');
       addTearDown(() => home.deleteSync(recursive: true));
       await useAppPaths(home);
+      profilesPath = await appPath.profilesPath;
       globalState.packageInfo = PackageInfo(
-        appName: 'FlClash',
+        appName: appName,
         packageName: 'com.follow.clash',
         version: '1.0.0',
         buildNumber: '1',

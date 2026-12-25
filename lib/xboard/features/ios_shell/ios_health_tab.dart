@@ -199,21 +199,78 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
     level: sent ? BannerLevel.info : BannerLevel.error,
   );
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _summary(bool connected, bool isIos, String? line) {
     final app = context.appLocalizations;
     final strings = context.iosMemberStrings;
-    ref.listen(memberConnectionStatusProvider, (_, _) => _resetResult());
-    ref.listen(iosSelectedLineProvider, (_, _) => _resetResult());
-    ref.listen(currentProfileIdProvider, (_, _) => _resetResult());
-    ref.listen(
-      routeTrackerProvider.select(
-        (route) => (route.coreEpoch, route.routeVersion, route.hostEpoch),
+    final result = _result;
+    final exit = result?.exit;
+    final faults = ref.watch(serviceFaultsProvider);
+    final hasFault = connected && faults.isNotEmpty;
+    final title = switch (result) {
+      _ when _checking => xboardL10n.checking,
+      _ when !connected => isIos ? strings.waitingForVpn : strings.notConnected,
+      null when line == null => strings.selectLineToCheck,
+      null => strings.readyToCheck,
+      _ when !result.channelReady =>
+        isIos ? strings.extensionUnavailable : strings.coreUnavailable,
+      _ when result.tunnelReady != true =>
+        isIos ? strings.tunnelUnavailable : strings.coreUnavailable,
+      _ when exit != null => strings.connectionHealthy,
+      _ when line == null => strings.selectLineToCheck,
+      _ => strings.exitFailed,
+    };
+    final successHint = isIos
+        ? strings.healthSuccessHint
+        : strings.exitVerified;
+
+    return Card(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          GlyphIcon(
+            hasFault
+                ? AppGlyphs.warning
+                : exit == null
+                ? XBoardGlyphs.networkCheck
+                : AppGlyphs.checkCircle,
+            color: hasFault
+                ? context.colorScheme.error
+                : context.colorScheme.primary,
+            size: 26,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hasFault ? app.serviceFaults : title,
+                  style: AppTextStyle.headline.of(context),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hasFault
+                      ? '${faults.first.serviceLabel} · ${faults.first.reasonLabel}'
+                      : !connected
+                      ? strings.healthDisconnectedHint
+                      : exit != null
+                      ? successHint
+                      : result?.tunnelReady == true && isIos
+                      ? strings.healthFailedHint
+                      : strings.healthReadyHint,
+                  style: AppTextStyle.subheadline.of(context),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      (_, _) => _resetResult(),
     );
-    final status = ref.watch(memberConnectionStatusProvider);
-    final isIos = ref.watch(memberUsesIosTunnelProvider);
+  }
+
+  Widget _checklist(bool connected, List<(String, String)> checks) {
+    final app = context.appLocalizations;
+    final strings = context.iosMemberStrings;
     final active = hasActiveIosPlan(
       ref.watch(subscriptionInfoProvider),
       ref.watch(userInfoProvider),
@@ -233,30 +290,6 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
         ),
       ),
     );
-    final connected = status == 'connected';
-    final canCheck = connected && !_checking;
-    final line = ref.watch(iosSelectedLineProvider);
-    final result = _result;
-    final exit = result?.exit;
-    final tunnelStatus = switch (status) {
-      'connected' => app.connected,
-      'connecting' || 'reasserting' => app.connecting,
-      'disconnecting' => strings.disconnecting,
-      _ => strings.notConnected,
-    };
-    final title = switch (result) {
-      _ when _checking => xboardL10n.checking,
-      _ when !connected => isIos ? strings.waitingForVpn : strings.notConnected,
-      null when line == null => strings.selectLineToCheck,
-      null => strings.readyToCheck,
-      _ when !result.channelReady =>
-        isIos ? strings.extensionUnavailable : strings.coreUnavailable,
-      _ when result.tunnelReady != true =>
-        isIos ? strings.tunnelUnavailable : strings.coreUnavailable,
-      _ when exit != null => strings.connectionHealthy,
-      _ when line == null => strings.selectLineToCheck,
-      _ => strings.exitFailed,
-    };
     final configuration = switch (errorType) {
       _ when importing || profile.isLoading => app.loading,
       ImportErrorType.networkError ||
@@ -268,6 +301,88 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       _ when profile.asData?.value != null => strings.synced,
       _ => strings.needsSync,
     };
+    final warnings = ref.watch(liveConfigWarningsProvider);
+    final faults = ref.watch(serviceFaultsProvider);
+    final hasFault = connected && faults.isNotEmpty;
+
+    return _CheckSection(
+      title: strings.connectionChecklist,
+      values: [
+        (
+          strings.accountAndPlan,
+          syncing
+              ? app.loading
+              : accountSyncFailed
+              ? strings.accountSyncFailed
+              : active
+              ? strings.valid
+              : xboardL10n.subscriptionNoSubscription,
+        ),
+        (strings.configuration, configuration),
+        ...checks,
+        if (warnings.isNotEmpty)
+          (app.configWarnings, warnings.length.toString()),
+        if (hasFault) (app.serviceFaults, faults.length.toString()),
+      ],
+    );
+  }
+
+  Widget _exitSection(String? line, String exitStatus, String responseTime) {
+    final strings = context.iosMemberStrings;
+    final exit = _result?.exit;
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    final labels = xboardStringsForLocale(
+      Localizations.localeOf(context).toString(),
+    );
+
+    return _CheckSection(
+      title: strings.exitVerification,
+      status: exitStatus,
+      values: [
+        (strings.currentLine, line ?? '—'),
+        (
+          labels.routeMode,
+          switch (mode) {
+            Mode.global => labels.globalMode,
+            Mode.rule => labels.ruleMode,
+            Mode.direct => labels.directMode,
+          },
+        ),
+        (context.iosMemberStrings.exitRegion, exit?.countryCode ?? '—'),
+        (context.iosMemberStrings.exitIp, exit?.ip ?? '—'),
+        (strings.responseTime, responseTime),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.appLocalizations;
+    final strings = context.iosMemberStrings;
+    ref.listen(memberConnectionStatusProvider, (_, _) => _resetResult());
+    ref.listen(iosSelectedLineProvider, (_, _) => _resetResult());
+    ref.listen(currentProfileIdProvider, (_, _) => _resetResult());
+    ref.listen(
+      routeTrackerProvider.select(
+        (route) => (route.coreEpoch, route.routeVersion, route.hostEpoch),
+      ),
+      (_, _) => _resetResult(),
+    );
+    final status = ref.watch(memberConnectionStatusProvider);
+    final isIos = ref.watch(memberUsesIosTunnelProvider);
+    final connected = status == 'connected';
+    final canCheck = connected && !_checking;
+    final line = ref.watch(iosSelectedLineProvider);
+    final result = _result;
+    final exit = result?.exit;
+    final tunnelStatus = switch (status) {
+      'connected' => app.connected,
+      'connecting' || 'reasserting' => app.connecting,
+      'disconnecting' => strings.disconnecting,
+      _ => strings.notConnected,
+    };
     final channel = switch (result?.channelReady) {
       true => strings.reachable,
       false => isIos ? strings.extensionUnavailable : strings.coreUnavailable,
@@ -278,118 +393,28 @@ class _IosHealthTabState extends ConsumerState<IosHealthTab> {
       false => strings.coreUnavailable,
       null => connected ? strings.notChecked : strings.waitingForConnection,
     };
-    final successHint = isIos
-        ? strings.healthSuccessHint
-        : strings.exitVerified;
     final checks = [
       (isIos ? strings.vpnTunnel : app.connection, tunnelStatus),
       if (isIos) (strings.extensionChannel, channel),
       (strings.coreStartup, core),
     ];
-    final mode = ref.watch(
-      patchClashConfigProvider.select((state) => state.mode),
-    );
-    final warnings = ref.watch(liveConfigWarningsProvider);
-    final faults = ref.watch(serviceFaultsProvider);
-    final hasFault = connected && faults.isNotEmpty;
     final exitStatus = result?.tunnelReady != true || line == null
         ? strings.notChecked
         : exit == null
         ? strings.exitFailed
         : strings.passed;
-    final labels = xboardStringsForLocale(
-      Localizations.localeOf(context).toString(),
-    );
     final responseTime = result?.delay == null ? '—' : '${result!.delay} ms';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
       children: [
         MemberColumns(
           primary: [
-            Card(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  GlyphIcon(
-                    hasFault
-                        ? AppGlyphs.warning
-                        : exit == null
-                        ? XBoardGlyphs.networkCheck
-                        : AppGlyphs.checkCircle,
-                    color: hasFault
-                        ? context.colorScheme.error
-                        : context.colorScheme.primary,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          hasFault ? app.serviceFaults : title,
-                          style: AppTextStyle.headline.of(context),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          hasFault
-                              ? '${faults.first.serviceLabel} · ${faults.first.reasonLabel}'
-                              : !connected
-                              ? strings.healthDisconnectedHint
-                              : exit != null
-                              ? successHint
-                              : result?.tunnelReady == true && isIos
-                              ? strings.healthFailedHint
-                              : strings.healthReadyHint,
-                          style: AppTextStyle.subheadline.of(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _summary(connected, isIos, line),
             const SizedBox(height: 12),
-            _CheckSection(
-              title: strings.connectionChecklist,
-              values: [
-                (
-                  strings.accountAndPlan,
-                  syncing
-                      ? app.loading
-                      : accountSyncFailed
-                      ? strings.accountSyncFailed
-                      : active
-                      ? strings.valid
-                      : xboardL10n.subscriptionNoSubscription,
-                ),
-                (strings.configuration, configuration),
-                ...checks,
-                if (warnings.isNotEmpty)
-                  (app.configWarnings, warnings.length.toString()),
-                if (hasFault) (app.serviceFaults, faults.length.toString()),
-              ],
-            ),
+            _checklist(connected, checks),
           ],
           secondary: [
-            _CheckSection(
-              title: strings.exitVerification,
-              status: exitStatus,
-              values: [
-                (strings.currentLine, line ?? '—'),
-                (
-                  labels.routeMode,
-                  switch (mode) {
-                    Mode.global => labels.globalMode,
-                    Mode.rule => labels.ruleMode,
-                    Mode.direct => labels.directMode,
-                  },
-                ),
-                (context.iosMemberStrings.exitRegion, exit?.countryCode ?? '—'),
-                (context.iosMemberStrings.exitIp, exit?.ip ?? '—'),
-                (strings.responseTime, responseTime),
-              ],
-            ),
+            _exitSection(line, exitStatus, responseTime),
             const SizedBox(height: 12),
             FilledButton(
               key: ValueKey((check: canCheck)),

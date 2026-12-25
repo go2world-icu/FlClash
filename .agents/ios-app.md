@@ -3,23 +3,12 @@
 上游没有 iOS，这一层全是 fork 的。构建与发布见 [release-ios.md](release-ios.md)，合上游要重做的移植见
 [merge-upstream.md](merge-upstream.md)；这里记的是**应用内**几个容易踩、且症状离成因很远的地方。
 
-## 服务通道必须回字节，不能回 String
+## Concord 服务通道
 
-`lib/plugins/service.dart` 按字节读 `com.follow.clash/**core**` 的回复——和 Android 插件一致：
-
-```dart
-await methodChannel.invokeMethod<Uint8List>('invokeMethod', json.encode(call));
-```
-
-**Swift 侧于是必须 `result(FlutterStandardTypedData(bytes:))`。** 回 Swift `String` 时这个 cast 抛
-`type 'String' is not a subtype of type 'Uint8List?'`，**每一次进 core 的调用都失败**：`getProxies`（节点列表）、
-`getIsInit`、事件泵全灭。
-
-这个故障极难认：表现是**隧道、NE、core 全部正常，但节点列表空、代理不生效**，因为核心其实跑得好好的，坏的是
-「把数据取回来」这一跳。同一个通道上由 NE 自己回答的方法（`ping`、`getCoreState`）**照样正常**，更容易把人引偏。
-
-要确认这类跨语言类型问题，别猜机制——写一个一次性 widget test，用 `setMockMethodCallHandler` 让通道回一个
-String，再看 `invokeMethod<Uint8List>` 的反应，一分钟拿到铁证。
+`ios/Runner/Channels/ServiceChannel.swift` 同时注册服务和核心通道。服务负责 VPN 生命周期，
+`lib/core/api/channels/ios_channel.dart` 的 `IosFrameChannel` 在核心通道收发帧、轮询事件。
+Swift 对核心调用返回 Flutter 二进制数据，Dart 按字节读取。若 VPN 已连接但线路为空，
+分别检查服务应答、核心帧的返回类型与事件轮询。用 `test/lint/fork_invariants_test.dart` 核对通道注册。
 
 ## Dart 的 iOS 专属接入
 
@@ -28,42 +17,11 @@ String，再看 `invokeMethod<Uint8List>` 的反应，一分钟拿到铁证。
 专属文件以使用 extension。不能在专属适配器再次注册同名通道的处理器，否则会覆盖 Core 事件接收。
 隧道诊断继续由 NE 自答，Core 的回复仍遵守下文的字节约定。
 
-## core 有自己的通道：`com.follow.clash/core`
+## 共享配置与隧道
 
-上游 `2201c199`（v0.9.1）把 core 调用从 `service` 通道拆到 `core` 通道，Kotlin 侧在 `ServicePlugin` 里注册。
-iOS 侧原来只注册了 `.../service`，于是**每次进 core 的调用都抛 `MissingPluginException(No implementation found
-for method invokeMethod on channel com.follow.clash/core)`**——加订阅、拉节点列表、`getIsInit` 全灭。而 `ping`
-（NE 自答）和 `getCoreState`（NE 自答）继续正常，症状再次离成因很远。
-
-`ServiceChannel` 现在在同一个 object 上挂了两个 `FlutterMethodChannel`（`name` 与 `coreName`）；Dart 侧走哪个由
-`Service._coreChannel` 决定，iOS 两个都得答。改动只在 `ios/Runner/Channels/ServiceChannel.swift`——Swift 文件
-上游不存在，合并永远不会冲突，但反过来也没有任何东西提醒你上游又加了通道：
-`test/lint/fork_invariants_test.dart` 的 "the channels the shared Dart code opens" 会拿 Dart 侧打开的通道名
-去 Swift 侧找对应注册，找不到就红。
-
-`lib/xboard/bridge.dart` 在各平台都进入会员面板。连接卡读取真实的 NE 状态，
-健康检查通过 `getCoreState` 确认隧道就绪，再使用托管线路探测 Cloudflare trace 端点的出口。
-
-## 配置：交给 core 的是订阅原文
-
-`core/config_ios.go` 的 `parseConfigPathFiltered` 曾经无条件裁掉 `GEOSITE` / `IP-ASN` / `SRC-GEOIP` 规则和 DNS
-`geosite` 项（注释说怕撑爆 NE 的 50MB）。前提已经不成立：
-
-- 四个库都**打包**在 `assets/data/`（`GEOSITE.dat` 4.4MB 等），`CoreController.initGeo()` 在**应用启动时**把它们
-  写进 homeDir——iOS 上 homeDir 是 **App Group，NE 共享同一个**；mihomo 的 `Path.GeoSite()` 大小写不敏感匹配。
-- mihomo 的 `geodata-loader` 默认就是 **`memconservative`**，成本约等于文件大小，不是解析后的结构。
-
-所以现在**只在对应的库真的缺失时才裁**，并打 Warn。保留裁剪是为了那种情况：库缺失会让 mihomo 去下载，下不动就
-**整份配置失败**——表现为「隧道连上了但什么都没」。
-
-## 与桌面仍不同的地方（平台固有，不是裁剪）
-
-| 项 | iOS | 原因 |
-|---|---|---|
-| TUN 栈 | 强制 `gvisor`（`VpnOptions`），并 `applyPlatformTunOptions` 打开 `RecvMsgX`/`SendMsgX` | iOS 没有 iptables，系统栈不可用 |
-| 重载时重建 TUN | `recreateTunOnReload = false` | utun 由 NE 持有，重建会跟系统抢接口 |
-| 系统 DNS 补丁 | `handleUpdateDns` 空实现 | 系统 DNS 由 `NEDNSSettings` 管 |
-| 隧道休眠 | `Suspend`（NE 的 sleep/wake 调用） | NE 随设备冻结 |
+Runner 与 PacketTunnel 通过 App Group 共享配置及资源。目录解析见 `lib/common/data_dir.dart`。
+检查路径时要包含品牌子目录。iOS 的配置切换交由隧道处理，避免在选择配置时重复启动核心。
+健康检查应分别验证隧道状态和所选线路的出口。
 
 ## 面板导入订阅：隧道没开时不能问 core 要校验
 
@@ -99,22 +57,10 @@ for method invokeMethod on channel com.follow.clash/core)`**——加订阅、�
 响应原字节和订阅头仍交给上游保存流程；其他下载沿用原逻辑。普通刷新保留 20 秒总预算，
 面板导入保留 30 秒及竞速内的配置校验，取消和超时均关闭客户端。
 
-## 配置重载未回复与隧道断开
+## 隧道断开与平台方法
 
-`Core did not answer setupConfig` 表示服务没有返回回复，不能直接当作 YAML 校验错误或内存不足。
-Swift 通道在 VPN 会话不再可用、发送失败或 NE 回复为空时返回 nil；普通配置错误有独立的错误响应。
-`ne_stderr.log` 每次启动会覆盖，排查必须看故障同一轮的日志和对应设备终止报告。
-`setupConfig begin/answered` 日志只记录扩展是否收到/回复及可用内存，不记录配置或订阅凭据。
-
-`loadConfigWithBase` 已解析配置之后，iOS 的 `loadConfigForPlatformLimits` 在 geodata 齐全时直接复用结果，
-避免再次构建整份配置；缺库时仍保留原过滤路径。这个优化减少重载分配，不能证明所有偶发断开都由内存导致。
-TUN 仍由 PacketTunnel 持有，重载不重新创建。
-
-## App 通道的 Android-only 方法
-
-`ios/Runner/Channels/AppChannel.swift` 对 Android 独有的概念返回**无害默认值**，让共享 Dart 代码继续工作。新增
-Dart 侧调用时记得在这里补一个 case——否则 iOS 抛 `MissingPluginException`；Dart 侧那层有 try 的（如
-`didCrashOnPreviousExecution`）会静默降级，没有 try 的会直接炸。
+配置重载无回复时，先核对同一轮 VPN 状态、扩展日志与设备终止报告，再区分服务不可用、调用失败与配置错误。诊断记录不得包含订阅或凭据。
+共享 Dart 新增平台方法时，核对 `ios/Runner/Channels/AppChannel.swift` 对不适用的 Android 能力是否返回了合理的默认值。
 
 ## 远程配置请求与账户初始化
 

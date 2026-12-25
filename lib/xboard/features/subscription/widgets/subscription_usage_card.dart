@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,127 @@ class SubscriptionUsageCard extends ConsumerWidget {
     );
   }
 
+  Widget _statusHeader(
+    ThemeData theme,
+    Glyph statusIcon,
+    Color statusColor,
+    String statusText,
+    String statusDetail,
+  ) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: ShapeDecoration(
+            color: statusColor.withValues(alpha: 0.1),
+            shape: AppShape.all(10),
+          ),
+          child: GlyphIcon(statusIcon, color: statusColor, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                statusText,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: statusColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                statusDetail,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Consumer(
+          builder: (context, ref, child) {
+            final userState = ref.watch(xboardUserProvider);
+            return IconButton(
+              onPressed: userState.isLoading
+                  ? null
+                  : () async {
+                      await ref
+                          .read(xboardUserProvider.notifier)
+                          .refreshSubscriptionInfo();
+                    },
+              icon: userState.isLoading
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: ActivityIndicator(color: statusColor),
+                    )
+                  : GlyphIcon(AppGlyphs.refresh, color: statusColor, size: 20),
+              tooltip: '刷新订阅信息',
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(20, 20),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _usageHeader(ThemeData theme, double progress) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${(progress * 100).toInt()}% ${xboardL10n.xboardUsed}',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Consumer(
+          builder: (context, ref, child) {
+            final userState = ref.watch(xboardUserProvider);
+            return FilledButton.tonal(
+              onPressed: userState.isLoading
+                  ? null
+                  : () async {
+                      await ref
+                          .read(xboardUserProvider.notifier)
+                          .refreshSubscriptionInfo();
+                    },
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: userState.isLoading
+                  ? SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: ActivityIndicator(
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    )
+                  : Text(xboardL10n.xboardUpdateSubscription),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildStatusCard(
     SubscriptionStatusResult statusResult,
     ThemeData theme,
@@ -137,75 +259,12 @@ class SubscriptionUsageCard extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: ShapeDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  shape: AppShape.all(10),
-                ),
-                child: GlyphIcon(statusIcon, color: statusColor, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      statusText,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: statusColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      statusDetail,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Consumer(
-                builder: (context, ref, child) {
-                  final userState = ref.watch(xboardUserProvider);
-                  return IconButton(
-                    onPressed: userState.isLoading
-                        ? null
-                        : () async {
-                            await ref
-                                .read(xboardUserProvider.notifier)
-                                .refreshSubscriptionInfo();
-                          },
-                    icon: userState.isLoading
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: statusColor,
-                            ),
-                          )
-                        : GlyphIcon(
-                            AppGlyphs.refresh,
-                            color: statusColor,
-                            size: 20,
-                          ),
-                    tooltip: '刷新订阅信息',
-                    style: IconButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(20, 20),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                  );
-                },
-              ),
-            ],
+          _statusHeader(
+            theme,
+            statusIcon,
+            statusColor,
+            statusText,
+            statusDetail,
           ),
           if (statusResult.expiredAt != null) ...[
             const SizedBox(height: 12),
@@ -324,55 +383,7 @@ class SubscriptionUsageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${(progress * 100).toInt()}% ${xboardL10n.xboardUsed}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Consumer(
-                builder: (context, ref, child) {
-                  final userState = ref.watch(xboardUserProvider);
-                  return FilledButton.tonal(
-                    onPressed: userState.isLoading
-                        ? null
-                        : () async {
-                            await ref
-                                .read(xboardUserProvider.notifier)
-                                .refreshSubscriptionInfo();
-                          },
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    child: userState.isLoading
-                        ? SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: theme.colorScheme.onSecondaryContainer,
-                            ),
-                          )
-                        : Text(xboardL10n.xboardUpdateSubscription),
-                  );
-                },
-              ),
-            ],
-          ),
+          _usageHeader(theme, progress),
           const SizedBox(height: 10),
           Container(
             height: 6,

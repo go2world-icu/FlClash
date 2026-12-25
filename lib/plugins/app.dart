@@ -82,9 +82,6 @@ class App extends AppIconSource {
     );
   }
 
-  Future<String?> getContainerPath() =>
-      methodChannel.invokeMethod<String>('getContainerPath');
-
   /// The name the user gave the device, when there is one, then its model.
   Future<List<String>> getDeviceNames() async {
     try {

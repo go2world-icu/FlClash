@@ -1,3 +1,5 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
+import 'package:fl_clash/xboard/features/auth/auth_text_controller.dart';
 import 'package:fl_clash/xboard/adapter/board_auth_gateway.dart';
 import 'package:fl_clash/xboard/features/auth/auth.dart';
 import 'package:fl_clash/common/common.dart';
@@ -22,11 +24,11 @@ class RegisterPage extends ConsumerStatefulWidget {
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-  final _inviteCodeController = TextEditingController();
-  final _emailCodeController = TextEditingController();
+  final _emailController = AuthTextController();
+  final _passwordController = AuthTextController();
+  final _confirmPasswordController = AuthTextController();
+  final _inviteCodeController = AuthTextController();
+  final _emailCodeController = AuthTextController();
   bool _isRegistering = false;
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
@@ -193,11 +195,149 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return configAsync.when(
       loading: () => Scaffold(
         backgroundColor: colorScheme.surface,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: ActivityIndicator()),
       ),
       error: (error, stack) => _buildPage(context, colorScheme, null),
       data: (config) => _buildPage(context, colorScheme, config),
     );
+  }
+
+  List<Widget> _credentials(ColorScheme colorScheme) {
+    return [
+      Text(
+        xboardL10n.fillInfoToRegister,
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: 32),
+      XBInputField(
+        controller: _emailController,
+        labelText: xboardL10n.emailAddress,
+        hintText: xboardL10n.pleaseEnterYourEmailAddress,
+        prefixIcon: XBoardGlyphs.email,
+        keyboardType: TextInputType.emailAddress,
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.pleaseEnterEmailAddress;
+          }
+          if (!value.contains('@')) {
+            return xboardL10n.pleaseEnterValidEmailAddress;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 20),
+      XBInputField(
+        controller: _passwordController,
+        labelText: appLocalizations.password,
+        hintText: xboardL10n.pleaseEnterAtLeast8CharsPassword,
+        prefixIcon: AppGlyphs.lock,
+        obscureText: !_isPasswordVisible,
+        suffixIcon: IconButton(
+          tooltip: _isPasswordVisible
+              ? appLocalizations.hidePassword
+              : appLocalizations.showPassword,
+          icon: GlyphIcon(
+            _isPasswordVisible ? AppGlyphs.eye : AppGlyphs.eyeOff,
+          ),
+          onPressed: () {
+            setState(() {
+              _isPasswordVisible = !_isPasswordVisible;
+            });
+          },
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.pleaseEnterPassword;
+          }
+          if (value.length < 8) {
+            return xboardL10n.passwordMin8Chars;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 20),
+      XBInputField(
+        controller: _confirmPasswordController,
+        labelText: xboardL10n.confirmNewPassword,
+        hintText: xboardL10n.pleaseReEnterPassword,
+        prefixIcon: AppGlyphs.lock,
+        obscureText: !_isConfirmPasswordVisible,
+        suffixIcon: IconButton(
+          tooltip: _isConfirmPasswordVisible
+              ? appLocalizations.hidePassword
+              : appLocalizations.showPassword,
+          icon: GlyphIcon(
+            _isConfirmPasswordVisible ? AppGlyphs.eye : AppGlyphs.eyeOff,
+          ),
+          onPressed: () {
+            setState(() {
+              _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
+            });
+          },
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.pleaseConfirmPassword;
+          }
+          if (value != _passwordController.text) {
+            return xboardL10n.passwordsDoNotMatch;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 20),
+    ];
+  }
+
+  List<Widget> _verificationFields(ConfigModel? config) {
+    return [
+      // 根据配置决定是否显示邮箱验证码字段
+      if (config?.isEmailVerify == true)
+        Column(
+          children: [
+            XBInputField(
+              controller: _emailCodeController,
+              labelText: xboardL10n.emailVerificationCode,
+              hintText: xboardL10n.pleaseEnterEmailVerificationCode,
+              prefixIcon: XBoardGlyphs.shieldCheck,
+              keyboardType: TextInputType.number,
+              suffixIcon: _isSendingEmailCode
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: ActivityIndicator(),
+                    )
+                  : TextButton(
+                      onPressed: _sendEmailCode,
+                      child: Text(xboardL10n.sendVerificationCode),
+                    ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return xboardL10n.pleaseEnterEmailVerificationCode;
+                }
+                if (!RegExp(r'^\d{6}$').hasMatch(value.trim())) {
+                  return xboardL10n.verificationCode6Digits;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      // 邀请码：始终显示，根据配置改变标签（必填 vs 可选）
+      XBInputField(
+        controller: _inviteCodeController,
+        labelText: (config?.isInviteForce ?? false)
+            ? '${xboardL10n.xboardInviteCode} *'
+            : xboardL10n.inviteCodeOptional,
+        hintText: xboardL10n.pleaseEnterInviteCode,
+        prefixIcon: XBoardGlyphs.giftCard,
+        enabled: true,
+      ),
+      const SizedBox(height: 32),
+    ];
   }
 
   Widget _buildPage(
@@ -243,146 +383,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          xboardL10n.fillInfoToRegister,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 32),
-                        XBInputField(
-                          controller: _emailController,
-                          labelText: xboardL10n.emailAddress,
-                          hintText: xboardL10n.pleaseEnterYourEmailAddress,
-                          prefixIcon: XBoardGlyphs.email,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return xboardL10n.pleaseEnterEmailAddress;
-                            }
-                            if (!value.contains('@')) {
-                              return xboardL10n.pleaseEnterValidEmailAddress;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        XBInputField(
-                          controller: _passwordController,
-                          labelText: appLocalizations.password,
-                          hintText: xboardL10n.pleaseEnterAtLeast8CharsPassword,
-                          prefixIcon: AppGlyphs.lock,
-                          obscureText: !_isPasswordVisible,
-                          suffixIcon: IconButton(
-                            tooltip: _isPasswordVisible
-                                ? appLocalizations.hidePassword
-                                : appLocalizations.showPassword,
-                            icon: GlyphIcon(
-                              _isPasswordVisible
-                                  ? AppGlyphs.eye
-                                  : AppGlyphs.eyeOff,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isPasswordVisible = !_isPasswordVisible;
-                              });
-                            },
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return xboardL10n.pleaseEnterPassword;
-                            }
-                            if (value.length < 8) {
-                              return xboardL10n.passwordMin8Chars;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        XBInputField(
-                          controller: _confirmPasswordController,
-                          labelText: xboardL10n.confirmNewPassword,
-                          hintText: xboardL10n.pleaseReEnterPassword,
-                          prefixIcon: AppGlyphs.lock,
-                          obscureText: !_isConfirmPasswordVisible,
-                          suffixIcon: IconButton(
-                            tooltip: _isConfirmPasswordVisible
-                                ? appLocalizations.hidePassword
-                                : appLocalizations.showPassword,
-                            icon: GlyphIcon(
-                              _isConfirmPasswordVisible
-                                  ? AppGlyphs.eye
-                                  : AppGlyphs.eyeOff,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isConfirmPasswordVisible =
-                                    !_isConfirmPasswordVisible;
-                              });
-                            },
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return xboardL10n.pleaseConfirmPassword;
-                            }
-                            if (value != _passwordController.text) {
-                              return xboardL10n.passwordsDoNotMatch;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        // 根据配置决定是否显示邮箱验证码字段
-                        if (config?.isEmailVerify == true)
-                          Column(
-                            children: [
-                              XBInputField(
-                                controller: _emailCodeController,
-                                labelText: xboardL10n.emailVerificationCode,
-                                hintText:
-                                    xboardL10n.pleaseEnterEmailVerificationCode,
-                                prefixIcon: XBoardGlyphs.shieldCheck,
-                                keyboardType: TextInputType.number,
-                                suffixIcon: _isSendingEmailCode
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : TextButton(
-                                        onPressed: _sendEmailCode,
-                                        child: Text(
-                                          xboardL10n.sendVerificationCode,
-                                        ),
-                                      ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return xboardL10n
-                                        .pleaseEnterEmailVerificationCode;
-                                  }
-                                  if (!RegExp(
-                                    r'^\d{6}$',
-                                  ).hasMatch(value.trim())) {
-                                    return xboardL10n.verificationCode6Digits;
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 20),
-                            ],
-                          ),
-                        // 邀请码：始终显示，根据配置改变标签（必填 vs 可选）
-                        XBInputField(
-                          controller: _inviteCodeController,
-                          labelText: (config?.isInviteForce ?? false)
-                              ? '${xboardL10n.xboardInviteCode} *'
-                              : xboardL10n.inviteCodeOptional,
-                          hintText: xboardL10n.pleaseEnterInviteCode,
-                          prefixIcon: XBoardGlyphs.giftCard,
-                          enabled: true,
-                        ),
-                        const SizedBox(height: 32),
+                        ..._credentials(colorScheme),
+                        ..._verificationFields(config),
                         SizedBox(
                           width: double.infinity,
                           height: 48,
@@ -392,9 +394,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   child: const SizedBox(
                                     width: 20,
                                     height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
+                                    child: ActivityIndicator(),
                                   ),
                                 )
                               : ElevatedButton(

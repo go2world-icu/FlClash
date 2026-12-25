@@ -36,7 +36,8 @@ final memberCoreHealthProvider = FutureProvider<MemberCoreHealth>((ref) async {
   try {
     return (
       channelReady: true,
-      coreReady: (await ref.read(coreHandlerProvider).api.engineStatus()).state ==
+      coreReady:
+          (await ref.read(coreHandlerProvider).api.engineStatus()).state ==
           EngineState.running,
     );
   } catch (_) {

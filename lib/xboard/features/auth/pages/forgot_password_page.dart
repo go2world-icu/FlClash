@@ -1,3 +1,5 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
+import 'package:fl_clash/xboard/features/auth/auth_text_controller.dart';
 import 'package:fl_clash/xboard/adapter/board_auth_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:prism_ui/prism_ui.dart' show AppShape;
@@ -23,10 +25,10 @@ enum ResetPasswordStep {
 
 class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _codeController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
+  final _emailController = AuthTextController();
+  final _codeController = AuthTextController();
+  final _passwordController = AuthTextController();
+  final _confirmPasswordController = AuthTextController();
 
   ResetPasswordStep _currentStep = ResetPasswordStep.sendCode;
   bool _isLoading = false;
@@ -173,7 +175,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   child: const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ActivityIndicator(),
                   ),
                 )
               : ElevatedButton(
@@ -191,6 +193,74 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         ),
       ],
     );
+  }
+
+  List<Widget> _newPasswordFields() {
+    return [
+      XBInputField(
+        controller: _passwordController,
+        labelText: xboardL10n.newPassword,
+        hintText: xboardL10n.pleaseEnterNewPassword,
+        prefixIcon: AppGlyphs.lock,
+        obscureText: _obscurePassword,
+        enabled: !_isLoading,
+        suffixIcon: IconButton(
+          tooltip: _obscurePassword
+              ? AppLocalizations.of(context).hidePassword
+              : AppLocalizations.of(context).showPassword,
+          icon: GlyphIcon(_obscurePassword ? AppGlyphs.eye : AppGlyphs.eyeOff),
+          onPressed: () {
+            setState(() {
+              _obscurePassword = !_obscurePassword;
+            });
+          },
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.pleaseEnterNewPassword;
+          }
+          if (value.runes.length < 8) {
+            return xboardL10n.passwordMin8Chars;
+          }
+          if (value.runes.length > 64) {
+            return xboardL10n.passwordMax64Chars;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 16),
+      XBInputField(
+        controller: _confirmPasswordController,
+        labelText: xboardL10n.confirmNewPassword,
+        hintText: xboardL10n.pleaseConfirmNewPassword,
+        prefixIcon: AppGlyphs.lock,
+        obscureText: _obscureConfirmPassword,
+        enabled: !_isLoading,
+        suffixIcon: IconButton(
+          tooltip: _obscureConfirmPassword
+              ? AppLocalizations.of(context).hidePassword
+              : AppLocalizations.of(context).showPassword,
+          icon: GlyphIcon(
+            _obscureConfirmPassword ? AppGlyphs.eye : AppGlyphs.eyeOff,
+          ),
+          onPressed: () {
+            setState(() {
+              _obscureConfirmPassword = !_obscureConfirmPassword;
+            });
+          },
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.pleaseConfirmNewPassword;
+          }
+          if (value != _passwordController.text) {
+            return xboardL10n.passwordMismatch;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 32),
+    ];
   }
 
   Widget _buildResetPasswordStep() {
@@ -222,71 +292,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           },
         ),
         const SizedBox(height: 16),
-        XBInputField(
-          controller: _passwordController,
-          labelText: xboardL10n.newPassword,
-          hintText: xboardL10n.pleaseEnterNewPassword,
-          prefixIcon: AppGlyphs.lock,
-          obscureText: _obscurePassword,
-          enabled: !_isLoading,
-          suffixIcon: IconButton(
-            tooltip: _obscurePassword
-                ? AppLocalizations.of(context).hidePassword
-                : AppLocalizations.of(context).showPassword,
-            icon: GlyphIcon(
-              _obscurePassword ? AppGlyphs.eye : AppGlyphs.eyeOff,
-            ),
-            onPressed: () {
-              setState(() {
-                _obscurePassword = !_obscurePassword;
-              });
-            },
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return xboardL10n.pleaseEnterNewPassword;
-            }
-            if (value.runes.length < 8) {
-              return xboardL10n.passwordMin8Chars;
-            }
-            if (value.runes.length > 64) {
-              return xboardL10n.passwordMax64Chars;
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-        XBInputField(
-          controller: _confirmPasswordController,
-          labelText: xboardL10n.confirmNewPassword,
-          hintText: xboardL10n.pleaseConfirmNewPassword,
-          prefixIcon: AppGlyphs.lock,
-          obscureText: _obscureConfirmPassword,
-          enabled: !_isLoading,
-          suffixIcon: IconButton(
-            tooltip: _obscureConfirmPassword
-                ? AppLocalizations.of(context).hidePassword
-                : AppLocalizations.of(context).showPassword,
-            icon: GlyphIcon(
-              _obscureConfirmPassword ? AppGlyphs.eye : AppGlyphs.eyeOff,
-            ),
-            onPressed: () {
-              setState(() {
-                _obscureConfirmPassword = !_obscureConfirmPassword;
-              });
-            },
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return xboardL10n.pleaseConfirmNewPassword;
-            }
-            if (value != _passwordController.text) {
-              return xboardL10n.passwordMismatch;
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 32),
+        ..._newPasswordFields(),
         SizedBox(
           width: double.infinity,
           height: 48,
@@ -296,7 +302,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   child: const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: ActivityIndicator(),
                   ),
                 )
               : ElevatedButton(

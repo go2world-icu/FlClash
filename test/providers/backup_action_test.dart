@@ -33,11 +33,8 @@ void main() {
     await mockPreferences({'version': 1});
     loadAppLocalizations(const Locale('en'));
     home = Directory.systemTemp.createTempSync('flclash-backup-action-');
+    addTearDown(() => home.deleteSync(recursive: true));
     await useAppPaths(home);
-  });
-
-  tearDownAll(() {
-    if (home.existsSync()) home.deleteSync(recursive: true);
   });
 
   setUp(() {

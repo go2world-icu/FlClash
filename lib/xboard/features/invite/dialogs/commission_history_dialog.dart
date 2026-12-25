@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:prism_ui/prism_ui.dart' show AppShape;
@@ -120,7 +121,7 @@ class _CommissionHistoryDialogState
                               child: inviteState.isLoadingHistory
                                   ? Column(
                                       children: [
-                                        const CircularProgressIndicator(),
+                                        const ActivityIndicator(),
                                         const SizedBox(height: 8),
                                         Text(
                                           appLocalizations.loading,

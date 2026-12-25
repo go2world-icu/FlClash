@@ -79,6 +79,176 @@ class _IosInvitePageState extends ConsumerState<IosInvitePage> {
     ),
   );
 
+  Widget _commission(InviteState invite, String rate) {
+    final strings = context.iosMemberStrings;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        gradient: IosMemberColors.gradient,
+        shape: AppShape.xl,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: const Color(0x33c5dcff),
+                    shape: AppShape.md,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: const GlyphIcon(
+                      XBoardGlyphs.coin,
+                      color: IosMemberColors.secondary,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => dialogs.showAlert(
+                    title: strings.commissionRules,
+                    message: TextSpan(
+                      text: strings.commissionRuleDetails(rate),
+                    ),
+                  ),
+                  child: Text(
+                    strings.commissionRules,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: IosMemberColors.secondary),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              xboardL10n.availableCommission,
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: IosMemberColors.secondary),
+            ),
+            Text(
+              invite.formattedAvailableCommission,
+              style: AppTextStyle.title1
+                  .of(context, emphasized: true)
+                  .copyWith(color: IosMemberColors.foreground),
+            ),
+            const SizedBox(height: 10),
+            const SizedBox(height: 1),
+            Row(
+              children: [
+                for (final (label, value) in [
+                  (
+                    strings.pendingSettlement,
+                    invite.formattedPendingCommission,
+                  ),
+                  (strings.cumulativeCommission, invite.formattedCommission),
+                  (strings.invited, strings.invitedCount(invite.totalInvites)),
+                ])
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: IosMemberColors.secondary),
+                        ),
+                        Text(
+                          value,
+                          style: AppTextStyle.subheadline
+                              .of(context, emphasized: true)
+                              .copyWith(color: IosMemberColors.foreground),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inviteCard(String? code, String? link, String rate, bool loading) {
+    final strings = context.iosMemberStrings;
+    return Card(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(xboardL10n.inviteCode),
+                    Text(code ?? '—', style: AppTextStyle.headline.of(context)),
+                  ],
+                ),
+              ),
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: IosMemberColors.badge,
+                  shape: AppShape.full,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    strings.commissionRate(rate),
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: IosMemberColors.foreground),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (link != null)
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => _share(link),
+                    icon: const GlyphIcon(AppGlyphs.qrCode, fill: 1),
+                    label: Text(strings.shareInvite),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => _copy(link),
+                    child: Text(context.iosMemberStrings.copyLink),
+                  ),
+                ),
+              ],
+            )
+          else if (code == null)
+            TextButton(
+              key: ValueKey(loading), // Reset any active press.
+              onPressed: loading
+                  ? null
+                  : () =>
+                        ref.read(inviteProvider.notifier).generateInviteCode(),
+              child: Text(strings.generateInviteCode),
+            )
+          else
+            Text(strings.inviteLinkUnavailable),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = context.iosMemberStrings;
@@ -124,193 +294,9 @@ class _IosInvitePageState extends ConsumerState<IosInvitePage> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (invite.hasInviteData) ...[
-                  DecoratedBox(
-                    decoration: ShapeDecoration(
-                      gradient: IosMemberColors.gradient,
-                      shape: AppShape.xl,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              DecoratedBox(
-                                decoration: ShapeDecoration(
-                                  color: const Color(0x33c5dcff),
-                                  shape: AppShape.md,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: const GlyphIcon(
-                                    XBoardGlyphs.coin,
-                                    color: IosMemberColors.secondary,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              TextButton(
-                                onPressed: () => dialogs.showAlert(
-                                  title: strings.commissionRules,
-                                  message: TextSpan(
-                                    text: strings.commissionRuleDetails(rate),
-                                  ),
-                                ),
-                                child: Text(
-                                  strings.commissionRules,
-                                  style: AppTextStyle.footnote
-                                      .of(context)
-                                      .copyWith(
-                                        color: IosMemberColors.secondary,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            xboardL10n.availableCommission,
-                            style: AppTextStyle.body
-                                .of(context)
-                                .copyWith(color: IosMemberColors.secondary),
-                          ),
-                          Text(
-                            invite.formattedAvailableCommission,
-                            style: AppTextStyle.title1
-                                .of(context, emphasized: true)
-                                .copyWith(color: IosMemberColors.foreground),
-                          ),
-                          const SizedBox(height: 10),
-                          const SizedBox(height: 1),
-                          Row(
-                            children: [
-                              for (final (label, value) in [
-                                (
-                                  strings.pendingSettlement,
-                                  invite.formattedPendingCommission,
-                                ),
-                                (
-                                  strings.cumulativeCommission,
-                                  invite.formattedCommission,
-                                ),
-                                (
-                                  strings.invited,
-                                  strings.invitedCount(invite.totalInvites),
-                                ),
-                              ])
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        label,
-                                        style: AppTextStyle.footnote
-                                            .of(context)
-                                            .copyWith(
-                                              color: IosMemberColors.secondary,
-                                            ),
-                                      ),
-                                      Text(
-                                        value,
-                                        style: AppTextStyle.subheadline
-                                            .of(context, emphasized: true)
-                                            .copyWith(
-                                              color: IosMemberColors.foreground,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _commission(invite, rate),
                   const SizedBox(height: 12),
-                  Card(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(xboardL10n.inviteCode),
-                                  Text(
-                                    activeCode?.code ?? '—',
-                                    style: AppTextStyle.headline.of(context),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            DecoratedBox(
-                              decoration: ShapeDecoration(
-                                color: IosMemberColors.badge,
-                                shape: AppShape.full,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  strings.commissionRate(rate),
-                                  style: AppTextStyle.footnote
-                                      .of(context)
-                                      .copyWith(
-                                        color: IosMemberColors.foreground,
-                                      ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        if (link != null)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: () => _share(link),
-                                  icon: const GlyphIcon(
-                                    AppGlyphs.qrCode,
-                                    fill: 1,
-                                  ),
-                                  label: Text(strings.shareInvite),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: TextButton(
-                                  onPressed: () => _copy(link),
-                                  child: Text(
-                                    context.iosMemberStrings.copyLink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        else if (activeCode == null)
-                          TextButton(
-                            key: ValueKey(loading), // Reset any active press.
-                            onPressed: loading
-                                ? null
-                                : () => ref
-                                      .read(inviteProvider.notifier)
-                                      .generateInviteCode(),
-                            child: Text(strings.generateInviteCode),
-                          )
-                        else
-                          Text(strings.inviteLinkUnavailable),
-                      ],
-                    ),
-                  ),
+                  _inviteCard(activeCode?.code, link, rate, loading),
                   const SizedBox(height: 12),
                 ],
                 if (loading)

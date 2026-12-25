@@ -1,3 +1,5 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
+import 'package:fl_clash/xboard/features/auth/auth_text_controller.dart';
 import 'package:fl_clash/xboard/xboard_material_theme.dart';
 import 'package:fl_clash/xboard/services/services.dart';
 import 'package:fl_clash/xboard/features/auth/providers/xboard_user_provider.dart';
@@ -29,8 +31,8 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _emailController = AuthTextController();
+  final _passwordController = AuthTextController();
   bool _privacyRead = false;
   bool _rememberPassword = false;
   bool _isPasswordVisible = false;
@@ -220,6 +222,174 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _initializeXBoard(); // 重新初始化
   }
 
+  List<Widget> _loginHeader(ColorScheme colorScheme, TextTheme textTheme) {
+    return [
+      if (widget.managedIos)
+        DecoratedBox(
+          decoration: const ShapeDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xff102645), Color(0xff214e8c)],
+            ),
+            shape: AppShape.xl,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset('assets/images/icon.png', width: 42, height: 42),
+                const SizedBox(height: 12),
+                Text(
+                  context.iosMemberStrings.welcome,
+                  style: AppTextStyle.title2
+                      .of(context, emphasized: true)
+                      .copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  context.iosMemberStrings.signInHint,
+                  style: AppTextStyle.subheadline
+                      .of(context)
+                      .copyWith(color: const Color(0xffd4e4fa)),
+                ),
+              ],
+            ),
+          ),
+        )
+      else
+        Center(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colorScheme.primary.withValues(alpha: 0.1),
+                ),
+                child: GlyphIcon(
+                  AppGlyphs.key,
+                  size: 48,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                _appTitle,
+                style: textTheme.displaySmall?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _appWebsite,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      SizedBox(height: widget.managedIos ? 24 : 48),
+    ];
+  }
+
+  List<Widget> _credentials(TextTheme textTheme) {
+    return [
+      XBInputField(
+        controller: _emailController,
+        labelText: xboardL10n.xboardEmail,
+        hintText: xboardL10n.xboardEmail,
+        prefixIcon: XBoardGlyphs.email,
+        keyboardType: TextInputType.emailAddress,
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.xboardEmail;
+          }
+          if (!value.contains('@')) {
+            return xboardL10n.xboardEmail;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 20),
+      XBInputField(
+        controller: _passwordController,
+        labelText: xboardL10n.xboardPassword,
+        hintText: xboardL10n.xboardPassword,
+        prefixIcon: AppGlyphs.lock,
+        obscureText: !_isPasswordVisible,
+        suffixIcon: IconButton(
+          tooltip: _isPasswordVisible
+              ? appLocalizations.hidePassword
+              : appLocalizations.showPassword,
+          icon: GlyphIcon(
+            _isPasswordVisible ? AppGlyphs.eye : AppGlyphs.eyeOff,
+          ),
+          onPressed: () {
+            setState(() {
+              _isPasswordVisible = !_isPasswordVisible;
+            });
+          },
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return xboardL10n.xboardPassword;
+          }
+          return null;
+        },
+      ),
+      const SizedBox(height: 20),
+      if (widget.managedIos)
+        Row(
+          children: [
+            Checkbox(
+              semanticLabel: context.iosMemberStrings.privacyRead,
+              value: _privacyRead,
+              onChanged: (value) =>
+                  setState(() => _privacyRead = value ?? false),
+            ),
+            Flexible(
+              child: TextButton(
+                onPressed: () => showIosMemberPrivacy(context),
+                child: Text(context.iosMemberStrings.privacyRead),
+              ),
+            ),
+          ],
+        )
+      else
+        Row(
+          children: [
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: Checkbox(
+                value: _rememberPassword,
+                onChanged: (value) {
+                  setState(() {
+                    _rememberPassword = value ?? false;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _rememberPassword = !_rememberPassword;
+                });
+              },
+              child: Text(
+                xboardL10n.xboardRememberPassword,
+                style: textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      const SizedBox(height: 32),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -267,170 +437,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.managedIos)
-                      DecoratedBox(
-                        decoration: const ShapeDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xff102645), Color(0xff214e8c)],
-                          ),
-                          shape: AppShape.xl,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Image.asset(
-                                'assets/images/icon.png',
-                                width: 42,
-                                height: 42,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                context.iosMemberStrings.welcome,
-                                style: AppTextStyle.title2
-                                    .of(context, emphasized: true)
-                                    .copyWith(color: Colors.white),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                context.iosMemberStrings.signInHint,
-                                style: AppTextStyle.subheadline
-                                    .of(context)
-                                    .copyWith(color: const Color(0xffd4e4fa)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      Center(
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.1,
-                                ),
-                              ),
-                              child: GlyphIcon(
-                                AppGlyphs.key,
-                                size: 48,
-                                color: colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              _appTitle,
-                              style: textTheme.displaySmall?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _appWebsite,
-                              style: textTheme.titleMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    SizedBox(height: widget.managedIos ? 24 : 48),
-                    XBInputField(
-                      controller: _emailController,
-                      labelText: xboardL10n.xboardEmail,
-                      hintText: xboardL10n.xboardEmail,
-                      prefixIcon: XBoardGlyphs.email,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return xboardL10n.xboardEmail;
-                        }
-                        if (!value.contains('@')) {
-                          return xboardL10n.xboardEmail;
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    XBInputField(
-                      controller: _passwordController,
-                      labelText: xboardL10n.xboardPassword,
-                      hintText: xboardL10n.xboardPassword,
-                      prefixIcon: AppGlyphs.lock,
-                      obscureText: !_isPasswordVisible,
-                      suffixIcon: IconButton(
-                        tooltip: _isPasswordVisible
-                            ? appLocalizations.hidePassword
-                            : appLocalizations.showPassword,
-                        icon: GlyphIcon(
-                          _isPasswordVisible ? AppGlyphs.eye : AppGlyphs.eyeOff,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _isPasswordVisible = !_isPasswordVisible;
-                          });
-                        },
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return xboardL10n.xboardPassword;
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    if (widget.managedIos)
-                      Row(
-                        children: [
-                          Checkbox(
-                            semanticLabel: context.iosMemberStrings.privacyRead,
-                            value: _privacyRead,
-                            onChanged: (value) =>
-                                setState(() => _privacyRead = value ?? false),
-                          ),
-                          Flexible(
-                            child: TextButton(
-                              onPressed: () => showIosMemberPrivacy(context),
-                              child: Text(context.iosMemberStrings.privacyRead),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: Checkbox(
-                              value: _rememberPassword,
-                              onChanged: (value) {
-                                setState(() {
-                                  _rememberPassword = value ?? false;
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _rememberPassword = !_rememberPassword;
-                              });
-                            },
-                            child: Text(
-                              xboardL10n.xboardRememberPassword,
-                              style: textTheme.bodyMedium,
-                            ),
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: 32),
+                    ..._loginHeader(colorScheme, textTheme),
+                    ..._credentials(textTheme),
                     SizedBox(
                       height: 48,
                       child: FilledButton(
@@ -444,9 +452,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: ActivityIndicator(),
                               )
                             : Text(
                                 widget.managedIos
@@ -512,10 +518,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ? SizedBox(
                 width: 12,
                 height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-                ),
+                child: ActivityIndicator(color: statusColor),
               )
             : GlyphIcon(statusIcon, size: 12, color: statusColor),
       ],

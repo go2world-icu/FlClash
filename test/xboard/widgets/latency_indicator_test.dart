@@ -1,5 +1,5 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/xboard/features/latency/widgets/latency_indicator.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/xboard_support.dart';
@@ -14,7 +14,7 @@ void main() {
         const LatencyIndicator(delayValue: 0),
         settle: false,
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ActivityIndicator), findsOneWidget);
       expect(find.text('测试中'), findsOneWidget);
     });
 
@@ -24,7 +24,7 @@ void main() {
         const LatencyIndicator(delayValue: 0, isCompact: true),
         settle: false,
       );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ActivityIndicator), findsOneWidget);
       expect(find.text('测试中'), findsNothing);
     });
 

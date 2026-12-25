@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:fl_clash/xboard/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:prism_ui/prism_ui.dart' show AppShape;
@@ -87,7 +88,7 @@ class CommissionHistoryCard extends ConsumerWidget {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: ActivityIndicator(),
                             )
                           : const GlyphIcon(AppGlyphs.refresh),
                       label: Text(

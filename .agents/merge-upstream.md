@@ -58,7 +58,7 @@ Resolve them by kind, not file by file — most of the 77 fall into the first th
 | Kind | Files | What to do |
 |---|---|---|
 | **Generated** | `lib/l10n/**`, `lib/providers/generated/**`, `lib/models/generated/**`, `lib/database/generated/**` | Never hand-merge. Take either side and regenerate; the script does it. |
-| **lock / binary / submodule** | `pubspec.lock`, `concord/Cargo.lock`, `macos/Podfile.lock`, `libclash/**`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
+| **lock / binary / submodule** | `pubspec.lock`, `concord/Cargo.lock`, `libclash/**`, `assets/images/**`, platform icon resources | Take one side and stage it; `tool/merge_postprocess.sh` regenerates ToWorld icons from `assets_source/toworld/`. Never accept upstream icon art as the final result. |
 | **Docs, CI, config** | `CHANGELOG.md`, `README*`, `Makefile`, `.gitattributes`, `analysis_options.yaml`, `pubspec.yaml`, `.github/workflows/**` | Union: upstream's structure, plus the fork's entries. |
 | **Upstream rewrote, the fork only added hooks** | `lib/main.dart`, `lib/application.dart`, `lib/providers/state.dart`, `lib/core/controller.dart`, `lib/common/{constant,path,tray,app_localizations}.dart`, `lib/enum/enum.dart` | **Take theirs wholesale, then re-apply the fork's hook** — each is a handful of lines, usually an import plus a call. |
 
@@ -114,8 +114,7 @@ Files that are back to upstream byte-for-byte and must stay there: `lib/common/a
 `lib/views/dashboard/dashboard.dart`, `lib/views/dashboard/edit.dart`,
 `lib/views/dashboard/widgets/widgets.dart`, `lib/views/proxies/{list,tab}.dart`,
 `lib/views/config/general.dart`, `lib/providers/state/navigation.dart`,
-`lib/pages/home.dart`, and
-`lib/ui/navigation_dock.dart`, plus `lib/views/config/tailscale.dart` (the fork's Tailscale entry uses upstream's
+`lib/pages/home.dart` and `lib/views/config/tailscale.dart` (the fork's Tailscale entry uses upstream's
 `TailscaleView` from its member panel). The member shell is now the entry on every platform:
 `buildXBoardHome()` returns `XBoardIosShell` directly. Upstream's HomePage,
 DashboardView, Navigation, and ProxiesView remain available in the repository
@@ -126,8 +125,7 @@ The panel still uses Flutter Material for existing forms and dialogs. Keep that 
 `lib/xboard/` and its tests, use the Prism palette through XBoardMaterialTheme, and use Prism components
 when adding or replacing shared UI.
 
-Accepted residuals — small, additive, self-contained, and not worth a seam: `lib/core/lib.dart` (`markConnected()` and
-`isMobile`), `lib/common/tray.dart`, `lib/plugins/app.dart`,
+Accepted residuals — small, additive, self-contained, and not worth a seam: `lib/core/lib.dart` (iOS lifecycle checks), `lib/common/tray.dart`, `lib/plugins/app.dart`,
 and `plugins/native/hook/build.dart` (the three-line iOS build skip for `rquickjs-sys`).
 
 ### Concord submodule

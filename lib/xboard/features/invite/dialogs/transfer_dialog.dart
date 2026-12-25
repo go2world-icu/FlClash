@@ -1,3 +1,4 @@
+import 'package:prism_ui/loading.dart' show ActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:fl_clash/xboard/utils/xboard_notification.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +49,7 @@ class _TransferDialogState extends ConsumerState<TransferDialog> {
                 ? const SizedBox(
                     width: 48,
                     height: 48,
-                    child: CircularProgressIndicator(key: ValueKey('loading')),
+                    child: ActivityIndicator(key: ValueKey('loading')),
                   )
                 : const GlyphIcon(
                     XBoardGlyphs.wallet,

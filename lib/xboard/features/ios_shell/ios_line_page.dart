@@ -76,6 +76,59 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
     level: BannerLevel.error,
   );
 
+  List<Widget> _lineTools(
+    List<Proxy> options,
+    bool connected,
+    bool canTest,
+    int visibleCount,
+  ) {
+    final strings = context.iosMemberStrings;
+    return [
+      if (options.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SearchField(
+            fill: SurfaceLevel.card.colorOf(context.colorScheme),
+            hintText: strings.searchLines,
+            onChanged: (value) =>
+                setState(() => _query = value.trim().toLowerCase()),
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                options.isEmpty
+                    ? connected
+                          ? strings.noSelectableLines
+                          : strings.connectToLoadLines
+                    : strings.lineCount(visibleCount),
+                style: AppTextStyle.subheadline.of(context),
+              ),
+            ),
+            if (options.isNotEmpty)
+              Flexible(
+                flex: 2,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: ValueKey(canTest), // Reset any active press.
+                    onPressed: canTest ? () => _testLines(options) : null,
+                    child: Text(
+                      _testing ? strings.testingLines : strings.testLines,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final lines = ref.watch(iosManagedLinesProvider);
@@ -121,54 +174,7 @@ class _IosLinePageState extends ConsumerState<IosLinePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (options.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: SearchField(
-                        fill: SurfaceLevel.card.colorOf(context.colorScheme),
-                        hintText: strings.searchLines,
-                        onChanged: (value) =>
-                            setState(() => _query = value.trim().toLowerCase()),
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            options.isEmpty
-                                ? connected
-                                      ? strings.noSelectableLines
-                                      : strings.connectToLoadLines
-                                : strings.lineCount(visible.length),
-                            style: AppTextStyle.subheadline.of(context),
-                          ),
-                        ),
-                        if (options.isNotEmpty)
-                          Flexible(
-                            flex: 2,
-                            child: Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: TextButton(
-                                key: ValueKey(
-                                  canTest,
-                                ), // Reset any active press.
-                                onPressed: canTest
-                                    ? () => _testLines(options)
-                                    : null,
-                                child: Text(
-                                  _testing
-                                      ? strings.testingLines
-                                      : strings.testLines,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  ..._lineTools(options, connected, canTest, visible.length),
                   if (options.isNotEmpty && visible.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(16),

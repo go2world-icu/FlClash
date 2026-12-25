@@ -67,7 +67,7 @@ COS 配置与首次 dry-run/staging 验证见 [`tool/distribution/README.md`](..
 
 ## 关键非显然约束
 
-- **不要用 fastlane gym（`build_app`）**：它会把 `CODE_SIGNING_ALLOWED=NO` 同时传给 export，导致 `xcodebuild -exportArchive` 卡死（几分钟到超时）。用 `flutter build ipa` 或原生 xcodebuild，fastlane 只上传。
+- **不要用 fastlane gym**：它会把 `CODE_SIGNING_ALLOWED=NO` 同时传给 export，导致 `xcodebuild -exportArchive` 卡死（几分钟到超时）。用 `flutter build ipa` 或原生 xcodebuild，fastlane 只上传。
 - **archive 必须真签名**（不能 `CODE_SIGNING_ALLOWED=NO`）：entitlements（VPN 的 `networkextension`）在 codesign 阶段嵌入；跳过签名 → export 重新签名也不补 → 上传被 App Store 以 "Missing Entitlement" 拒。
 - **`IOS_CERTIFICATE` p12 里有 4 把证书**（Apple Development ×2、Apple Distribution 指纹 `6186B637E95AF2B1D39B5F532413833B991D69CB`、旧 iPhone Distribution `EAB7C37A...`）。只有 **Apple Distribution** 与描述文件匹配。
 - **sigh 在有多把证书时会建错（旧 iPhone Distribution）profile**：regen workflow 导入 p12 后先把其余证书从 keychain 删掉再让 sigh 重建。
@@ -107,7 +107,7 @@ COS 配置与首次 dry-run/staging 验证见 [`tool/distribution/README.md`](..
 ## Secrets
 
 - iOS：`ASC_API_KEY`（p8 原文，非 base64）、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`IOS_CERTIFICATE`（p12 base64）、`IOS_CERTIFICATE_PASSWORD`
-- checkout/发布：`BOARD_SDK_PAT`、`FLCLASH_AND_PUBLISH_PAT`
+- 私有 SDK 检出使用 `BOARD_SDK_PAT`
 
 Gitee/GitCode release 同步在独立 workflow `sync-gitee-gitcode.yaml`（手动触发），与 iOS 无关。
 

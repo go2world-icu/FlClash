@@ -18,97 +18,56 @@ class NoticeMarkdownStyles {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
 
+    TextStyle? heading(
+      TextStyle? style, {
+      double spacing = 0.15,
+      FontWeight weight = FontWeight.bold,
+    }) => style?.copyWith(
+      fontWeight: weight,
+      color: colorScheme.onSurface,
+      height: 1.3,
+      letterSpacing: spacing,
+    );
     return MarkdownStyleSheet(
-      // ========== 段落 ==========
       p: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onSurface,
         height: 1.6,
         letterSpacing: 0.15,
       ),
 
-      // ========== 标题层级 (降级处理) ==========
-      // H1: 正文主标题 - 使用 titleLarge
-      h1: textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.15,
-      ),
+      h1: heading(textTheme.titleLarge),
+      h2: heading(textTheme.titleMedium),
+      h3: heading(textTheme.bodyLarge),
+      h4: heading(textTheme.bodyMedium, spacing: 0.1),
+      h5: heading(textTheme.bodyMedium, spacing: 0.1, weight: FontWeight.w600),
+      h6: heading(textTheme.bodyMedium, spacing: 0.1, weight: FontWeight.w500),
 
-      // H2: 二级标题 - 使用 titleMedium
-      h2: textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.15,
-      ),
-
-      // H3: 三级标题 - 使用 bodyLarge
-      h3: textTheme.bodyLarge?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.15,
-      ),
-
-      // H4: 四级标题 - 使用 bodyMedium + bold
-      h4: textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.1,
-      ),
-
-      // H5: 五级标题 - 使用 bodyMedium + semibold
-      h5: textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.1,
-      ),
-
-      // H6: 六级标题 - 使用 bodyMedium + medium
-      h6: textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w500,
-        color: colorScheme.onSurface,
-        height: 1.3,
-        letterSpacing: 0.1,
-      ),
-
-      // ========== 文本样式 ==========
-      // 粗体
       strong: textTheme.bodyMedium?.copyWith(
         fontWeight: FontWeight.bold,
         color: colorScheme.onSurface,
       ),
 
-      // 斜体
       em: textTheme.bodyMedium?.copyWith(
         fontStyle: FontStyle.italic,
         color: colorScheme.onSurface.withValues(alpha: 0.85),
       ),
 
-      // 删除线
       del: textTheme.bodyMedium?.copyWith(
         decoration: TextDecoration.lineThrough,
         color: colorScheme.onSurface.withValues(alpha: 0.6),
       ),
 
-      // ========== 链接 ==========
       a: textTheme.bodyMedium?.copyWith(
         color: colorScheme.primary,
         decoration: TextDecoration.underline,
         decorationColor: colorScheme.primary.withValues(alpha: 0.6),
       ),
 
-      // ========== 列表 ==========
       listBullet: textTheme.bodyMedium?.copyWith(
         color: colorScheme.primary,
         fontWeight: FontWeight.bold,
       ),
 
-      // ========== 代码 ==========
-      // 行内代码
       code: textTheme.bodySmall?.copyWith(
         fontFamily: 'monospace',
         backgroundColor: colorScheme.surfaceContainerHighest,
@@ -116,7 +75,6 @@ class NoticeMarkdownStyles {
         letterSpacing: 0,
       ),
 
-      // 代码块
       codeblockDecoration: ShapeDecoration(
         color: colorScheme.surfaceContainerHighest,
         shape: AppShape.sm.copyWith(
@@ -129,7 +87,6 @@ class NoticeMarkdownStyles {
 
       codeblockPadding: const EdgeInsets.all(12),
 
-      // ========== 引用块 ==========
       blockquote: textTheme.bodyMedium?.copyWith(
         color: colorScheme.onSurface.withValues(alpha: 0.7),
         fontStyle: FontStyle.italic,
@@ -147,7 +104,6 @@ class NoticeMarkdownStyles {
 
       blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
 
-      // ========== 水平分隔线 ==========
       horizontalRuleDecoration: BoxDecoration(
         border: Border(
           top: BorderSide(
@@ -157,7 +113,6 @@ class NoticeMarkdownStyles {
         ),
       ),
 
-      // ========== 表格 ==========
       tableHead: textTheme.bodyMedium?.copyWith(
         fontWeight: FontWeight.bold,
         color: colorScheme.onSurface,
@@ -172,7 +127,6 @@ class NoticeMarkdownStyles {
 
       tableCellsPadding: const EdgeInsets.all(8),
 
-      // ========== 复选框 ==========
       checkbox: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
     );
   }
